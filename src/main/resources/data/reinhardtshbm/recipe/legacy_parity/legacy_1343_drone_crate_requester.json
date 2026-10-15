@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:drone_waypoint_request"
+    },
+    "B": {
+      "item": "reinhardtshbm:crate_steel"
+    },
+    "C": [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_yellow"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 11
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:drone_crate_requester",
+    "count": 1
+  }
+}

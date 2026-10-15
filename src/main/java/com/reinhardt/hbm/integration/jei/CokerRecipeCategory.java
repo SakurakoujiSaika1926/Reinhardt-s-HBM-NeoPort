@@ -22,23 +22,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class CokerRecipeCategory implements IRecipeCategory<RecipeHolder<CokerRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_coker.png");
     private static final int TANK_CAPACITY = 1_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progressBar;
-    private final IDrawableAnimated heatBar;
 
     public CokerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_COKER.get()));
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 0, 53, 5);
-        this.progressBar = helper.createAnimatedDrawable(progress, 200, IDrawableAnimated.StartDirection.LEFT, false);
-
-        IDrawableStatic heat = helper.createDrawable(TEXTURE, 176, 5, 52, 5);
-        this.heatBar = helper.createAnimatedDrawable(heat, 200, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -64,6 +55,9 @@ public class CokerRecipeCategory implements IRecipeCategory<RecipeHolder<CokerRe
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CokerRecipe> holder, IFocusGroup focuses) {
         CokerRecipe recipe = holder.value();
+        int outputs = (recipe.output().isEmpty() ? 0 : 1) + (recipe.hasByproduct() ? 1 : 0);
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, outputs);
         addFluid(builder.addInputSlot(35, 18), recipe.input().fluid(), recipe.input().amount());
 
         if (!recipe.output().isEmpty()) {
@@ -73,12 +67,14 @@ public class CokerRecipeCategory implements IRecipeCategory<RecipeHolder<CokerRe
         if (recipe.hasByproduct()) {
             addFluid(builder.addOutputSlot(125, 18), recipe.byproduct().fluid(), recipe.byproduct().amount());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_COKER.get()));
     }
 
     @Override
     public void draw(RecipeHolder<CokerRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progressBar.draw(guiGraphics, 61, 46);
-        this.heatBar.draw(guiGraphics, 61, 55);
+        CokerRecipe value = recipe.value();
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1,
+                (value.output().isEmpty() ? 0 : 1) + (value.hasByproduct() ? 1 : 0));
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -86,7 +82,7 @@ public class CokerRecipeCategory implements IRecipeCategory<RecipeHolder<CokerRe
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }

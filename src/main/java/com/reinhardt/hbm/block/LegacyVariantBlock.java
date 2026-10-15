@@ -86,12 +86,6 @@ public class LegacyVariantBlock extends Block {
         if (this.asItem() instanceof com.reinhardt.hbm.item.LegacyVariantBlockItem item) {
             return List.of(com.reinhardt.hbm.item.LegacyVariantBlockItem.stackFor(item, state.getValue(VARIANT)));
         }
-        if (this.asItem() instanceof com.reinhardt.hbm.item.FusionComponentBlockItem item) {
-            com.reinhardt.hbm.item.FusionComponentBlockItem.Type[] values =
-                    com.reinhardt.hbm.item.FusionComponentBlockItem.Type.values();
-            int variant = Math.max(0, Math.min(values.length - 1, state.getValue(VARIANT)));
-            return List.of(com.reinhardt.hbm.item.FusionComponentBlockItem.stackFor(item, values[variant]));
-        }
         return super.getDrops(state, params);
     }
 

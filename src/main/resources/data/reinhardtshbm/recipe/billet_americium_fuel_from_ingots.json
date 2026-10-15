@@ -1,5 +1,11 @@
 {
-  "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["##"],
-  "key": { "#": { "tag": "c:ingots/americium_fuel" } },
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": { "item": "reinhardtshbm:ingot_americium_fuel" }
+  },
   "result": { "id": "reinhardtshbm:billet_americium_fuel", "count": 3 }
 }

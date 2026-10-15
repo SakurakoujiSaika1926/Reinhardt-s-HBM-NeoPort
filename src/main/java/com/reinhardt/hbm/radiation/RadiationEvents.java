@@ -24,6 +24,7 @@ import com.reinhardt.hbm.registry.HbmMobEffects;
 import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import com.reinhardt.hbm.util.ArmorModHandler;
+import com.reinhardt.hbm.worldgen.CraterBiomeEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -714,6 +715,7 @@ public final class RadiationEvents {
         if (!radiationImmune) {
             HbmRadiationWorlds.queueExposure(level, living);
             chunkRadiation = HbmRadiationWorlds.getExposureRadiation(level, living);
+            chunkRadiation += CraterBiomeEffects.radiationPerSecond(living);
         }
         if (data == null && chunkRadiation <= 0.0D && !(living instanceof Player) && !touhouMaid) {
             return;

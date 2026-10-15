@@ -26,18 +26,14 @@ import java.util.Arrays;
 import java.util.List;
 
 public class PressRecipeCategory implements IRecipeCategory<RecipeHolder<PressRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/gui_epress.png");
+    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_press.png");
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progressBar;
 
     public PressRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 36, 11, 124, 62);
+        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_EPRESS.get()));
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 192, 0, 18, 16);
-        this.progressBar = helper.createAnimatedDrawable(progress, 80, IDrawableAnimated.StartDirection.TOP, false);
     }
 
     @Override
@@ -67,14 +63,14 @@ public class PressRecipeCategory implements IRecipeCategory<RecipeHolder<PressRe
                 .map(ItemStack::copy)
                 .peek(stack -> stack.setCount(recipe.inputCount()))
                 .toList();
-        builder.addInputSlot(44, 43).addItemStacks(inputs);
-        builder.addSlot(RecipeIngredientRole.INPUT, 44, 7).addItemStacks(stampsFor(recipe.stamp()));
-        builder.addOutputSlot(104, 25).addItemStack(recipe.result().copy());
+        builder.addInputSlot(48, 42).addItemStacks(inputs);
+        builder.addSlot(RecipeIngredientRole.INPUT, 48, 6).addItemStacks(stampsFor(recipe.stamp()));
+        builder.addOutputSlot(111, 24).addItemStack(recipe.result().copy());
     }
 
     @Override
     public void draw(RecipeHolder<PressRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progressBar.draw(guiGraphics, 43, 24);
+        // The legacy press NEI sheet contains the static press indicator.
     }
 
     private static List<ItemStack> stampsFor(StampItem.StampType type) {

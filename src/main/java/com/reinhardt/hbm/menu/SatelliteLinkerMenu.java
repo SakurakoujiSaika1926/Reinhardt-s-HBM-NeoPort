@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.menu;
 
 import com.reinhardt.hbm.blockentity.SatelliteLinkerBlockEntity;
+import com.reinhardt.hbm.item.SatelliteChipItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -84,7 +85,7 @@ public final class SatelliteLinkerMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return true;
+            return stack.getItem() instanceof SatelliteChipItem;
         }
     }
 }

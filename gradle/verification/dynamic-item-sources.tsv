@@ -8,6 +8,7 @@ reinhardtshbm:armor_polish	HbmStructureLoot exploration loot
 reinhardtshbm:bathwater	HbmStructureLoot exploration loot
 reinhardtshbm:bedrock_ore_base	ExcavatorBlockEntity harvests a generated bedrock ore deposit
 reinhardtshbm:bedrock_ore_new	OreSlopperBlockEntity separates excavated bedrock ore base material
+reinhardtshbm:combine_scrap	LegacyChopperEntity damage and destruction drops
 reinhardtshbm:billet_yharonite	StorageCrateBlockEntity tungsten-crate pulse conversion
 reinhardtshbm:cap_fritz	LegacyEnergyDrinkItem container return and world loot
 reinhardtshbm:cap_korl	LegacyEnergyDrinkItem container return and world loot
@@ -18,6 +19,7 @@ reinhardtshbm:cap_sparkle	LegacyEnergyDrinkItem container return and HbmStructur
 reinhardtshbm:canned_conserve	HbmStructureLoot exploration loot
 reinhardtshbm:cell_anti_schrabidium	HbmFluidContainerItem fills an empty cell with aschrab
 reinhardtshbm:cell_antimatter	HbmFluidContainerItem fills an empty cell with amat
+reinhardtshbm:cell_balefire	EXCEPTION	Upstream 1.7.10 exposed this creative-only cell and only defined its compression recipe; no survival acquisition route exists
 reinhardtshbm:cell_sas3	HbmFluidContainerItem fills an empty cell with sas3
 reinhardtshbm:cell_uf6	HbmFluidContainerItem fills an empty cell with uf6
 reinhardtshbm:cheese	BangEffect cow drop
@@ -64,6 +66,7 @@ reinhardtshbm:nuclear_waste_long_depleted_tiny	StorageDrumBlockEntity and Legacy
 reinhardtshbm:nuclear_waste_short_depleted	StorageDrumBlockEntity and LegacyMachineBlockEntity decay short-lived waste while preserving its waste class
 reinhardtshbm:nuclear_waste_short_depleted_tiny	StorageDrumBlockEntity and LegacyMachineBlockEntity decay short-lived tiny waste while preserving its waste class
 reinhardtshbm:ore_meteor	MeteoriteGenerator world generation
+reinhardtshbm:ore_bedrock	EXCEPTION	Pre-NTM metadata-stage compatibility item; the active bedrock-ore chain begins at bedrock_ore_base and bedrock_ore_new
 reinhardtshbm:pellet_rtg_depleted	HbmStructureLoot depleted-RTG loot
 reinhardtshbm:plant_foxglove	LegacySurfaceWorldgenFeature foxglove generation and MustardWillowFlowerBlock drop
 reinhardtshbm:plant_tobacco	LegacySurfaceWorldgenFeature tobacco generation and MustardWillowFlowerBlock drop
@@ -113,3 +116,4 @@ reinhardtshbm:rbmk_pellet_zfb_bismuth	RbmkFuelDisassemblyRecipe dismantles a coo
 reinhardtshbm:rbmk_pellet_zfb_pu241	RbmkFuelDisassemblyRecipe dismantles a cool used ZFB Pu-241 rod
 reinhardtshbm:watz_pellet_depleted	WatzBlockEntity spent pellet output
 reinhardtshbm:undefined	EXCEPTION	Upstream creative/secret material; 1.7.10 provides no survival acquisition path
+reinhardtshbm:bedrock_ore_fragment_aluminium	EXCEPTION	Pre-NTM flattened compatibility fragment; current bedrock-ore processing uses component-bearing bedrock_ore_new instead

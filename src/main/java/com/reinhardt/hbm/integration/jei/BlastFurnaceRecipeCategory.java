@@ -19,13 +19,11 @@ import java.util.Arrays;
 import java.util.List;
 
 public class BlastFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder<BlastFurnaceRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/guidifurnace.png");
-
     private final IDrawable background;
     private final IDrawable icon;
 
     public BlastFurnaceRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 83);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_BLAST_FURNACE.get()));
     }
 
@@ -52,6 +50,9 @@ public class BlastFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder<
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<BlastFurnaceRecipe> holder, IFocusGroup focuses) {
         BlastFurnaceRecipe recipe = holder.value();
+        int outputs = recipe.byproduct().isEmpty() ? 1 : 2;
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, 2, outputs);
         builder.addInputSlot(80, 18)
                 .addItemStacks(stacks(recipe.inputA(), recipe.inputACount()));
         builder.addInputSlot(80, 54)
@@ -62,6 +63,13 @@ public class BlastFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder<
             builder.addOutputSlot(152, 36)
                     .addItemStack(recipe.byproduct().copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_BLAST_FURNACE.get()));
+    }
+
+    @Override
+    public void draw(RecipeHolder<BlastFurnaceRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
+                     net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        LegacyNeiPanel.drawGeneric(graphics, 2, holder.value().byproduct().isEmpty() ? 1 : 2, false);
     }
 
     private static List<ItemStack> stacks(net.minecraft.world.item.crafting.Ingredient ingredient, int count) {

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "ACA",
+    "DED"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_armor_fau"
+    },
+    "B": {
+      "item": "minecraft:red_wool"
+    },
+    "C": {
+      "item": "reinhardtshbm:starmetal_helmet"
+    },
+    "D": {
+      "item": "reinhardtshbm:gas_mask_filter"
+    },
+    "E": {
+      "item": "reinhardtshbm:pipe_steel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:fau_helmet",
+    "count": 1
+  }
+}

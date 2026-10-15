@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:tnt_ntm"
+    },
+    "B": {
+      "item": "minecraft:gunpowder"
+    },
+    "C": {
+      "item": "reinhardtshbm:shell_steel"
+    },
+    "D": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:ammo_shell",
+    "count": 4,
+    "components": {
+      "minecraft:custom_data": {
+        "variant": "stock"
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"building","pattern":["BBB"],"key":{"B":{"item":"reinhardtshbm:lightstone_tile"}},"result":{"id":"reinhardtshbm:stones_slab","count":6,"components":{"minecraft:custom_data":{"variant":"tile"},"minecraft:custom_model_data":0}}}

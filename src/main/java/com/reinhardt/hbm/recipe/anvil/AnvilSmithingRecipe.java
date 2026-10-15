@@ -38,6 +38,10 @@ public class AnvilSmithingRecipe {
         return this.right;
     }
 
+    public boolean shapeless() {
+        return this.shapeless;
+    }
+
     public Match match(ItemStack leftStack, ItemStack rightStack) {
         if (this.left.matches(leftStack) && this.right.matches(rightStack)) {
             return new Match(this, false);

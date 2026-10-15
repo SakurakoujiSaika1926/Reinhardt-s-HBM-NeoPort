@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_nether_tungsten" },
   "result": { "id": "reinhardtshbm:ingot_tungsten" },
-  "experience": 6,
+  "experience": 12,
   "cookingtime": 200
 }

@@ -1,26 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [
-    "III",
-    "SNS",
-    "WWW"
-  ],
+  "pattern": ["III", "SNS", "WWW"],
   "key": {
-    "I": {
-      "tag": "c:plates/polymer"
-    },
-    "S": {
-      "item": "reinhardtshbm:circuit_silicon"
-    },
-    "N": {
-      "tag": "c:nuggets/bismoid"
-    },
-    "W": {
-      "item": "reinhardtshbm:wire_red_copper"
-    }
+    "I": { "tag": "c:plates/polymer" },
+    "S": { "item": "reinhardtshbm:circuit_silicon" },
+    "N": { "tag": "c:nuggets/bismoid" },
+    "W": { "item": "reinhardtshbm:wire_red_copper" }
   },
-  "result": {
-    "id": "reinhardtshbm:circuit_chip_bismoid"
-  }
+  "result": { "id": "reinhardtshbm:circuit_chip_bismoid" }
 }

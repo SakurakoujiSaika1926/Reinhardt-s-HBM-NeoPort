@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{ "item": "reinhardtshbm:billet_bismuth" }],
+  "result": { "id": "reinhardtshbm:nugget_bismuth", "count": 6 }
+}

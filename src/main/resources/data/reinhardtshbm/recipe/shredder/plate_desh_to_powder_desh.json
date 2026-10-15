@@ -1,9 +1,0 @@
-﻿{
-    "type":  "reinhardtshbm:shredder",
-    "ingredient":  {
-                       "tag":  "c:plates/desh"
-                   },
-    "result":  {
-                   "id":  "reinhardtshbm:powder_desh"
-               }
-}

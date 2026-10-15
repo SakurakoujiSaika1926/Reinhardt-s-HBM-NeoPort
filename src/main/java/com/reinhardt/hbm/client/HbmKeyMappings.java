@@ -8,6 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = ReinhardtsHBM.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -25,6 +26,15 @@ public final class HbmKeyMappings {
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V,
+            "key.categories.reinhardtshbm"
+    );
+    /** Opens the portable crate equipped in the dedicated Curios crate slot. */
+    public static final KeyMapping OPEN_PORTABLE_CRATE = new KeyMapping(
+            "key.reinhardtshbm.open_portable_crate",
+            KeyConflictContext.IN_GAME,
+            KeyModifier.CONTROL,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_E,
             "key.categories.reinhardtshbm"
     );
     /** Opens the Quick Manual and Wiki page for the item currently under the cursor. */
@@ -59,6 +69,7 @@ public final class HbmKeyMappings {
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_MAGNET);
         event.register(ARMOR_DASH);
+        event.register(OPEN_PORTABLE_CRATE);
         event.register(QMAW);
         event.register(CRANE_UP);
         event.register(CRANE_DOWN);

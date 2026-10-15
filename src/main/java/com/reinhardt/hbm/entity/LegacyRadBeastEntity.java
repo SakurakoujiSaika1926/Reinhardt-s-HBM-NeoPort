@@ -1,7 +1,9 @@
 package com.reinhardt.hbm.entity;
 
 import com.reinhardt.hbm.advancement.HbmAdvancements;
+import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.registry.HbmDamageTypes;
+import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
@@ -230,8 +232,8 @@ public final class LegacyRadBeastEntity extends Monster {
             if (isInWaterOrRain()) {
                 spawnLegacyDrop(level, choice == 0 ? "waste_uranium" : choice == 1 ? "waste_mox" : "waste_plutonium", 2);
             } else {
-                spawnLegacyDrop(level, choice == 0 ? "rod_zirnox_uranium_fuel_depleted" :
-                        choice == 1 ? "rod_zirnox_mox_fuel_depleted" : "rod_zirnox_plutonium_fuel_depleted", 1);
+                spawnAtLocation(LegacyVariantItem.stackFor(HbmItems.ROD_ZIRNOX_DEPLETED,
+                        choice == 0 ? "uranium_fuel" : choice == 1 ? "mox_fuel" : "plutonium_fuel"));
             }
         }
     }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["LLL","LRL"," S "],"key":{"L":{"item":"minecraft:leather"},"R":{"item":"reinhardtshbm:plant_item_rope"},"S":{"tag":"c:ingots/steel"}},"result":{"id":"minecraft:saddle"}}

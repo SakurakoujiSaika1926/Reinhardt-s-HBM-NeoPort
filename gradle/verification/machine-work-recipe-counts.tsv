@@ -2,7 +2,7 @@
 reinhardtshbm:ammo_press	32	32	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:arc_furnace	78	78	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:arc_welder	42	42	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:assembly_machine	668	658	Frozen runtime registry count after separating the independent expensive-mode inputItemsEx branches from 528 progression; 528 mode removes only the ten legacy assembly routes moved to the precision assembler
+reinhardtshbm:assembly_machine	671	661	Frozen runtime registry count after separating the independent expensive-mode inputItemsEx branches from 528 progression; includes the low-pressure-steam fluid-pack fill/drain pair in both modes, while 528 removes only the ten legacy assembly routes moved to the precision assembler and the latest upstream sat_dock route remains present in both modes
 reinhardtshbm:blast_furnace	21	21	Runtime count without optional Immersive Engineering; two extra alloy routes load only when that soft dependency is present
 reinhardtshbm:blast_furnace_fuel	13	13	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:breeder_reactor	32	32	Frozen runtime registry count; source parity is reviewed independently
@@ -37,9 +37,9 @@ reinhardtshbm:pyrolysis	13	13	Frozen runtime registry count; source parity is re
 reinhardtshbm:rbmk_outgasser	19	19	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:refinery	4	4	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:reforming	9	9	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:rock_mill	9	9	Frozen runtime registry count for the latest-upstream rock-mill family
+reinhardtshbm:rock_mill	10	10	Frozen runtime registry count for the latest-upstream rock-mill family
 reinhardtshbm:rotary_furnace	12	12	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:shredder	322	322	Frozen runtime registry count after flattened-material migration and the three latest-upstream colored steel-scaffold recycling routes
+reinhardtshbm:shredder	317	317	Frozen runtime registry count after removing five non-legacy plate-recycling shortcuts; latest-upstream colored steel-scaffold recycling remains present
 reinhardtshbm:silex	267	267	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:soldering_station	27	14	Frozen runtime registry count; thirteen normal-mode fallback recipes are hidden in 528 mode
 reinhardtshbm:solidification	47	47	Frozen runtime registry count; source parity is reviewed independently

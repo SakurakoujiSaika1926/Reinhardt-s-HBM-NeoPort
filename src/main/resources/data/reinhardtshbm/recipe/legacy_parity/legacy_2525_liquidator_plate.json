@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:cladding_lead"
+    },
+    "C": {
+      "item": "reinhardtshbm:gas_empty"
+    },
+    "D": {
+      "item": "reinhardtshbm:hazmat_plate_grey"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:liquidator_plate",
+    "count": 1
+  }
+}

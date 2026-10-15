@@ -1,0 +1,81 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:poppy"
+      },
+      {
+        "item": "minecraft:blue_orchid"
+      },
+      {
+        "item": "minecraft:allium"
+      },
+      {
+        "item": "minecraft:azure_bluet"
+      },
+      {
+        "item": "minecraft:red_tulip"
+      },
+      {
+        "item": "minecraft:orange_tulip"
+      },
+      {
+        "item": "minecraft:white_tulip"
+      },
+      {
+        "item": "minecraft:pink_tulip"
+      },
+      {
+        "item": "minecraft:oxeye_daisy"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:armor_polish"
+    },
+    "C": [
+      {
+        "item": "minecraft:black_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_black"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 0
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_coal"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_crack"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_soot"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:ink",
+    "count": 1
+  }
+}

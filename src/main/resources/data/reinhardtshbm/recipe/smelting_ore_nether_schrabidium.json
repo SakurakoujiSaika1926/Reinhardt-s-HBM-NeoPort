@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_nether_schrabidium" },
   "result": { "id": "reinhardtshbm:ingot_schrabidium" },
-  "experience": 128,
+  "experience": 256,
   "cookingtime": 200
 }

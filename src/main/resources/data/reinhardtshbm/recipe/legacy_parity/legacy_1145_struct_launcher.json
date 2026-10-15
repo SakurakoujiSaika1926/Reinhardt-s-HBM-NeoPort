@@ -1,0 +1,393 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_steel"
+    },
+    "B": {
+      "item": "reinhardtshbm:steel_scaffold"
+    },
+    "C": {
+      "item": "reinhardtshbm:pipe_steel"
+    },
+    "D": [
+      {
+        "item": "reinhardtshbm:concrete"
+      },
+      {
+        "item": "reinhardtshbm:concrete_smooth"
+      },
+      {
+        "item": "reinhardtshbm:concrete_asbestos"
+      },
+      {
+        "item": "reinhardtshbm:ducrete"
+      },
+      {
+        "item": "reinhardtshbm:ducrete_smooth"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 0
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 1
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 2
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 3
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 4
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 5
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 6
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 7
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 8
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 9
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 10
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 11
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 12
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 13
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 14
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 15
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 0
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 1
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 2
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 3
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 4
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 5
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 6
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 7
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 8
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 9
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 10
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 11
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 12
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 13
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 14
+          }
+        }
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:concrete_colored_ext"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "meta": 15
+          }
+        }
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:struct_launcher",
+    "count": 8
+  }
+}

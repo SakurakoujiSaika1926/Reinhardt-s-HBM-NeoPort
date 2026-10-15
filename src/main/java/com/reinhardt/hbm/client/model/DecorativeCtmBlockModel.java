@@ -103,7 +103,6 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
             entry("deco_steel", "deco_steel_ctm", "deco_steel", "deco_rusty_steel"),
             entry("deco_rusty_steel", "deco_rusty_steel_ctm", "deco_steel", "deco_rusty_steel"),
             same("fluid_duct_solid"),
-            same("fluid_duct_solid_sealed"),
             translucent("glass_ash"),
             cutout("glass_boron"),
             cutout("glass_lead"),

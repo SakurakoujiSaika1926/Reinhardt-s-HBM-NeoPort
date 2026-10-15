@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:mp_fuselage_10_long_kerosene"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:mp_fuselage_10_long_kerosene_insulation",
+    "count": 1
+  }
+}

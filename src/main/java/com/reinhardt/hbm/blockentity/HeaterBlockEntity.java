@@ -7,6 +7,7 @@ import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
 import com.reinhardt.hbm.fluid.HbmThermalConversions;
+import com.reinhardt.hbm.integration.create.HbmCreateBoilerHeatHooks;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.menu.HeaterMenu;
 import com.reinhardt.hbm.pollution.HbmPollution;
@@ -64,6 +65,13 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     public static final int OILBURNER_DEFAULT_BURN_RATE = 1;
     public static final int OILBURNER_MAX_BURN_RATE = 10;
     public static final int HEATEX_TANK_CAPACITY = 24_000;
+    /**
+     * Compatibility calibration: a heating oven's base 500 TU/t combustion
+     * output supplies ten Create boiler heat levels, one more than a 3x3
+     * array of normally-fired blaze burners.
+     */
+    public static final int CREATE_BOILER_TU_PER_HEAT_LEVEL = 50;
+    public static final int CREATE_BOILER_MAX_HEAT_LEVEL = 18;
     public static final int DATA_COUNT = 21;
     private static final double OVEN_HEAT_PULL_EFFICIENCY = 0.5D;
     private static final double ELECTRIC_HEAT_PULL_EFFICIENCY = 0.85D;
@@ -95,6 +103,12 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     private int burnHeat;
     private int heatExchangerAmountToCool = HEATEX_TANK_CAPACITY;
     private int heatExchangerTickDelay = 1;
+    /**
+     * Sustainable per-tick output from the last completed exchanger cycle,
+     * retained for Create's boiler bridge until the next cycle replaces it.
+     */
+    private int heatExchangerCreateBoilerOutput;
+    private int lastCreateBoilerHeatLevel = Integer.MIN_VALUE;
     private int playersUsing;
     private float doorAngle;
     private float prevDoorAngle;
@@ -179,6 +193,11 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             return;
         }
 
+        // Create samples boiler heaters as a heat tier rather than consuming a
+        // thermal capability. Drain HBM's buffer before this tick refills it,
+        // so an attached, water-fed steam engine cannot receive free heat.
+        heater.useHeat(HbmCreateBoilerHeatHooks.consumeForAttachedBoiler(heater));
+
         if (heater.kind == Kind.FIREBOX) {
             heater.sendFireboxSmoke();
         } else if (heater.kind == Kind.OVEN) {
@@ -210,6 +229,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
                 heater.tickSolidFuel();
             }
         }
+        heater.refreshCreateBoilerHeatLevel();
         heater.setChanged();
         if (level.getGameTime() % 10L == 0L) {
             heater.syncToClient();
@@ -321,6 +341,36 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             return this.setting * flammableHeatPerMillibucket(this.oilburnerFluid);
         }
         return this.setting * 100;
+    }
+
+    /**
+     * Returns the currently sustainable thermal output for the Create boiler
+     * bridge. This deliberately describes an available running source, not
+     * residual buffer heat: the bridge debits that buffer each active tick.
+     */
+    public int createBoilerThermalOutput() {
+        return switch (this.kind) {
+            case FIREBOX, OVEN -> this.enabled && this.burnTime > 0
+                    ? Math.max(0, this.burnHeat)
+                    : 0;
+            case OILBURNER -> oilburnerThermalOutput();
+            case ELECTRIC -> electricThermalOutput();
+            case HEATEX -> heatExchangerThermalOutput();
+        };
+    }
+
+    /**
+     * Converts HBM's actual production rate into Create's aggregated boiler
+     * heat level. Zero is reserved by Create for passive, non-burning heat.
+     */
+    public int createBoilerHeatLevel() {
+        int thermalOutput = createBoilerThermalOutput();
+        if (thermalOutput <= 0) {
+            return -1;
+        }
+        long level = ((long) thermalOutput + CREATE_BOILER_TU_PER_HEAT_LEVEL - 1L)
+                / CREATE_BOILER_TU_PER_HEAT_LEVEL;
+        return (int) Math.min(CREATE_BOILER_MAX_HEAT_LEVEL, level);
     }
 
     public int maxHeat() {
@@ -638,6 +688,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         setupHeatExchangerTanks();
         this.heatExchangerAmountToCool = Math.max(1, Math.min(HEATEX_TANK_CAPACITY, tag.getInt("HeatExchangerAmountToCool")));
         this.heatExchangerTickDelay = Math.max(1, tag.getInt("HeatExchangerTickDelay"));
+        this.heatExchangerCreateBoilerOutput = 0;
         this.smokeTank.load(tag.getCompound("Smoke"));
         this.smokeLeadedTank.load(tag.getCompound("SmokeLeaded"));
         this.smokePoisonTank.load(tag.getCompound("SmokePoison"));
@@ -836,6 +887,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         this.heatExchangerFluid = next;
         this.heatExInputTank.clear();
         this.heatExOutputTank.clear();
+        this.heatExchangerCreateBoilerOutput = 0;
         setupHeatExchangerTanks();
         return true;
     }
@@ -868,7 +920,10 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
                     this.heatExInputTank.drain(step.input(), step.amountReq() * ops, false);
                     this.heatExOutputTank.fill(step.output(), step.amountProduced() * ops, false);
                     addHeatUncapped((int) (step.heatEnergy() * ops * step.turbineEfficiency()));
+                    this.heatExchangerCreateBoilerOutput = heatExchangerOutputForOperations(step, ops);
                     changed = true;
+                } else {
+                    this.heatExchangerCreateBoilerOutput = 0;
                 }
             }
         }
@@ -956,6 +1011,52 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
 
     private long getConsumption() {
         return (long) (Math.pow(this.setting, 1.4D) * 200D);
+    }
+
+    private int oilburnerThermalOutput() {
+        if (!this.enabled || this.oilTank.type() != this.oilburnerFluid) {
+            return 0;
+        }
+        int burnRate = Math.min(this.setting, this.oilTank.amount());
+        if (burnRate <= 0) {
+            return 0;
+        }
+        return saturatingThermalOutput((long) flammableHeatPerMillibucket(this.oilburnerFluid) * burnRate);
+    }
+
+    private int electricThermalOutput() {
+        if (!this.enabled || this.setting <= 0 || this.power < getConsumption()) {
+            return 0;
+        }
+        return this.setting * 100;
+    }
+
+    private int heatExchangerThermalOutput() {
+        // A completed cooling cycle is the only valid source.  Looking at the
+        // input tank here is incorrect because that cycle has already drained
+        // it before Create evaluates the boiler's heat state.
+        return Math.min(this.heatExchangerCreateBoilerOutput, Math.max(0, this.heatEnergy));
+    }
+
+    private int heatExchangerOutputForOperations(HbmThermalConversions.CoolingStep step, int operations) {
+        // The exchanger completes this work once per configured interval.
+        // Expose its per-tick average for the whole interval so a batch does
+        // not become a one-tick Create heat spike.
+        long intervalHeat = (long) (step.heatEnergy() * operations * step.turbineEfficiency());
+        return saturatingThermalOutput(intervalHeat / this.heatExchangerTickDelay);
+    }
+
+    private static int saturatingThermalOutput(long heat) {
+        return heat <= 0L ? 0 : (int) Math.min(Integer.MAX_VALUE, heat);
+    }
+
+    private void refreshCreateBoilerHeatLevel() {
+        int currentHeatLevel = createBoilerHeatLevel();
+        if (currentHeatLevel == this.lastCreateBoilerHeatLevel) {
+            return;
+        }
+        this.lastCreateBoilerHeatLevel = currentHeatLevel;
+        HbmCreateBoilerHeatHooks.refreshAttachedBoiler(this);
     }
 
     private long getMaxPower() {

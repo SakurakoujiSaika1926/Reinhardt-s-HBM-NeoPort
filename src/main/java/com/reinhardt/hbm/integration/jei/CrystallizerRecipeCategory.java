@@ -25,22 +25,12 @@ import java.util.Arrays;
 import java.util.List;
 
 public class CrystallizerRecipeCategory implements IRecipeCategory<RecipeHolder<CrystallizerRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_crystallizer_alt.png");
-
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public CrystallizerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 104);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_CRYSTALLIZER.get()));
-
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 176, 12, 16, 52);
-        this.powerBar = helper.createAnimatedDrawable(power, 100, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 0, 28, 12);
-        this.progressBar = helper.createAnimatedDrawable(progress, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -65,6 +55,8 @@ public class CrystallizerRecipeCategory implements IRecipeCategory<RecipeHolder<
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CrystallizerRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 2, 1);
         CrystallizerRecipe recipe = holder.value();
         List<ItemStack> inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(ItemStack::copy)
@@ -74,12 +66,12 @@ public class CrystallizerRecipeCategory implements IRecipeCategory<RecipeHolder<
         builder.addInputSlot(62, 45).addItemStacks(inputs);
         addFluid(builder.addInputSlot(35, 18), recipe.acid());
         builder.addOutputSlot(113, 45).addItemStack(recipe.result().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_CRYSTALLIZER.get()));
     }
 
     @Override
     public void draw(RecipeHolder<CrystallizerRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 152, 18);
-        this.progressBar.draw(guiGraphics, 80, 47);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 2, 1);
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, CrystallizerRecipe.AcidStack stack) {
@@ -87,7 +79,7 @@ public class CrystallizerRecipeCategory implements IRecipeCategory<RecipeHolder<
         if (fluid == Fluids.EMPTY || stack.amount() <= 0) {
             return;
         }
-        slot.setFluidRenderer(CrystallizerBlockEntity.TANK_CAPACITY, false, 16, 52)
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16)
                 .addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }

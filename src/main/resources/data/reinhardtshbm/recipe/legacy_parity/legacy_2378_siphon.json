@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AB",
+    "AB",
+    "A "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:glass"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:siphon",
+    "count": 1
+  }
+}

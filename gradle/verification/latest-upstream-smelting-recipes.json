@@ -1,0 +1,2360 @@
+{
+  "referenceCommit": "608fec4a83a1846864f0d7871f26408aabd3b5fc",
+  "count": 156,
+  "recipes": [
+    {
+      "input": {
+        "id": "hbm:item.arc_electrode_burnt",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.arc_electrode_burnt.graphite"
+      },
+      "output": {
+        "id": "hbm:item.ingot_graphite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_graphite"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.arc_electrode_burnt",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.arc_electrode_burnt.lanthanium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_lanthanium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_lanthanium"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.arc_electrode_burnt",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.arc_electrode_burnt.desh"
+      },
+      "output": {
+        "id": "hbm:item.ingot_desh",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_desh"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.arc_electrode_burnt",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "item.arc_electrode_burnt.saturnite"
+      },
+      "output": {
+        "id": "hbm:item.ingot_saturnite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_saturnite"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ball_fireclay",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ball_fireclay"
+      },
+      "output": {
+        "id": "hbm:item.ingot_firebrick",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_firebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ball_resin",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ball_resin"
+      },
+      "output": {
+        "id": "hbm:item.ingot_biorubber",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_biorubber"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.blade_meteorite",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.blade_meteorite"
+      },
+      "output": {
+        "id": "hbm:item.blade_meteorite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.blade_meteorite",
+        "nbt": "{heat:100}"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.briquette",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.briquette.coal"
+      },
+      "output": {
+        "id": "hbm:item.coke",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.coke.coal"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.briquette",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.briquette.lignite"
+      },
+      "output": {
+        "id": "hbm:item.coke",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.coke.lignite"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.briquette",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.briquette.wood"
+      },
+      "output": {
+        "id": "minecraft:coal",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.charcoal"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.combine_scrap",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.combine_scrap"
+      },
+      "output": {
+        "id": "hbm:item.ingot_combine_steel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_combine_steel"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_aluminium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_aluminium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_aluminium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_aluminium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_beryllium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_beryllium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_beryllium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_beryllium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_cinnebar",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_cinnebar"
+      },
+      "output": {
+        "id": "hbm:item.cinnebar",
+        "count": 4,
+        "damage": 0,
+        "unlocalizedName": "item.cinnebar"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_cobalt",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_cobalt"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cobalt",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cobalt"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_copper",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_copper",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_copper"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_diamond",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_diamond"
+      },
+      "output": {
+        "id": "minecraft:diamond",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.diamond"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_fluorite",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_fluorite"
+      },
+      "output": {
+        "id": "hbm:item.fluorite",
+        "count": 6,
+        "damage": 0,
+        "unlocalizedName": "item.fluorite"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_gold",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_gold"
+      },
+      "output": {
+        "id": "minecraft:gold_ingot",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingotGold"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_iron",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_iron"
+      },
+      "output": {
+        "id": "minecraft:iron_ingot",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingotIron"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_lead",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_lead"
+      },
+      "output": {
+        "id": "hbm:item.ingot_lead",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_lead"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_lithium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_lithium"
+      },
+      "output": {
+        "id": "hbm:item.lithium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.lithium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_niter",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_niter"
+      },
+      "output": {
+        "id": "hbm:item.niter",
+        "count": 6,
+        "damage": 0,
+        "unlocalizedName": "item.niter"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_osmiridium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_osmiridium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_osmiridium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_osmiridium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_phosphorus",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_phosphorus"
+      },
+      "output": {
+        "id": "hbm:item.powder_fire",
+        "count": 6,
+        "damage": 0,
+        "unlocalizedName": "item.powder_fire"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_plutonium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_plutonium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_plutonium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_plutonium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_rare",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_rare"
+      },
+      "output": {
+        "id": "hbm:item.powder_desh_mix",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.powder_desh_mix"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_redstone",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_redstone"
+      },
+      "output": {
+        "id": "minecraft:redstone",
+        "count": 6,
+        "damage": 0,
+        "unlocalizedName": "item.redstone"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_schrabidium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_schrabidium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_schraranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_schraranium"
+      },
+      "output": {
+        "id": "hbm:item.nugget_schrabidium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.nugget_schrabidium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_starmetal",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_starmetal"
+      },
+      "output": {
+        "id": "hbm:item.ingot_starmetal",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_starmetal"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_sulfur",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_sulfur"
+      },
+      "output": {
+        "id": "hbm:item.sulfur",
+        "count": 6,
+        "damage": 0,
+        "unlocalizedName": "item.sulfur"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_thorium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_thorium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_th232",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_th232"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_titanium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_titanium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_titanium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_titanium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_trixite",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_trixite"
+      },
+      "output": {
+        "id": "hbm:item.ingot_plutonium",
+        "count": 4,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_plutonium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_tungsten",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_tungsten"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tungsten",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tungsten"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.crystal_uranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.crystal_uranium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 2,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.glyphid_meat",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.glyphid_meat"
+      },
+      "output": {
+        "id": "hbm:item.glyphid_meat_grilled",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.glyphid_meat_grilled"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_chainsteel",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ingot_chainsteel"
+      },
+      "output": {
+        "id": "hbm:item.ingot_chainsteel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_chainsteel",
+        "nbt": "{heat:100}"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_meteorite",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ingot_meteorite"
+      },
+      "output": {
+        "id": "hbm:item.ingot_meteorite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_meteorite",
+        "nbt": "{heat:100}"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_meteorite_forged",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ingot_meteorite_forged"
+      },
+      "output": {
+        "id": "hbm:item.ingot_meteorite_forged",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_meteorite_forged",
+        "nbt": "{heat:100}"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_schraranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.ingot_schraranium"
+      },
+      "output": {
+        "id": "hbm:item.nugget_schrabidium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.nugget_schrabidium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 4,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 4,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 5,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 5,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 6,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 6,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 7,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 7,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 8,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 8,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 9,
+        "unlocalizedName": "item.ingot_steel_dusted"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 9,
+        "unlocalizedName": "item.ingot_steel_dusted",
+        "nbt": "{heat:100}"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.lodestone",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.lodestone"
+      },
+      "output": {
+        "id": "hbm:item.crystal_iron",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.crystal_iron"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.meteorite_sword",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.meteorite_sword"
+      },
+      "output": {
+        "id": "hbm:item.meteorite_sword_seared",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.meteorite_sword_seared"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 10,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 11,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 12,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 13,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 14,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 4,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 5,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 6,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 7,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 8,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.ore_bedrock",
+        "count": 1,
+        "damage": 9,
+        "unlocalizedName": "item.ore_bedrock"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_actinium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_actinium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_actinium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_actinium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_aluminium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_aluminium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_aluminium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_aluminium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_asbestos",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_asbestos"
+      },
+      "output": {
+        "id": "hbm:item.ingot_asbestos",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_asbestos"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_au198",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_au198"
+      },
+      "output": {
+        "id": "hbm:item.ingot_au198",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_au198"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_australium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_australium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_australium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_australium"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_bakelite",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_bakelite"
+      },
+      "output": {
+        "id": "hbm:item.ingot_bakelite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_bakelite"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_beryllium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_beryllium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_beryllium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_beryllium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_bismuth",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_bismuth"
+      },
+      "output": {
+        "id": "hbm:item.ingot_bismuth",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_bismuth"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_boron",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_boron"
+      },
+      "output": {
+        "id": "hbm:item.ingot_boron",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_boron"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_cadmium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_cadmium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cadmium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cadmium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_calcium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_calcium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_calcium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_calcium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_cobalt",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_cobalt"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cobalt",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cobalt"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_combine_steel",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_combine_steel"
+      },
+      "output": {
+        "id": "hbm:item.ingot_combine_steel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_combine_steel"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_copper",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_copper",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_copper"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_desh",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_desh"
+      },
+      "output": {
+        "id": "hbm:item.ingot_desh",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_desh"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_dineutronium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_dineutronium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_dineutronium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_dineutronium"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_dura_steel",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_dura_steel"
+      },
+      "output": {
+        "id": "hbm:item.ingot_dura_steel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_dura_steel"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_euphemium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_euphemium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_euphemium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_euphemium"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_gold",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_gold"
+      },
+      "output": {
+        "id": "minecraft:gold_ingot",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingotGold"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_iron",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_iron"
+      },
+      "output": {
+        "id": "minecraft:iron_ingot",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingotIron"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_lanthanium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_lanthanium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_lanthanium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_lanthanium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_lead",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_lead"
+      },
+      "output": {
+        "id": "hbm:item.ingot_lead",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_lead"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_lithium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_lithium"
+      },
+      "output": {
+        "id": "hbm:item.lithium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.lithium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_magnetized_tungsten",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_magnetized_tungsten"
+      },
+      "output": {
+        "id": "hbm:item.ingot_magnetized_tungsten",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_magnetized_tungsten"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_neptunium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_neptunium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_neptunium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_neptunium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_niobium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_niobium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_niobium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_niobium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_plutonium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_plutonium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_plutonium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_plutonium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_polonium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_polonium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_polonium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_polonium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_polymer",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_polymer"
+      },
+      "output": {
+        "id": "hbm:item.ingot_polymer",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_polymer"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_ra226",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_ra226"
+      },
+      "output": {
+        "id": "hbm:item.ingot_ra226",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_ra226"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_red_copper",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_red_copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_red_copper",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_red_copper"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_schrabidate",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_schrabidate"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidate",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidate"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_schrabidium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_schrabidium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidium"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_sr90",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_sr90"
+      },
+      "output": {
+        "id": "hbm:item.ingot_sr90",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_sr90"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_steel",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_steel"
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_steel"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_tantalium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_tantalium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tantalium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tantalium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_tcalloy",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_tcalloy"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tcalloy",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tcalloy"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_thorium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_thorium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_th232",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_th232"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_titanium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_titanium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_titanium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_titanium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_tungsten",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_tungsten"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tungsten",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tungsten"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_uranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_uranium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.powder_zirconium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.powder_zirconium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_zirconium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_zirconium"
+      },
+      "experience": 1.0
+    },
+    {
+      "input": {
+        "id": "hbm:item.rag_damp",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.rag_damp"
+      },
+      "output": {
+        "id": "hbm:item.rag",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.rag"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.rag_piss",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.rag_piss"
+      },
+      "output": {
+        "id": "hbm:item.rag",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.rag"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:item.scrap_plastic",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "item.scrap_plastic"
+      },
+      "output": {
+        "id": "hbm:item.ingot_polymer",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_polymer"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ash_digamma",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.ash_digamma"
+      },
+      "output": {
+        "id": "hbm:tile.glass_ash",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_ash"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.basalt",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.basalt"
+      },
+      "output": {
+        "id": "hbm:tile.basalt_smooth",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.basalt_smooth"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:tile.gravel_diamond",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.gravel_diamond"
+      },
+      "output": {
+        "id": "minecraft:diamond",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.diamond"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.gravel_obsidian",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.gravel_obsidian"
+      },
+      "output": {
+        "id": "minecraft:obsidian",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.obsidian"
+      },
+      "experience": 0.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_aluminium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_aluminium"
+      },
+      "output": {
+        "id": "hbm:item.chunk_ore",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "item.chunk_ore.cryolite"
+      },
+      "experience": 2.5
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_australium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_australium"
+      },
+      "output": {
+        "id": "hbm:item.nugget_australium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.nugget_australium"
+      },
+      "experience": 2.5
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_beryllium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_beryllium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_beryllium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_beryllium"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_cobalt",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_cobalt"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cobalt",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cobalt"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_copper",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_copper",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_copper"
+      },
+      "experience": 2.5
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_copper",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_copper",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_copper"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_gold",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_gold"
+      },
+      "output": {
+        "id": "minecraft:gold_ingot",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingotGold"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_iron",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_iron"
+      },
+      "output": {
+        "id": "minecraft:iron_ingot",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingotIron"
+      },
+      "experience": 5.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_lithium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_lithium"
+      },
+      "output": {
+        "id": "hbm:item.lithium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.lithium"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_schrabidium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_schrabidium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidium"
+      },
+      "experience": 256.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_uranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_uranium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 12.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_gneiss_uranium_scorched",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_gneiss_uranium_scorched"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 12.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_lead",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_lead"
+      },
+      "output": {
+        "id": "hbm:item.ingot_lead",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_lead"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_meteor",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.ore_meteor.iron"
+      },
+      "output": {
+        "id": "minecraft:iron_ingot",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "item.ingotIron"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_meteor",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "tile.ore_meteor.copper"
+      },
+      "output": {
+        "id": "hbm:item.ingot_copper",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_copper"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_meteor",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "tile.ore_meteor.aluminium"
+      },
+      "output": {
+        "id": "hbm:item.chunk_ore",
+        "count": 16,
+        "damage": 2,
+        "unlocalizedName": "item.chunk_ore.cryolite"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_meteor",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "tile.ore_meteor.rareearth"
+      },
+      "output": {
+        "id": "hbm:item.chunk_ore",
+        "count": 16,
+        "damage": 0,
+        "unlocalizedName": "item.chunk_ore.rare"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_meteor",
+        "count": 1,
+        "damage": 4,
+        "unlocalizedName": "tile.ore_meteor.cobalt"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cobalt",
+        "count": 4,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cobalt"
+      },
+      "experience": 10.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_cobalt",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_cobalt"
+      },
+      "output": {
+        "id": "hbm:item.ingot_cobalt",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_cobalt"
+      },
+      "experience": 2.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_plutonium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_plutonium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_plutonium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_plutonium"
+      },
+      "experience": 24.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_schrabidium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_schrabidium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidium"
+      },
+      "experience": 256.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_tungsten",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_tungsten"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tungsten",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tungsten"
+      },
+      "experience": 12.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_uranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_uranium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 12.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_nether_uranium_scorched",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_nether_uranium_scorched"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 12.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_schrabidium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_schrabidium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_schrabidium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_schrabidium"
+      },
+      "experience": 128.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_thorium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_thorium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_th232",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_th232"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_titanium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_titanium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_titanium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_titanium"
+      },
+      "experience": 3.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_tungsten",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_tungsten"
+      },
+      "output": {
+        "id": "hbm:item.ingot_tungsten",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_tungsten"
+      },
+      "experience": 6.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_uranium",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_uranium"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 6.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.ore_uranium_scorched",
+        "count": 1,
+        "damage": 32767,
+        "unlocalizedName": "tile.ore_uranium_scorched"
+      },
+      "output": {
+        "id": "hbm:item.ingot_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.ingot_uranium"
+      },
+      "experience": 6.0
+    },
+    {
+      "input": {
+        "id": "hbm:tile.plant_flower",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "tile.plant_flower.tobacco"
+      },
+      "output": {
+        "id": "hbm:item.plant_item",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "item.plant_item.tobacco"
+      },
+      "experience": 0.10000000149011612
+    },
+    {
+      "input": {
+        "id": "hbm:tile.sand_mix",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.sand_boron"
+      },
+      "output": {
+        "id": "hbm:tile.glass_boron",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_boron"
+      },
+      "experience": 0.25
+    },
+    {
+      "input": {
+        "id": "hbm:tile.sand_mix",
+        "count": 1,
+        "damage": 1,
+        "unlocalizedName": "tile.sand_lead"
+      },
+      "output": {
+        "id": "hbm:tile.glass_lead",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_lead"
+      },
+      "experience": 0.25
+    },
+    {
+      "input": {
+        "id": "hbm:tile.sand_mix",
+        "count": 1,
+        "damage": 2,
+        "unlocalizedName": "tile.sand_uranium"
+      },
+      "output": {
+        "id": "hbm:tile.glass_uranium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_uranium"
+      },
+      "experience": 0.25
+    },
+    {
+      "input": {
+        "id": "hbm:tile.sand_mix",
+        "count": 1,
+        "damage": 3,
+        "unlocalizedName": "tile.sand_polonium"
+      },
+      "output": {
+        "id": "hbm:tile.glass_polonium",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_polonium"
+      },
+      "experience": 0.75
+    },
+    {
+      "input": {
+        "id": "hbm:tile.waste_trinitite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.waste_trinitite"
+      },
+      "output": {
+        "id": "hbm:tile.glass_trinitite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_trinitite"
+      },
+      "experience": 0.25
+    },
+    {
+      "input": {
+        "id": "hbm:tile.waste_trinitite_red",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.waste_trinitite_red"
+      },
+      "output": {
+        "id": "hbm:tile.glass_trinitite",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.glass_trinitite"
+      },
+      "experience": 0.25
+    },
+    {
+      "input": {
+        "id": "minecraft:gravel",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.gravel"
+      },
+      "output": {
+        "id": "minecraft:cobblestone",
+        "count": 1,
+        "damage": 0,
+        "unlocalizedName": "tile.stonebrick"
+      },
+      "experience": 0.0
+    }
+  ]
+}

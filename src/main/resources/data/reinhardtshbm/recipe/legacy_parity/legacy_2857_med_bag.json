@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA",
+    "BC",
+    "AA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:syringe_metal_super"
+    },
+    "C": {
+      "item": "reinhardtshbm:radaway"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:med_bag",
+    "count": 1
+  }
+}

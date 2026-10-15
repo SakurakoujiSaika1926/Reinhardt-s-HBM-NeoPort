@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:ingot_meteorite_forged" },
+  "result": {
+    "id": "reinhardtshbm:ingot_meteorite_forged",
+    "components": {
+      "minecraft:custom_data": { "heat": 100 },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "experience": 0.0,
+  "cookingtime": 200
+}

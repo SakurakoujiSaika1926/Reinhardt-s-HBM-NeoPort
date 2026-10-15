@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "BCB",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:leather"
+    },
+    "B": {
+      "item": "reinhardtshbm:syringe_metal_stimpak"
+    },
+    "C": {
+      "item": "reinhardtshbm:pill_iodine"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:med_bag",
+    "count": 1
+  }
+}

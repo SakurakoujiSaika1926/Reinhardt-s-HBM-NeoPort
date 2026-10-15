@@ -4,6 +4,7 @@ import com.reinhardt.hbm.entity.MinerRocketEntity;
 import com.reinhardt.hbm.item.SatelliteChipItem;
 import com.reinhardt.hbm.menu.SatelliteDockMenu;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
+import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.satellite.SatelliteSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,8 +47,9 @@ public final class SatelliteDockBlockEntity extends BlockEntity implements Machi
         }
 
         ItemStack chip = dock.items.get(SLOT_SATELLITE);
-        SatelliteSavedData.SatelliteRecord satellite = dock.minerSatellite(serverLevel, chip);
-        if (satellite != null && level.getGameTime() % 20L == 0L
+        SatelliteSavedData.SatelliteRecord satellite = dock.deliverySatellite(serverLevel, chip);
+        long offsetTime = level.getGameTime() + satelliteDockIdentity(pos);
+        if (satellite != null && offsetTime % 20L == 0L
                 && !satellite.requestableItems().isEmpty()) {
             int frequency = SatelliteChipItem.frequency(chip);
             List<ItemStack> cargo = satellite.requestableItems();
@@ -63,14 +65,21 @@ public final class SatelliteDockBlockEntity extends BlockEntity implements Machi
     }
 
     @Nullable
-    private SatelliteSavedData.SatelliteRecord minerSatellite(ServerLevel level, ItemStack chip) {
-        if (!(chip.getItem() instanceof SatelliteChipItem)) {
+    /**
+     * TileEntityMachineSatDock requests cargo from any satellite on its
+     * inserted frequency.  The miner ships and the science probe are both
+     * allowed to populate SatelliteBase.requestableSlots in 1.7.10.
+     */
+    private SatelliteSavedData.SatelliteRecord deliverySatellite(ServerLevel level, ItemStack chip) {
+        if (!chip.is(HbmItems.SAT_CHIP.get())) {
             return null;
         }
-        return SatelliteSavedData.get(level).satellite(SatelliteChipItem.frequency(chip))
-                .filter(record -> record.kind() == SatelliteSavedData.SatelliteKind.MINER
-                        || record.kind() == SatelliteSavedData.SatelliteKind.LUNAR_MINER)
-                .orElse(null);
+        return SatelliteSavedData.get(level).satellite(SatelliteChipItem.frequency(chip)).orElse(null);
+    }
+
+    /** Exact 1.7.10 BlockPos.getIdentity(x, y, z) staggering used by the dock. */
+    private static long satelliteDockIdentity(BlockPos pos) {
+        return ((long) pos.getY() + (long) pos.getZ() * 27_644_437L) * 27_644_437L + pos.getX();
     }
 
     /** Called by the landed delivery pod. Returns all cargo that did not fit. */
@@ -131,9 +140,10 @@ public final class SatelliteDockBlockEntity extends BlockEntity implements Machi
         setChanged();
     }
 
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == SLOT_SATELLITE && stack.getItem() instanceof SatelliteChipItem;
-    }
+    // TileEntityMachineSatDock accepted its dedicated chip slot independent
+    // of the exact chip subtype; only the timed delivery operation below
+    // requires the normal frequency chip.
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == SLOT_SATELLITE; }
     @Override public int[] getSlotsForFace(Direction side) { return ACCESSIBLE_SLOTS; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot >= 0 && slot < OUTPUT_SLOT_COUNT; }

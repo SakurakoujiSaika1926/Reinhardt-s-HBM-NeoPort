@@ -1,24 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [
-    "ITI",
-    "TPT",
-    "ITI"
-  ],
+  "pattern": ["ITI", "TPT", "ITI"],
   "key": {
-    "I": {
-      "tag": "c:plates/iron"
-    },
-    "T": {
-      "item": "reinhardtshbm:bolt_steel"
-    },
-    "P": {
-      "item": "reinhardtshbm:part_generic_piston_pneumatic"
-    }
+    "I": { "tag": "c:plates/iron" },
+    "T": { "tag": "c:bolts/steel" },
+    "P": { "item": "reinhardtshbm:part_generic_piston_pneumatic" }
   },
-  "result": {
-    "id": "reinhardtshbm:piston_inserter",
-    "count": 1
-  }
+  "result": { "id": "reinhardtshbm:piston_inserter" }
 }

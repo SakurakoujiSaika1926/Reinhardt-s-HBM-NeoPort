@@ -1,0 +1,107 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:black_dye"
+      },
+      {
+        "item": "minecraft:red_dye"
+      },
+      {
+        "item": "minecraft:green_dye"
+      },
+      {
+        "item": "minecraft:brown_dye"
+      },
+      {
+        "item": "minecraft:blue_dye"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:cyan_dye"
+      },
+      {
+        "item": "minecraft:light_gray_dye"
+      },
+      {
+        "item": "minecraft:gray_dye"
+      },
+      {
+        "item": "minecraft:pink_dye"
+      },
+      {
+        "item": "minecraft:lime_dye"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:light_blue_dye"
+      },
+      {
+        "item": "minecraft:magenta_dye"
+      },
+      {
+        "item": "minecraft:orange_dye"
+      },
+      {
+        "item": "minecraft:white_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_white"
+      },
+      {
+        "item": "reinhardtshbm:crayon"
+      },
+      {
+        "item": "reinhardtshbm:cinnabar"
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      },
+      {
+        "item": "reinhardtshbm:powder_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_lignite"
+      },
+      {
+        "item": "reinhardtshbm:powder_titanium"
+      },
+      {
+        "item": "reinhardtshbm:fluorite"
+      },
+      {
+        "item": "reinhardtshbm:powder_lapis"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar"
+      },
+      {
+        "item": "reinhardtshbm:powder_cadmium"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_coal"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:circuit_vacuum_tube"
+    },
+    "C": {
+      "item": "reinhardtshbm:plate_iron"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:fluid_identifier_multi",
+    "count": 1
+  }
+}

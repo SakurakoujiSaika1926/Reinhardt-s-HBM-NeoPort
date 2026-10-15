@@ -15,12 +15,10 @@ import net.minecraft.world.item.ItemStack;
 public final class WatzRecipeCategory implements IRecipeCategory<WatzJeiRecipe> {
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawable arrow;
 
     public WatzRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createBlankDrawable(128, 54);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.WATZ.get()));
-        this.arrow = helper.getRecipeArrow();
     }
 
     @Override
@@ -45,14 +43,16 @@ public final class WatzRecipeCategory implements IRecipeCategory<WatzJeiRecipe> 
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, WatzJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         builder.addInputSlot(16, 19).addItemStack(recipe.input().copy());
-        builder.addSlot(RecipeIngredientRole.CATALYST, 53, 19).addItemStack(new ItemStack(HbmBlocks.WATZ.get()));
         builder.addOutputSlot(98, 19).addItemStack(recipe.output().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.WATZ.get()));
     }
 
     @Override
     public void draw(WatzJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.arrow.draw(guiGraphics, 73, 20);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, 1);
     }
 }

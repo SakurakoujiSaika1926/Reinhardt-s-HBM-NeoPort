@@ -17,13 +17,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 public class BlastFurnaceFuelRecipeCategory implements IRecipeCategory<RecipeHolder<BlastFurnaceFuelRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/guidifurnace.png");
-
     private final IDrawable background;
     private final IDrawable icon;
 
     public BlastFurnaceFuelRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 17, 70, 54);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_BLAST_FURNACE.get()));
     }
 
@@ -49,19 +47,15 @@ public class BlastFurnaceFuelRecipeCategory implements IRecipeCategory<RecipeHol
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<BlastFurnaceFuelRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, 1, 0);
         builder.addInputSlot(8, 19)
                 .addIngredients(holder.value().ingredient());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_BLAST_FURNACE.get()));
     }
 
     @Override
     public void draw(RecipeHolder<BlastFurnaceFuelRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        guiGraphics.drawString(
-                net.minecraft.client.Minecraft.getInstance().font,
-                Component.translatable("jei.reinhardtshbm.blast_furnace_fuel.power", recipe.value().power()),
-                29,
-                24,
-                0x404040,
-                false
-        );
+        LegacyNeiPanel.drawGeneric(guiGraphics, 1, 0, false);
     }
 }

@@ -16,9 +16,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** Matches the legacy moving package: a non-bobbing supply crate at 2x item-model scale. */
+/** Matches the legacy moving package: a non-bobbing supply crate with its old outer 2x factor. */
 public final class ConveyorMovingPackageRenderer extends EntityRenderer<ConveyorMovingPackage> {
-    private final ItemStack crate = new ItemStack(HbmBlocks.CRATE.get());
+    private static final ItemStack CRATE = new ItemStack(HbmBlocks.CRATE.get());
     private static volatile AABB cachedLocalBounds;
     private static volatile long cachedModelRevision = Long.MIN_VALUE;
 
@@ -31,8 +31,8 @@ public final class ConveyorMovingPackageRenderer extends EntityRenderer<Conveyor
     public void render(ConveyorMovingPackage entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight) {
         poseStack.pushPose();
-        applyRenderPose(poseStack);
-        Minecraft.getInstance().getItemRenderer().renderStatic(crate, ItemDisplayContext.FIXED,
+        applyRenderPose(poseStack, entity.level(), entity.getId());
+        Minecraft.getInstance().getItemRenderer().renderStatic(CRATE, ItemDisplayContext.FIXED,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, entity.level(), entity.getId());
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
@@ -55,9 +55,9 @@ public final class ConveyorMovingPackageRenderer extends EntityRenderer<Conveyor
         synchronized (ConveyorMovingPackageRenderer.class) {
             if (cachedLocalBounds == null || cachedModelRevision != revision) {
                 PoseStack poseStack = new PoseStack();
-                applyRenderPose(poseStack);
+                applyRenderPose(poseStack, entity.level(), entity.getId());
                 cachedLocalBounds = BakedItemGeometrySnapshot.build(
-                        new ItemStack(HbmBlocks.CRATE.get()), poseStack, BlockPos.ZERO,
+                        CRATE, poseStack, BlockPos.ZERO,
                         entity.level(), ItemDisplayContext.FIXED).bounds();
                 cachedModelRevision = revision;
             }
@@ -65,9 +65,12 @@ public final class ConveyorMovingPackageRenderer extends EntityRenderer<Conveyor
         }
     }
 
-    private static void applyRenderPose(PoseStack poseStack) {
+    private static void applyRenderPose(PoseStack poseStack, net.minecraft.world.level.Level level, int entityId) {
         poseStack.translate(0.0D, -0.0125D, 0.0D);
         poseStack.scale(2.0F, 2.0F, 2.0F);
+        net.minecraft.client.resources.model.BakedModel model = Minecraft.getInstance().getItemRenderer()
+                .getModel(CRATE, level, null, entityId);
+        LegacyItemFrameScale.apply(CRATE, model, poseStack);
     }
 
     @Override

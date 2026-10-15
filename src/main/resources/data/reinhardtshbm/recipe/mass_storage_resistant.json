@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" C ","PMP"," P "],"key":{"P":{"tag":"c:ingots/resistant_alloy"},"C":{"item":"reinhardtshbm:circuit_advanced"},"M":{"item":"reinhardtshbm:mass_storage_desh"}},"result":{"id":"reinhardtshbm:mass_storage"}}
+{"type":"reinhardtshbm:mass_storage_resistant"}

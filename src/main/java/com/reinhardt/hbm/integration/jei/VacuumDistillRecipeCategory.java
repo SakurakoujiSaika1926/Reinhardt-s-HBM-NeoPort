@@ -22,23 +22,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class VacuumDistillRecipeCategory implements IRecipeCategory<RecipeHolder<VacuumDistillRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_vacuum_distill.png");
     private static final int TANK_CAPACITY = 100;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public VacuumDistillRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 6, 15, 145, 55);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_VACUUM_DISTILL.get()));
-
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 0, 86, 16, 52);
-        this.powerBar = helper.createAnimatedDrawable(power, 480, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 16, 86, 24, 17);
-        this.progressBar = helper.createAnimatedDrawable(progress, 48, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -64,6 +55,9 @@ public class VacuumDistillRecipeCategory implements IRecipeCategory<RecipeHolder
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<VacuumDistillRecipe> holder, IFocusGroup focuses) {
         VacuumDistillRecipe recipe = holder.value();
+        int outputs = recipe.outputs().size() + (recipe.byproduct().isEmpty() ? 0 : 1);
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, outputs);
 
         addFluid(builder.addInputSlot(46, 19), recipe.input().fluid(), recipe.input().amount());
 
@@ -82,12 +76,13 @@ public class VacuumDistillRecipeCategory implements IRecipeCategory<RecipeHolder
             builder.addSlot(RecipeIngredientRole.OUTPUT, 109, 37)
                     .addItemStack(recipe.byproduct().copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_VACUUM_DISTILL.get()));
     }
 
     @Override
     public void draw(RecipeHolder<VacuumDistillRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 2, 2);
-        this.progressBar.draw(guiGraphics, 77, 20);
+        VacuumDistillRecipe value = recipe.value();
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, value.outputs().size() + (value.byproduct().isEmpty() ? 0 : 1));
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -95,7 +90,7 @@ public class VacuumDistillRecipeCategory implements IRecipeCategory<RecipeHolder
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 16)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }

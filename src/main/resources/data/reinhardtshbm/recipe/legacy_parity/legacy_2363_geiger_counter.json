@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABB",
+    "CDE",
+    "CFF"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:wire_gold"
+    },
+    "D": {
+      "item": "reinhardtshbm:circuit_basic"
+    },
+    "E": {
+      "item": "reinhardtshbm:plate_steel"
+    },
+    "F": {
+      "item": "reinhardtshbm:ingot_beryllium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:geiger_counter",
+    "count": 1
+  }
+}

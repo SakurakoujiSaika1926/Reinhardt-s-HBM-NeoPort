@@ -588,10 +588,13 @@ public final class RockMillBlockEntity extends BlockEntity implements PowerEndpo
     }
 
     private boolean hasInput(RockMillRecipe recipe) {
-        ItemStack input = this.items.get(INPUT_START);
-        if (input.isEmpty() || input.getCount() < recipe.input().count()
-                || !recipe.input().ingredient().test(input)) {
-            return false;
+        if (recipe.input().isPresent()) {
+            RockMillRecipe.CountedIngredient required = recipe.input().get();
+            ItemStack input = this.items.get(INPUT_START);
+            if (input.isEmpty() || input.getCount() < required.count()
+                    || !required.ingredient().test(input)) {
+                return false;
+            }
         }
         if (recipe.inputFluid().isEmpty()) {
             return true;
@@ -620,11 +623,13 @@ public final class RockMillBlockEntity extends BlockEntity implements PowerEndpo
     }
 
     private void consumeInput(RockMillRecipe recipe) {
-        ItemStack input = this.items.get(INPUT_START);
-        input.shrink(recipe.input().count());
-        if (input.isEmpty()) {
-            this.items.set(INPUT_START, ItemStack.EMPTY);
-        }
+        recipe.input().ifPresent(required -> {
+            ItemStack input = this.items.get(INPUT_START);
+            input.shrink(required.count());
+            if (input.isEmpty()) {
+                this.items.set(INPUT_START, ItemStack.EMPTY);
+            }
+        });
         recipe.inputFluid().ifPresent(fluid -> this.inputTank.drain(fluid.type(), fluid.amount(), false));
     }
 

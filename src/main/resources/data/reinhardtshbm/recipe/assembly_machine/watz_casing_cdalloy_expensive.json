@@ -14,7 +14,7 @@
   "ingredients": [
     {
       "ingredient": {
-        "item": "reinhardtshbm:item_expensive_lead_plating"
+        "item": "reinhardtshbm:item_expensive_ferro_plating"
       },
       "count": 6
     },
@@ -23,6 +23,12 @@
         "item": "reinhardtshbm:plate_welded_cdalloy"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "reinhardtshbm:plate_welded_steel"
+      },
+      "count": 2
     }
   ],
   "result": {

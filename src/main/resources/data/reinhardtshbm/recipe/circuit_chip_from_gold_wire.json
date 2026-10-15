@@ -1,23 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [
-    "I",
-    "S",
-    "W"
-  ],
+  "pattern": ["I", "S", "W"],
   "key": {
-    "I": {
-      "tag": "c:plates/polymer"
-    },
-    "S": {
-      "item": "reinhardtshbm:circuit_silicon"
-    },
-    "W": {
-      "item": "reinhardtshbm:wire_gold"
-    }
+    "I": { "tag": "c:plates/polymer" },
+    "S": { "item": "reinhardtshbm:circuit_silicon" },
+    "W": { "item": "reinhardtshbm:wire_gold" }
   },
-  "result": {
-    "id": "reinhardtshbm:circuit_chip"
-  }
+  "result": { "id": "reinhardtshbm:circuit_chip" }
 }

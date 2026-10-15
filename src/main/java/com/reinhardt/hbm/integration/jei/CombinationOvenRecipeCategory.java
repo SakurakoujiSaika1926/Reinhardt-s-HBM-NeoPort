@@ -22,23 +22,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class CombinationOvenRecipeCategory implements IRecipeCategory<RecipeHolder<CombinationOvenRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_furnace_combination.png");
     private static final int TANK_CAPACITY = 1_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progressBar;
-    private final IDrawableAnimated heatBar;
 
     public CombinationOvenRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.FURNACE_COMBINATION.get()));
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 0, 38, 5);
-        this.progressBar = helper.createAnimatedDrawable(progress, 200, IDrawableAnimated.StartDirection.LEFT, false);
-
-        IDrawableStatic heat = helper.createDrawable(TEXTURE, 176, 5, 37, 5);
-        this.heatBar = helper.createAnimatedDrawable(heat, 200, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -64,6 +55,9 @@ public class CombinationOvenRecipeCategory implements IRecipeCategory<RecipeHold
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CombinationOvenRecipe> holder, IFocusGroup focuses) {
         CombinationOvenRecipe recipe = holder.value();
+        int outputs = (recipe.hasItemOutput() ? 1 : 0) + (recipe.hasFluid() ? 1 : 0);
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, outputs);
         builder.addInputSlot(26, 36)
                 .addIngredients(recipe.input());
 
@@ -74,12 +68,14 @@ public class CombinationOvenRecipeCategory implements IRecipeCategory<RecipeHold
         if (recipe.hasFluid()) {
             addFluid(builder.addOutputSlot(118, 18), recipe.fluid().fluid(), recipe.fluid().amount());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.FURNACE_COMBINATION.get()));
     }
 
     @Override
     public void draw(RecipeHolder<CombinationOvenRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progressBar.draw(guiGraphics, 45, 37);
-        this.heatBar.draw(guiGraphics, 45, 46);
+        CombinationOvenRecipe value = recipe.value();
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1,
+                (value.hasItemOutput() ? 1 : 0) + (value.hasFluid() ? 1 : 0));
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -87,7 +83,7 @@ public class CombinationOvenRecipeCategory implements IRecipeCategory<RecipeHold
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }

@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.client.screen;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.blockentity.ZirnoxReactorBlockEntity;
 import com.reinhardt.hbm.menu.ZirnoxReactorMenu;
 import com.reinhardt.hbm.network.ZirnoxControlPayload;
 import com.reinhardt.hbm.util.HbmFluidTooltip;
@@ -27,6 +28,9 @@ public class ZirnoxReactorScreen extends AbstractContainerScreen<ZirnoxReactorMe
     private static final int VENT_Y = 51;
     private static final int VENT_WIDTH = 36;
     private static final int VENT_HEIGHT = 36;
+    private static final int DISABLED_SLOT_BACKGROUND = 0xD0686868;
+    private static final int DISABLED_SLOT_BORDER = 0xFF3C3C3C;
+    private static final int DISABLED_SLOT_CROSS = 0xFF242424;
 
     public ZirnoxReactorScreen(ZirnoxReactorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -72,6 +76,12 @@ public class ZirnoxReactorScreen extends AbstractContainerScreen<ZirnoxReactorMe
             guiGraphics.blit(TEXTURE, this.leftPos + 142, this.topPos + 15, 220, 238, 18, 18);
         }
 
+        for (int slot = 0; slot < ZirnoxReactorBlockEntity.ROD_SLOT_COUNT; slot++) {
+            if (!this.menu.isRodSlotLoadingEnabled(slot) && this.menu.getSlot(slot).getItem().isEmpty()) {
+                drawDisabledRodSlot(guiGraphics, this.menu.rodSlotX(slot), this.menu.rodSlotY(slot));
+            }
+        }
+
         drawInfoPanel(guiGraphics, -16, 36, 2);
         drawInfoPanel(guiGraphics, -16, 52, 3);
         if (this.menu.waterAmount() <= 0) {
@@ -90,6 +100,18 @@ public class ZirnoxReactorScreen extends AbstractContainerScreen<ZirnoxReactorMe
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int rodSlot = rodSlotAt(mouseX, mouseY);
+        if (button == 0
+                && rodSlot >= 0
+                && this.menu.getSlot(rodSlot).getItem().isEmpty()
+                && this.menu.getCarried().isEmpty()) {
+            PacketDistributor.sendToServer(new ZirnoxControlPayload(
+                    this.menu.blockPos(),
+                    ZirnoxControlPayload.ACTION_TOGGLE_ROD_LOADING_START + rodSlot
+            ));
+            playClick();
+            return true;
+        }
         if (button == 0 && inside(mouseX, mouseY, TOGGLE_X, TOGGLE_Y, TOGGLE_WIDTH, TOGGLE_HEIGHT)) {
             PacketDistributor.sendToServer(new ZirnoxControlPayload(this.menu.blockPos(), ZirnoxControlPayload.ACTION_TOGGLE));
             playClick();
@@ -104,6 +126,17 @@ public class ZirnoxReactorScreen extends AbstractContainerScreen<ZirnoxReactorMe
     }
 
     private void renderHoverInfo(GuiGraphics graphics, int mouseX, int mouseY) {
+        int rodSlot = rodSlotAt(mouseX, mouseY);
+        if (rodSlot >= 0 && this.menu.getSlot(rodSlot).getItem().isEmpty()) {
+            String state = this.menu.isRodSlotLoadingEnabled(rodSlot)
+                    ? "tooltip.reinhardtshbm.zirnox.fuel_loading_enabled"
+                    : "tooltip.reinhardtshbm.zirnox.fuel_loading_disabled";
+            graphics.renderComponentTooltip(this.font, List.of(
+                    Component.translatable(state),
+                    Component.translatable("tooltip.reinhardtshbm.zirnox.fuel_loading_toggle")
+            ), mouseX, mouseY);
+            return;
+        }
         if (isHovering(160, 108, 18, 12, mouseX, mouseY)) {
             graphics.renderComponentTooltip(this.font, HbmFluidTooltip.forTank(this.menu.steamFluid(), this.menu.steamAmount(), this.menu.steamCapacity()), mouseX, mouseY);
         }
@@ -160,6 +193,31 @@ public class ZirnoxReactorScreen extends AbstractContainerScreen<ZirnoxReactorMe
             default -> 0;
         };
         graphics.blit(UTILITY, this.leftPos + x, this.topPos + y, sourceX, sourceY, 16, 16, 256, 256);
+    }
+
+    private void drawDisabledRodSlot(GuiGraphics graphics, int x, int y) {
+        int left = this.leftPos + x;
+        int top = this.topPos + y;
+        graphics.fill(left, top, left + ZirnoxReactorMenu.ROD_SLOT_SIZE, top + ZirnoxReactorMenu.ROD_SLOT_SIZE, DISABLED_SLOT_BACKGROUND);
+        graphics.fill(left, top, left + ZirnoxReactorMenu.ROD_SLOT_SIZE, top + 1, DISABLED_SLOT_BORDER);
+        graphics.fill(left, top + ZirnoxReactorMenu.ROD_SLOT_SIZE - 1, left + ZirnoxReactorMenu.ROD_SLOT_SIZE, top + ZirnoxReactorMenu.ROD_SLOT_SIZE, DISABLED_SLOT_BORDER);
+        graphics.fill(left, top, left + 1, top + ZirnoxReactorMenu.ROD_SLOT_SIZE, DISABLED_SLOT_BORDER);
+        graphics.fill(left + ZirnoxReactorMenu.ROD_SLOT_SIZE - 1, top, left + ZirnoxReactorMenu.ROD_SLOT_SIZE, top + ZirnoxReactorMenu.ROD_SLOT_SIZE, DISABLED_SLOT_BORDER);
+        for (int offset = 3; offset < ZirnoxReactorMenu.ROD_SLOT_SIZE - 3; offset++) {
+            graphics.fill(left + offset, top + offset, left + offset + 2, top + offset + 2, DISABLED_SLOT_CROSS);
+            graphics.fill(left + ZirnoxReactorMenu.ROD_SLOT_SIZE - offset - 2, top + offset,
+                    left + ZirnoxReactorMenu.ROD_SLOT_SIZE - offset, top + offset + 2, DISABLED_SLOT_CROSS);
+        }
+    }
+
+    private int rodSlotAt(double mouseX, double mouseY) {
+        for (int slot = 0; slot < ZirnoxReactorBlockEntity.ROD_SLOT_COUNT; slot++) {
+            if (inside(mouseX, mouseY, this.menu.rodSlotX(slot), this.menu.rodSlotY(slot),
+                    ZirnoxReactorMenu.ROD_SLOT_SIZE, ZirnoxReactorMenu.ROD_SLOT_SIZE)) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     private boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {

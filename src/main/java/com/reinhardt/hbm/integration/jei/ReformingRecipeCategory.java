@@ -20,14 +20,13 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class ReformingRecipeCategory implements IRecipeCategory<RecipeHolder<ReformingRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_reforming.png");
     private static final int TANK_CAPACITY = 1_000;
 
     private final IDrawable background;
     private final IDrawable icon;
 
     public ReformingRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_CATALYTIC_REFORMER.get()));
     }
 
@@ -53,6 +52,8 @@ public class ReformingRecipeCategory implements IRecipeCategory<RecipeHolder<Ref
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ReformingRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 2, 3);
         ReformingRecipe recipe = holder.value();
         addFluid(builder.addInputSlot(38, 25), recipe.input().fluid(), recipe.input().amount());
         builder.addSlot(RecipeIngredientRole.CATALYST, 74, 25)
@@ -60,6 +61,13 @@ public class ReformingRecipeCategory implements IRecipeCategory<RecipeHolder<Ref
         addFluid(builder.addOutputSlot(108, 16), recipe.output1().fluid(), recipe.output1().amount());
         addFluid(builder.addOutputSlot(126, 25), recipe.output2().fluid(), recipe.output2().amount());
         addFluid(builder.addOutputSlot(108, 34), recipe.output3().fluid(), recipe.output3().amount());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_CATALYTIC_REFORMER.get()));
+    }
+
+    @Override
+    public void draw(RecipeHolder<ReformingRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
+                     net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        LegacyNeiPanel.drawUniversal(graphics, 2, 3);
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -67,7 +75,7 @@ public class ReformingRecipeCategory implements IRecipeCategory<RecipeHolder<Ref
         if (fluid == Fluids.EMPTY || amount <= 0) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 16)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }

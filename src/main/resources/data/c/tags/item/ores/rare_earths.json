@@ -2,6 +2,7 @@
     "replace":  false,
     "values":  [
                    "reinhardtshbm:ore_rare",
+                   "reinhardtshbm:ore_gneiss_rare",
                    "reinhardtshbm:ore_deepslate_rare"
                ]
 }

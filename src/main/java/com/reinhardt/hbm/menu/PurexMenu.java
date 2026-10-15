@@ -56,7 +56,9 @@ public class PurexMenu extends AbstractContainerMenu {
             addSlot(new ValidatedSlot(container, PurexBlockEntity.INPUT_START + index, 8, 90 + index * 18));
         }
         for (int index = 0; index < 6; index++) {
-            addSlot(new OutputSlot(container, PurexBlockEntity.OUTPUT_START + index, 80 + (index % 3) * 18, 36 + (index / 3) * 18));
+            // Legacy ContainerMachinePUREX lays these out as two columns by three rows.
+            // A three-column port overlaps the output-fluid gauge at x=116.
+            addSlot(new OutputSlot(container, PurexBlockEntity.OUTPUT_START + index, 80 + (index % 2) * 18, 36 + (index / 2) * 18));
         }
 
         addPlayerInventory(playerInventory, 8, 174);
@@ -180,7 +182,14 @@ public class PurexMenu extends AbstractContainerMenu {
                 .getAllRecipesFor(HbmRecipeTypes.PUREX.get())
                 .stream()
                 .map(RecipeHolder::value)
-                .anyMatch(recipe -> recipe.inputItems().stream().anyMatch(input -> input.ingredient().test(stack)));
+                .anyMatch(recipe -> {
+                    for (int inputIndex = 0; inputIndex < recipe.inputItems().size(); inputIndex++) {
+                        if (recipe.acceptsInputItem(inputIndex, stack)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
     }
 
     private void addPlayerInventory(Inventory inventory, int left, int top) {

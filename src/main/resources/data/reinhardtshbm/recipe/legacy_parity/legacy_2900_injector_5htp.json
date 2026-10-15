@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:five_htp"
+    },
+    {
+      "item": "reinhardtshbm:circuit_basic"
+    },
+    {
+      "item": "reinhardtshbm:plate_saturnite"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:injector_5htp",
+    "count": 1
+  }
+}

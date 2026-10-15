@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    "BDB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:wire_dense_magnetized_tungsten"
+    },
+    "B": {
+      "item": "reinhardtshbm:plate_cast_saturnite"
+    },
+    "C": {
+      "item": "reinhardtshbm:crystal_trixite"
+    },
+    "D": {
+      "item": "reinhardtshbm:powder_power"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:battery_trixite",
+    "count": 1
+  }
+}

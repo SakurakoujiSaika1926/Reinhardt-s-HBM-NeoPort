@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "C C",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_polymer"
+      },
+      {
+        "item": "reinhardtshbm:ingot_bakelite"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:wire_gold"
+    },
+    "C": {
+      "item": "reinhardtshbm:plate_lead"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:battery_sc",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "variant": "empty"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:pellet_gas"
+    },
+    "B": {
+      "item": "reinhardtshbm:rangefinder"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:bomb_caller",
+    "count": 1
+  }
+}

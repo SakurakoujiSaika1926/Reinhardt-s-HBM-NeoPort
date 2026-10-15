@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:briquette_wood" },
+  "result": { "id": "minecraft:charcoal" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

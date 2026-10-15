@@ -12,6 +12,7 @@ reinhardtshbm:capacitor_copper	WORLD_SOURCE	-	Placed copper capacitor is recover
 reinhardtshbm:chlorine_gas	INTERNAL	-	Transient world gas block created by machine/environment behavior
 reinhardtshbm:compact_launcher	ASSEMBLED	-	Formed result of the eight-block compact launcher construction around struct_launcher_core
 reinhardtshbm:crashed_bomb	WORLD_SOURCE	-	Unbreakable generated crashed-balefire encounter block
+reinhardtshbm:crate_template	INTERNAL	-	Legacy template-only crate id consumed by structure conversion; no upstream manufacturing route
 reinhardtshbm:crate	WORLD_SOURCE	-	Generated legacy loot-container block; latest 1.7.10 has no manufacturing recipe
 reinhardtshbm:crate_ammo	WORLD_SOURCE	-	Generated ammunition loot-container block; latest 1.7.10 has no manufacturing recipe
 reinhardtshbm:crate_can	WORLD_SOURCE	-	Generated canned-supply loot-container block; latest 1.7.10 has no manufacturing recipe
@@ -80,6 +81,7 @@ reinhardtshbm:machine_stirling_creative	CREATIVE	-	Explicit infinite creative St
 reinhardtshbm:machine_uf6_tank	WORLD_SOURCE	-	Legacy/generated uranium-hexafluoride tank; latest 1.7.10 has no manufacturing recipe
 reinhardtshbm:meteor_spawner	WORLD_SOURCE	-	World-generation meteor controller block
 reinhardtshbm:ore_bedrock	INTERNAL	-	No-item runtime bedrock-deposit marker
+reinhardtshbm:oil_pipe	INTERNAL	-	No-drop drill string segment placed and removed by oil derricks and fracking towers
 reinhardtshbm:ore_bedrock_block	WORLD_SOURCE	-	World-generated bedrock ore deposit
 reinhardtshbm:ore_bedrock_oil	WORLD_SOURCE	-	World-generated infinite bedrock oil deposit
 reinhardtshbm:ore_deepslate_oil	WORLD_SOURCE	-	World-generated finite deepslate oil-rock deposit
@@ -87,6 +89,11 @@ reinhardtshbm:ore_deepslate_oil_empty	DAMAGE_STATE	-	Depleted state left by harv
 reinhardtshbm:ore_oil	WORLD_SOURCE	-	World-generated finite stone oil-rock deposit
 reinhardtshbm:ore_oil_empty	DAMAGE_STATE	-	Depleted state left by harvesting a stone oil-rock deposit
 reinhardtshbm:ore_volcano	WORLD_SOURCE	-	World-generated volcano ore/controller block
+reinhardtshbm:pneumatic_storage_access	UPSTREAM_NO_RECIPE	-	Latest 1.7.10 registers the pneumatic-storage access node but defines no crafting output
+reinhardtshbm:pneumatic_storage_clutter	UPSTREAM_NO_RECIPE	-	Latest 1.7.10 registers the pneumatic-storage clutter node but defines no crafting output
+reinhardtshbm:pneumatic_storage_mono	UPSTREAM_NO_RECIPE	-	Latest 1.7.10 registers the pneumatic-storage mono node but defines no crafting output
+reinhardtshbm:pneumatic_storage_importer	UPSTREAM_NO_RECIPE	-	Latest 1.7.10 registers the pneumatic-storage importer but defines no crafting output
+reinhardtshbm:pneumatic_storage_exporter	UPSTREAM_NO_RECIPE	-	Latest 1.7.10 registers the pneumatic-storage exporter but defines no crafting output
 reinhardtshbm:part_emitter	WORLD_SOURCE	-	Structure-template particle emitter, not a player machine output
 reinhardtshbm:pedestal	WORLD_SOURCE	-	Generated decorative display pedestal; latest 1.7.10 has no manufacturing recipe
 reinhardtshbm:pile_block	ASSEMBLED	-	Formed Chicago-pile core produced by validating the player-built pile structure

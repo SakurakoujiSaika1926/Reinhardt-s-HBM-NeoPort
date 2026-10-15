@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "A"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:pellet_cluster"
+    },
+    "B": {
+      "item": "reinhardtshbm:plate_weaponsteel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:grenade_filling_cluster_heavy",
+    "count": 1
+  }
+}

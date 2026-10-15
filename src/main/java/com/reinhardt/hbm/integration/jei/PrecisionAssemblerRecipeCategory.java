@@ -24,21 +24,16 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.Arrays;
 import java.util.List;
 
-/** JEI view of the original 3x3 input/output precision assembly interface. */
+/** JEI view using the original generic NEI recipe sheet. */
 public final class PrecisionAssemblerRecipeCategory implements IRecipeCategory<RecipeHolder<PrecisionAssemblerRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_precass.png");
     private static final int TANK_CAPACITY = 4_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public PrecisionAssemblerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 145);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_PRECASS.get()));
-        this.powerBar = helper.createAnimatedDrawable(helper.createDrawable(TEXTURE, 176, 0, 16, 61), 100, IDrawableAnimated.StartDirection.TOP, true);
-        this.progressBar = helper.createAnimatedDrawable(helper.createDrawable(TEXTURE, 176, 61, 70, 16), 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -64,6 +59,12 @@ public final class PrecisionAssemblerRecipeCategory implements IRecipeCategory<R
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<PrecisionAssemblerRecipe> holder, IFocusGroup focuses) {
         PrecisionAssemblerRecipe recipe = holder.value();
+        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
+        int inputCount = recipe.ingredients().size() + recipe.inputFluids().size();
+        int itemOutputs = recipe.outputMode() == PrecisionAssemblerRecipe.OutputMode.WEIGHTED ? 1 : recipe.outputs().size();
+        int outputCount = recipe.outputFluids().size() + itemOutputs;
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, inputCount, outputCount);
         for (int index = 0; index < recipe.ingredients().size(); index++) {
             PrecisionAssemblerRecipe.CountedIngredient ingredient = recipe.ingredients().get(index);
             List<ItemStack> stacks = Arrays.stream(ingredient.ingredient().getItems())
@@ -73,10 +74,6 @@ public final class PrecisionAssemblerRecipeCategory implements IRecipeCategory<R
             builder.addInputSlot(8 + index % 3 * 18, 27 + index / 3 * 18).addItemStacks(stacks);
         }
 
-        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
-        if (!blueprintPools.isEmpty()) {
-            builder.addInputSlot(35, 126).addItemStacks(blueprintPools.stream().map(BlueprintItem::stackFor).toList());
-        }
         if (!recipe.inputFluids().isEmpty()) addFluid(builder.addInputSlot(8, 99), recipe.inputFluids().getFirst());
         if (!recipe.outputFluids().isEmpty()) addFluid(builder.addOutputSlot(80, 99), recipe.outputFluids().getFirst());
 
@@ -87,18 +84,27 @@ public final class PrecisionAssemblerRecipeCategory implements IRecipeCategory<R
                 builder.addOutputSlot(80 + index % 3 * 18, 27 + index / 3 * 18).addItemStack(recipe.outputs().get(index).stack().copy());
             }
         }
+        if (blueprintPools.isEmpty()) {
+            LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_PRECASS.get()));
+        } else {
+            LegacyNeiPanel.addBlueprintMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_PRECASS.get()),
+                    blueprintPools.stream().map(BlueprintItem::stackFor).toList());
+        }
     }
 
     @Override
     public void draw(RecipeHolder<PrecisionAssemblerRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-        this.powerBar.draw(graphics, 152, 18);
-        this.progressBar.draw(graphics, 62, 126);
+        PrecisionAssemblerRecipe value = recipe.value();
+        int itemOutputs = value.outputMode() == PrecisionAssemblerRecipe.OutputMode.WEIGHTED ? 1 : value.outputs().size();
+        LegacyNeiPanel.drawGeneric(graphics, value.ingredients().size() + value.inputFluids().size(),
+                value.outputFluids().size() + itemOutputs,
+                !BlueprintItem.activeRecipePools(value.blueprintPools()).isEmpty());
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, PrecisionAssemblerRecipe.FluidStack stack) {
         Fluid fluid = HbmFluids.toNeoFluid(stack.type());
         if (fluid == Fluids.EMPTY) return;
-        slot.setFluidRenderer(TANK_CAPACITY, false, 52, 16).addFluidStack(fluid, stack.amount());
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16).addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }
 }

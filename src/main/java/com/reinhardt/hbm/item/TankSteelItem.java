@@ -40,17 +40,21 @@ public class TankSteelItem extends Item {
 
         @Override
         public int getTankCapacity(int tank) {
-            return tank == 0 ? CAPACITY : 0;
+            return tank == 0 && container.getCount() == 1 ? CAPACITY : 0;
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && barrelFor(stack) != null;
+            return tank == 0 && container.getCount() == 1 && barrelFor(stack) != null;
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || resource.getAmount() < CAPACITY) {
+            // Empty steel tanks were ordinary stackable components in the
+            // latest 1.7.10 source (their workbench recipe yields two).  A
+            // stacked container must be split before fluid conversion so a
+            // fill operation can never consume the rest of the stack.
+            if (container.getCount() != 1 || resource.isEmpty() || resource.getAmount() < CAPACITY) {
                 return 0;
             }
             Item filledBarrel = barrelFor(resource);

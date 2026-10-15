@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:oak_slab"
+      },
+      {
+        "item": "minecraft:spruce_slab"
+      },
+      {
+        "item": "minecraft:birch_slab"
+      },
+      {
+        "item": "minecraft:jungle_slab"
+      },
+      {
+        "item": "minecraft:acacia_slab"
+      },
+      {
+        "item": "minecraft:dark_oak_slab"
+      },
+      {
+        "item": "reinhardtshbm:pink_slab"
+      }
+    ],
+    "B": {
+      "item": "minecraft:oak_fence"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:wood_barrier",
+    "count": 8
+  }
+}

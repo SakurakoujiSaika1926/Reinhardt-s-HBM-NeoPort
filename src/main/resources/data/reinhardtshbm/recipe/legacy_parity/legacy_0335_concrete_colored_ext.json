@@ -1,0 +1,65 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "B C",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:pink_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_pink"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 9
+          }
+        }
+      }
+    ],
+    "C": [
+      {
+        "item": "minecraft:red_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_red"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 1
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:cinnabar"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored_ext",
+    "count": 6,
+    "components": {
+      "minecraft:custom_model_data": 4,
+      "minecraft:custom_data": {
+        "meta": 4
+      }
+    }
+  }
+}

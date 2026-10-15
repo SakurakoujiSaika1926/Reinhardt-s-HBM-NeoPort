@@ -1,0 +1,1422 @@
+{
+  "referenceCommit": "608fec4a83a1846864f0d7871f26408aabd3b5fc",
+  "count": 58,
+  "recipes": [
+    {
+      "index": 0,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSteel"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_steel",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 1,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotWorkersAlloy"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_desh",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 2,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSaturnite"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_saturnite",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 3,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 10,
+        "id": "hbm:item.ingot_ferrouranium",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:tile.anvil_ferrouranium",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 4,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotBismuthBronze"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_bismuth_bronze",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 5,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotArsenicBronze"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_arsenic_bronze",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 6,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSchrabidate"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_schrabidate",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 7,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotDineutronium"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_dnt",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 8,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_iron",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotOsmiridium"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_osmiridium",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 9,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSteel"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_steel",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 10,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotWorkersAlloy"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_desh",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 11,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSaturnite"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_saturnite",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 12,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 10,
+        "id": "hbm:item.ingot_ferrouranium",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:tile.anvil_ferrouranium",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 13,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotBismuthBronze"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_bismuth_bronze",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 14,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotArsenicBronze"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_arsenic_bronze",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 15,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotSchrabidate"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_schrabidate",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 16,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotDineutronium"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_dnt",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 17,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:tile.anvil_lead",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 10,
+        "oreName": "ingotOsmiridium"
+      },
+      "output": {
+        "id": "hbm:tile.anvil_osmiridium",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 18,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 1
+      }
+    },
+    {
+      "index": 19,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 1
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 1
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 2
+      }
+    },
+    {
+      "index": 20,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 2
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 2
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 3
+      }
+    },
+    {
+      "index": 21,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 3
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 3
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 4
+      }
+    },
+    {
+      "index": 22,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 4
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 4
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 5
+      }
+    },
+    {
+      "index": 23,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 5
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 5
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 6
+      }
+    },
+    {
+      "index": 24,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 6
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 6
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 7
+      }
+    },
+    {
+      "index": 25,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 7
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 7
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 8
+      }
+    },
+    {
+      "index": 26,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 8
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 8
+      },
+      "output": {
+        "id": "hbm:item.ingot_steel_dusted",
+        "count": 1,
+        "damage": 9
+      }
+    },
+    {
+      "index": 27,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 9
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_steel_dusted",
+        "damage": 9
+      },
+      "output": {
+        "id": "hbm:item.ingot_chainsteel",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 28,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.ingot_meteorite_forged",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 29,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite_forged",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite_forged",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.blade_meteorite",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 30,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.meteorite_sword_seared",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite_forged",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.meteorite_sword_reforged",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 31,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.cobalt_sword",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.cobalt_decorated_sword",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 32,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.cobalt_pickaxe",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.cobalt_decorated_pickaxe",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 33,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.cobalt_axe",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.cobalt_decorated_axe",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 34,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.cobalt_shovel",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.cobalt_decorated_shovel",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 35,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingHotRecipe",
+      "tier": 3,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.cobalt_hoe",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.ingot_meteorite",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.cobalt_decorated_hoe",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 36,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1916169,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.wings_limp",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.particle_tachyon",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.wings_murk",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 37,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 4,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.gem_alexandrite",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.bottle_nuka",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.flask_infusion",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 38,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "ingotCopper"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "ingotAluminum"
+      },
+      "output": {
+        "id": "hbm:item.ingot_gunmetal",
+        "count": 1,
+        "damage": 0
+      }
+    },
+    {
+      "index": 39,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "nuggetGold"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 0
+      },
+      "moldMatch": {
+        "orePrefix": "nugget",
+        "count": 1
+      }
+    },
+    {
+      "index": 40,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "billetUranium"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 1
+      },
+      "moldMatch": {
+        "orePrefix": "billet",
+        "count": 1
+      }
+    },
+    {
+      "index": 41,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "ingotIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 2
+      },
+      "moldMatch": {
+        "orePrefix": "ingot",
+        "count": 1
+      }
+    },
+    {
+      "index": 42,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "plateIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 3
+      },
+      "moldMatch": {
+        "orePrefix": "plate",
+        "count": 1
+      }
+    },
+    {
+      "index": 43,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "plateTripleIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 19
+      },
+      "moldMatch": {
+        "orePrefix": "plateTriple",
+        "count": 1
+      }
+    },
+    {
+      "index": 44,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 3,
+        "oreName": "plateTripleIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 13
+      },
+      "moldMatch": {
+        "orePrefix": "plateTriple",
+        "count": 3
+      }
+    },
+    {
+      "index": 45,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "wireFineCopper"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 4
+      },
+      "moldMatch": {
+        "orePrefix": "wireFine",
+        "count": 1
+      }
+    },
+    {
+      "index": 46,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.blade_titanium",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 5
+      },
+      "moldMatch": {
+        "stacks": [
+          {
+            "id": "hbm:item.blade_titanium",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.blade_tungsten",
+            "count": 1,
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "index": 47,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.blades_steel",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 6
+      },
+      "moldMatch": {
+        "stacks": [
+          {
+            "id": "hbm:item.blades_steel",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.blades_titanium",
+            "count": 1,
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "index": 48,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.stamp_iron_flat",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 7
+      },
+      "moldMatch": {
+        "stacks": [
+          {
+            "id": "hbm:item.stamp_stone_flat",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.stamp_iron_flat",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.stamp_steel_flat",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.stamp_titanium_flat",
+            "count": 1,
+            "damage": 0
+          },
+          {
+            "id": "hbm:item.stamp_obsidian_flat",
+            "count": 1,
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "index": 49,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "shellSteel"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 8
+      },
+      "moldMatch": {
+        "orePrefix": "shell",
+        "count": 1
+      }
+    },
+    {
+      "index": 50,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "ntmpipeSteel"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 9
+      },
+      "moldMatch": {
+        "orePrefix": "ntmpipe",
+        "count": 1
+      }
+    },
+    {
+      "index": 51,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 9,
+        "oreName": "ingotIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 10
+      },
+      "moldMatch": {
+        "orePrefix": "ingot",
+        "count": 9
+      }
+    },
+    {
+      "index": 52,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 9,
+        "oreName": "plateIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 11
+      },
+      "moldMatch": {
+        "orePrefix": "plate",
+        "count": 9
+      }
+    },
+    {
+      "index": 53,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "blockIron"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 12
+      },
+      "moldMatch": {
+        "orePrefix": "block",
+        "count": 1
+      }
+    },
+    {
+      "index": 54,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 1,
+        "oreName": "wireDenseMingrade"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 20
+      },
+      "moldMatch": {
+        "orePrefix": "wireDense",
+        "count": 1
+      }
+    },
+    {
+      "index": 55,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingMold",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$OreDictStack",
+        "count": 9,
+        "oreName": "wireDenseMingrade"
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.mold_base",
+        "damage": 0
+      },
+      "output": {
+        "id": "hbm:item.mold",
+        "count": 1,
+        "damage": 21
+      },
+      "moldMatch": {
+        "orePrefix": "wireDense",
+        "count": 9
+      }
+    },
+    {
+      "index": 56,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingCyanideRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "minecraft:bread",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "hbm:item.plan_c",
+        "damage": 0
+      },
+      "output": {
+        "id": "minecraft:bread",
+        "count": 1,
+        "damage": 0,
+        "nbt": "{ntmCyanide:1b}"
+      }
+    },
+    {
+      "index": 57,
+      "class": "com.hbm.inventory.recipes.anvil.AnvilSmithingRenameRecipe",
+      "tier": 1,
+      "shapeless": false,
+      "left": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 1,
+        "id": "minecraft:iron_sword",
+        "damage": 0
+      },
+      "right": {
+        "class": "com.hbm.inventory.RecipesCommon$ComparableStack",
+        "count": 0,
+        "id": "minecraft:name_tag",
+        "damage": 0
+      },
+      "output": {
+        "id": "minecraft:iron_sword",
+        "count": 1,
+        "damage": 0
+      }
+    }
+  ]
+}

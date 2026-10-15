@@ -25,20 +25,16 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.Arrays;
 import java.util.List;
 
-/** JEI layout taken directly from GUIPyroOven's 176x204 upper processing panel. */
+/** Uses the 1.7.10 PyroHandler common NEI layout. */
 public final class PyroOvenRecipeCategory implements IRecipeCategory<RecipeHolder<PyroOvenRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_pyrooven.png");
     private static final int TANK_CAPACITY = 24_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public PyroOvenRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_PYROOVEN.get()));
-        IDrawableStatic staticProgress = helper.createDrawable(TEXTURE, 176, 0, 27, 12);
-        this.progress = helper.createAnimatedDrawable(staticProgress, 200, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -64,12 +60,16 @@ public final class PyroOvenRecipeCategory implements IRecipeCategory<RecipeHolde
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<PyroOvenRecipe> holder, IFocusGroup focuses) {
         PyroOvenRecipe recipe = holder.value();
+        int inputs = (recipe.itemInput().isEmpty() ? 0 : 1) + (recipe.fluidInput().isEmpty() ? 0 : 1);
+        int outputs = (recipe.itemOutput().isEmpty() ? 0 : 1) + (recipe.fluidOutput().isEmpty() ? 0 : 1);
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, inputs, outputs);
         if (!recipe.itemInput().isEmpty()) {
-            List<ItemStack> inputs = Arrays.stream(recipe.itemInput().ingredient().getItems())
+            List<ItemStack> inputStacks = Arrays.stream(recipe.itemInput().ingredient().getItems())
                     .map(ItemStack::copy)
                     .peek(stack -> stack.setCount(recipe.itemInput().count()))
                     .toList();
-            builder.addInputSlot(35, 45).addItemStacks(inputs);
+            builder.addInputSlot(35, 45).addItemStacks(inputStacks);
         }
         if (!recipe.fluidInput().isEmpty()) {
             addFluid(builder.addInputSlot(8, 18), recipe.fluidInput().fluid(), recipe.fluidInput().amount());
@@ -80,11 +80,15 @@ public final class PyroOvenRecipeCategory implements IRecipeCategory<RecipeHolde
         if (!recipe.fluidOutput().isEmpty()) {
             addFluid(builder.addOutputSlot(116, 18), recipe.fluidOutput().fluid(), recipe.fluidOutput().amount());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_PYROOVEN.get()));
     }
 
     @Override
     public void draw(RecipeHolder<PyroOvenRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 57, 47);
+        PyroOvenRecipe value = recipe.value();
+        LegacyNeiPanel.drawUniversal(guiGraphics,
+                (value.itemInput().isEmpty() ? 0 : 1) + (value.fluidInput().isEmpty() ? 0 : 1),
+                (value.itemOutput().isEmpty() ? 0 : 1) + (value.fluidOutput().isEmpty() ? 0 : 1));
     }
 
     private static void addFluid(IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -92,7 +96,7 @@ public final class PyroOvenRecipeCategory implements IRecipeCategory<RecipeHolde
         if (fluid == Fluids.EMPTY || amount <= 0) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 52).addFluidStack(fluid, amount);
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16).addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }
 }

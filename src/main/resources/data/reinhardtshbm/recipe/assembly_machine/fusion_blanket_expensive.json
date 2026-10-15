@@ -32,13 +32,7 @@
     }
   ],
   "result": {
-    "id": "reinhardtshbm:fusion_component",
-    "count": 4,
-    "components": {
-      "minecraft:custom_data": {
-        "variant": "blanket"
-      },
-      "minecraft:custom_model_data": 2
-    }
+    "id": "reinhardtshbm:fusion_component_blanket",
+    "count": 4
   }
 }

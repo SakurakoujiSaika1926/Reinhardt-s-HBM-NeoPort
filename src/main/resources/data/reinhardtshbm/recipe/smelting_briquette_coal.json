@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:briquette_coal" },
+  "result": { "id": "reinhardtshbm:coke_coal" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

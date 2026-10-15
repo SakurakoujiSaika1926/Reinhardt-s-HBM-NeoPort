@@ -27,7 +27,7 @@ public final class LegacyCrayonItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable("item.reinhardtshbm.crayon." + NAMES[variant(stack)]);
+        return Component.translatable("item.reinhardtshbm.crayon." + NAMES[variantOf(stack)]);
     }
 
     public void addCreativeVariants(CreativeModeTab.Output output) {
@@ -47,13 +47,13 @@ public final class LegacyCrayonItem extends Item {
     }
 
     public static int tint(ItemStack stack, int tintIndex) {
-        if (tintIndex != 1 || !(stack.getItem() instanceof LegacyCrayonItem crayon)) {
+        if (tintIndex != 1 || !(stack.getItem() instanceof LegacyCrayonItem)) {
             return 0xFFFFFFFF;
         }
-        return 0xFF000000 | COLORS[crayon.variant(stack)];
+        return 0xFF000000 | COLORS[variantOf(stack)];
     }
 
-    private int variant(ItemStack stack) {
+    public static int variantOf(ItemStack stack) {
         net.minecraft.nbt.CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (tag.contains(VARIANT_TAG)) {
             return Math.clamp(tag.getInt(VARIANT_TAG), 0, NAMES.length - 1);

@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:platemetal"
+    },
+    "B": [
+      {
+        "item": "minecraft:light_gray_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_silver"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 7
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_titanium"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_wood"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:platemetal_light_gray",
+    "count": 8
+  }
+}

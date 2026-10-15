@@ -9,7 +9,6 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -21,17 +20,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** JEI recipe-only view; intentionally does not reuse the machine GUI texture. */
+/** Uses the original generic NEI recipe sheet. */
 public final class SupercomputerRecipeCategory
         implements IRecipeCategory<RecipeHolder<SupercomputerRecipe>> {
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawable arrow;
 
     public SupercomputerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createBlankDrawable(166, 90);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_SUPERCOMPUTER.get()));
-        this.arrow = helper.getRecipeArrow();
     }
 
     @Override
@@ -58,6 +55,10 @@ public final class SupercomputerRecipeCategory
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SupercomputerRecipe> holder,
                           IFocusGroup focuses) {
         SupercomputerRecipe recipe = holder.value();
+        int inputCount = recipe.ingredients().size() + recipe.inputFluids().size();
+        int outputCount = recipe.outputs().size() + recipe.outputFluids().size();
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, inputCount, outputCount);
         for (int index = 0; index < recipe.ingredients().size(); index++) {
             SupercomputerRecipe.CountedIngredient ingredient = recipe.ingredients().get(index);
             List<ItemStack> stacks = Arrays.stream(ingredient.ingredient().getItems())
@@ -65,7 +66,6 @@ public final class SupercomputerRecipeCategory
                     .peek(stack -> stack.setCount(ingredient.count()))
                     .toList();
             builder.addInputSlot(8 + index * 20, 8)
-                    .setStandardSlotBackground()
                     .addItemStacks(stacks);
         }
 
@@ -76,7 +76,6 @@ public final class SupercomputerRecipeCategory
             SupercomputerRecipe.ChanceOutput output = recipe.outputs().get(index);
             double chance = output.weight() * 100.0D / totalWeight;
             builder.addOutputSlot(108 + index * 20, 8)
-                    .setOutputSlotBackground()
                     .addItemStack(output.stack().copy())
                     .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable(
                             "jei.reinhardtshbm.supercomputer.chance",
@@ -89,6 +88,7 @@ public final class SupercomputerRecipeCategory
         if (!recipe.outputFluids().isEmpty()) {
             addFluid(builder.addOutputSlot(106, 40), recipe.outputFluids().getFirst());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_SUPERCOMPUTER.get()));
     }
 
     @Override
@@ -96,14 +96,8 @@ public final class SupercomputerRecipeCategory
                      mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlots,
                      GuiGraphics graphics, double mouseX, double mouseY) {
         SupercomputerRecipe recipe = holder.value();
-        this.arrow.draw(graphics, 70, 9);
-        Minecraft minecraft = Minecraft.getInstance();
-        graphics.drawCenteredString(minecraft.font,
-                Component.translatable("jei.reinhardtshbm.supercomputer.duration", recipe.duration()),
-                83, 65, 0xFF404040);
-        graphics.drawCenteredString(minecraft.font,
-                Component.translatable("jei.reinhardtshbm.supercomputer.power", recipe.power()),
-                83, 78, 0xFF404040);
+        LegacyNeiPanel.drawGeneric(graphics, recipe.ingredients().size() + recipe.inputFluids().size(),
+                recipe.outputs().size() + recipe.outputFluids().size(), false);
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot,
@@ -112,7 +106,7 @@ public final class SupercomputerRecipeCategory
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(Math.max(stack.amount() * 2, 4_000), false, 52, 16)
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16)
                 .addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }

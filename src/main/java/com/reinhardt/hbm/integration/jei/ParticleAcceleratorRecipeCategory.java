@@ -19,13 +19,11 @@ import java.util.Arrays;
 import java.util.List;
 
 public class ParticleAcceleratorRecipeCategory implements IRecipeCategory<RecipeHolder<ParticleAcceleratorRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/particleaccelerator/gui_detector.png");
-
     private final IDrawable background;
     private final IDrawable icon;
 
     public ParticleAcceleratorRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 104);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.PA_DETECTOR.get()));
     }
 
@@ -52,24 +50,21 @@ public class ParticleAcceleratorRecipeCategory implements IRecipeCategory<Recipe
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ParticleAcceleratorRecipe> holder, IFocusGroup focuses) {
         ParticleAcceleratorRecipe recipe = holder.value();
+        int outputCount = recipe.output2().isEmpty() ? 1 : 2;
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 2, outputCount);
         builder.addInputSlot(62, 18).addItemStacks(stacks(recipe.input1().getItems()));
         builder.addInputSlot(80, 18).addItemStacks(stacks(recipe.input2().getItems()));
         builder.addOutputSlot(62, 45).addItemStack(recipe.output1().copy());
         if (!recipe.output2().isEmpty()) {
             builder.addOutputSlot(80, 45).addItemStack(recipe.output2().copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.PA_DETECTOR.get()));
     }
 
     @Override
     public void draw(RecipeHolder<ParticleAcceleratorRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        guiGraphics.drawString(
-                net.minecraft.client.Minecraft.getInstance().font,
-                Component.translatable("jei.reinhardtshbm.particle_accelerator.momentum", holder.value().momentum()),
-                61,
-                74,
-                0x404040,
-                false
-        );
+        LegacyNeiPanel.drawUniversal(guiGraphics, 2, holder.value().output2().isEmpty() ? 1 : 2);
     }
 
     private static List<ItemStack> stacks(ItemStack[] stacks) {

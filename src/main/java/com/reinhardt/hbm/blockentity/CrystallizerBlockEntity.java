@@ -515,7 +515,8 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         if (!recipe.acid().isEmpty()) {
             this.acidTank.drain(recipe.acid().type(), requiredAcid(recipe.acid().amount()), false);
         }
-        if (freeChance() <= 0.0F || freeChance() < level.random.nextFloat()) {
+        float freeChance = freeChance(recipe);
+        if (freeChance <= 0.0F || freeChance < level.random.nextFloat()) {
             this.items.get(INPUT_SLOT).shrink(recipe.inputCount());
             if (this.items.get(INPUT_SLOT).isEmpty()) {
                 this.items.set(INPUT_SLOT, ItemStack.EMPTY);
@@ -546,10 +547,10 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         return base;
     }
 
-    private float freeChance() {
+    private float freeChance(CrystallizerRecipe recipe) {
         int efficiency = Math.min(upgradeLevel(MachineUpgradeItem.UpgradeType.EFFECT), 3);
         if (efficiency > 0) {
-            return Math.min(efficiency * 0.05F, 0.15F);
+            return Math.min(efficiency * recipe.productivity(), 0.99F);
         }
         return 0.0F;
     }

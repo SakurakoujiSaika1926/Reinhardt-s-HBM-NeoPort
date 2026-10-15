@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:white_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_white"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 15
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:fluorite"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_paraffin"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored",
+    "count": 8,
+    "components": {
+      "minecraft:custom_model_data": 0,
+      "minecraft:custom_data": {
+        "meta": 0
+      }
+    }
+  }
+}

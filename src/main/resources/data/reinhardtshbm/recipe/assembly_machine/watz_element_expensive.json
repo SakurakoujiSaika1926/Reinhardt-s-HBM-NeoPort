@@ -20,15 +20,21 @@
     },
     {
       "ingredient": {
-        "tag": "c:ingots/saturnite"
+        "item": "reinhardtshbm:item_expensive_plastic"
       },
-      "count": 6
+      "count": 8
     },
     {
       "ingredient": {
-        "tag": "c:ingots/hard_plastic"
+        "item": "reinhardtshbm:plate_cast_saturnite"
       },
-      "count": 4
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "reinhardtshbm:plate_cast_zirconium"
+      },
+      "count": 3
     }
   ],
   "result": {

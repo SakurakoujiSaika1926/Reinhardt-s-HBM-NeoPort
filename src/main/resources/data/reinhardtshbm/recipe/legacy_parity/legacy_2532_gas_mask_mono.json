@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "AAA",
+    " B "
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:plate_iron"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:gas_mask_mono",
+    "count": 1
+  }
+}

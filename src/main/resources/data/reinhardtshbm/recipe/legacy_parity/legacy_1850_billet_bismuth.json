@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_bismuth"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:billet_bismuth",
+    "count": 3
+  }
+}

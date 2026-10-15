@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_gneiss_lithium" },
   "result": { "id": "reinhardtshbm:lithium" },
-  "experience": 5,
+  "experience": 10.0,
   "cookingtime": 100
 }

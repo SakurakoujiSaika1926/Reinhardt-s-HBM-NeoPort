@@ -81,6 +81,8 @@ import com.reinhardt.hbm.blockentity.MixerBlockEntity;
 import com.reinhardt.hbm.blockentity.OilDerrickBlockEntity;
 import com.reinhardt.hbm.blockentity.OreSlopperBlockEntity;
 import com.reinhardt.hbm.blockentity.RockMillBlockEntity;
+import com.reinhardt.hbm.blockentity.SatelliteDockBlockEntity;
+import com.reinhardt.hbm.blockentity.SatelliteLinkerBlockEntity;
 import com.reinhardt.hbm.blockentity.SupercomputerBlockEntity;
 import com.reinhardt.hbm.blockentity.ParticleAcceleratorBlockEntity;
 import com.reinhardt.hbm.blockentity.PoweredSteamCondenserBlockEntity;
@@ -126,6 +128,7 @@ import com.reinhardt.hbm.item.BlowtorchItem;
 import com.reinhardt.hbm.item.ZirnoxTritiumRodItem;
 import com.reinhardt.hbm.item.LegacyMercuryContainerHandler;
 import com.reinhardt.hbm.item.ExperienceBagItem;
+import com.reinhardt.hbm.item.GasShaleBlockItem;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerGraphNode;
 import com.reinhardt.hbm.power.PowerNetworkManager;
@@ -575,6 +578,16 @@ public final class HbmCapabilities {
                 Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.TAPE_DRIVE.get(),
                 (drive, side) -> new SidedInvWrapper(drive, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.SATELLITE_LINKER.get(),
+                (linker, side) -> new SidedInvWrapper(linker, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.SAT_DOCK.get(),
+                (dock, side) -> new SidedInvWrapper(dock, side)
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
@@ -1139,6 +1152,9 @@ public final class HbmCapabilities {
                     if (stack.getItem() instanceof ExperienceBagItem experienceBag) {
                         return experienceBag.createFluidHandler(stack);
                     }
+                    if (stack.getItem() instanceof GasShaleBlockItem gasShale) {
+                        return gasShale.createFluidHandler(stack);
+                    }
                     return null;
                 },
                 fluidCapabilityItems()
@@ -1211,6 +1227,7 @@ public final class HbmCapabilities {
         items.add(HbmItems.CHAINSAW.get());
         items.add(HbmItems.BLOWTORCH.get());
         items.add(HbmItems.ACETYLENE_TORCH.get());
+        items.add(HbmBlocks.ORE_GNEISS_GAS.get());
         return items.toArray(net.minecraft.world.level.ItemLike[]::new);
     }
 

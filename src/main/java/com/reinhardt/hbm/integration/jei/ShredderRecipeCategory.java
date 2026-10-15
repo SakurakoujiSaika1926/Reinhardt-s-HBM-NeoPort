@@ -26,18 +26,11 @@ public class ShredderRecipeCategory implements IRecipeCategory<RecipeHolder<Shre
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public ShredderRecipeCategory(IGuiHelper helper) {
         this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_SHREDDER.get()));
 
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 36, 86, 16, 52);
-        this.powerBar = helper.createAnimatedDrawable(power, 480, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 100, 118, 24, 16);
-        this.progressBar = helper.createAnimatedDrawable(progress, 48, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -68,21 +61,20 @@ public class ShredderRecipeCategory implements IRecipeCategory<RecipeHolder<Shre
                 .peek(stack -> stack.setCount(recipe.inputCount()))
                 .toList();
 
-        builder.addInputSlot(38, 23)
+        builder.addInputSlot(39, 24)
                 .addItemStacks(inputs);
-        builder.addOutputSlot(128, 23)
+        builder.addOutputSlot(129, 24)
                 .addItemStack(recipe.result().copy());
 
         ItemStack steelBlades = new ItemStack(com.reinhardt.hbm.registry.HbmItems.BLADES_STEEL.get());
-        builder.addSlot(RecipeIngredientRole.CATALYST, 83, 5)
+        builder.addSlot(RecipeIngredientRole.CATALYST, 84, 6)
                 .addItemStack(steelBlades);
-        builder.addSlot(RecipeIngredientRole.CATALYST, 83, 41)
+        builder.addSlot(RecipeIngredientRole.CATALYST, 84, 42)
                 .addItemStack(steelBlades.copy());
     }
 
     @Override
     public void draw(RecipeHolder<ShredderRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 3, 6);
-        this.progressBar.draw(guiGraphics, 80, 23);
+        // The legacy shredder NEI sheet contains its fixed blades, power column and arrow.
     }
 }

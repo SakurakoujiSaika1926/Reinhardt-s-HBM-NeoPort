@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:circuit_advanced"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:plate_cast_tcalloy"
+      },
+      {
+        "item": "reinhardtshbm:plate_cast_cdalloy"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:watz_cooler"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:struct_watz_core",
+    "count": 1
+  }
+}

@@ -10,6 +10,7 @@ public final class BedrockOreFragments {
             material(2600, "iron"),
             material(2900, "copper"),
             material(2200, "titanium"),
+            material(1300, "aluminium"),
             material(2902, "bauxite"),
             material(2903, "cryolite"),
             material(1701, "chlorocalcite"),

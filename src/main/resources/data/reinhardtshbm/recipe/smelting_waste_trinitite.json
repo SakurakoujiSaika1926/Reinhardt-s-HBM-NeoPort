@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "reinhardtshbm:waste_trinitite" },
+  "result": { "id": "reinhardtshbm:glass_trinitite" },
+  "experience": 0.25,
+  "cookingtime": 200
+}

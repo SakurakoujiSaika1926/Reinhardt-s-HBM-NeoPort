@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_saturnite"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_starmetal"
+    },
+    "C": {
+      "item": "reinhardtshbm:chlorine_pinwheel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:vent_chlorine_seal",
+    "count": 1
+  }
+}

@@ -1131,6 +1131,7 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.mulPose(MachineModelRenderer.xQuaternion(-90.0F));
         poseStack.mulPose(new Quaternionf(new AxisAngle4f((float) Math.toRadians(-90.0F), 0.0F, 0.0F, 1.0F)));
         poseStack.scale(1.25F, 1.25F, 1.25F);
+        LegacyItemFrameScale.apply(icon, model, poseStack);
         minecraft.getItemRenderer().render(icon, ItemDisplayContext.FIXED, false,
                 poseStack, bufferSource, packedLight, packedOverlay, model);
         poseStack.popPose();
@@ -1171,6 +1172,11 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         itemPose.mulPose(new Quaternionf(new AxisAngle4f(
                 (float) Math.toRadians(-90.0F), 0.0F, 0.0F, 1.0F)));
         itemPose.scale(1.25F, 1.25F, 1.25F);
+        if (!source.isEmpty()) {
+            net.minecraft.client.resources.model.BakedModel model = minecraft.getItemRenderer()
+                    .getModel(source, level, null, 0);
+            LegacyItemFrameScale.apply(source, model, itemPose);
+        }
         BakedItemGeometrySnapshot.Result geometry = BakedItemGeometrySnapshot.build(
                 source, itemPose, machine.getBlockPos(), level);
         machine.publishClientPrecisionIconSnapshot(new LegacyMachineBlockEntity.PrecisionIconRenderSnapshot(

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["NNN", "NNN"],
+  "key": { "N": { "tag": "c:nuggets/bismuth" } },
+  "result": { "id": "reinhardtshbm:billet_bismuth" }
+}

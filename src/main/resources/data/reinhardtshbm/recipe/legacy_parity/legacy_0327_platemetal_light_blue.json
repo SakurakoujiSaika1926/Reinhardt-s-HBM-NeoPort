@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:platemetal"
+    },
+    "B": [
+      {
+        "item": "minecraft:light_blue_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_lightblue"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 12
+          }
+        }
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:platemetal_light_blue",
+    "count": 8
+  }
+}

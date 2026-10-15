@@ -11,7 +11,8 @@
   "power": 5000,
   "ingredients": [
     { "ingredient": { "item": "reinhardtshbm:concrete_rebar" }, "count": 64 },
-    { "ingredient": { "item": "reinhardtshbm:plate_welded_steel" }, "count": 32 },
+    { "ingredient": { "item": "reinhardtshbm:plate_welded_steel" }, "count": 48 },
+    { "ingredient": { "tag": "c:plates/welded_resistant_alloy" }, "count": 12 },
     { "ingredient": { "tag": "c:ingots/hard_plastic" }, "count": 24 },
     { "ingredient": { "item": "reinhardtshbm:motor" }, "count": 24 },
     { "ingredient": { "item": "reinhardtshbm:circuit_controller_advanced" }, "count": 1 }

@@ -24,7 +24,6 @@ public final class HbmConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_CATACLYSM;
     /** 1.7.10 GeneralConfig.enableLBSM; mutually exclusive with 528 mode. */
     public static final ModConfigSpec.BooleanValue ENABLE_LESS_BULLSHIT_MODE;
-    public static final ModConfigSpec.BooleanValue LBSM_FULL_SCHRAB;
     public static final ModConfigSpec.BooleanValue LBSM_SHORTER_DECAY;
     public static final ModConfigSpec.BooleanValue LBSM_SIMPLE_ARMOR_RECIPES;
     public static final ModConfigSpec.BooleanValue LBSM_SIMPLE_TOOL_RECIPES;
@@ -88,6 +87,32 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue CIWS_ACCURACY;
     /** 1.7.10 BombConfig.fatmanRadius; used by the atomic bomber payload. */
     public static final ModConfigSpec.IntValue FATMAN_RADIUS;
+    /** Stationary and missile nuke radii from the latest 1.7.10 BombConfig. */
+    public static final ModConfigSpec.IntValue NUKE_GADGET_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_BOY_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_MAN_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_MIKE_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_TSAR_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_PROTOTYPE_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_FLEIJA_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_SOLINIUM_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_N2_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_MISSILE_RADIUS;
+    public static final ModConfigSpec.IntValue NUKE_MIRV_RADIUS;
+    /** MK3/Fleija column operations per first tick; subsequent ticks ramp by one. */
+    public static final ModConfigSpec.IntValue NUKE_BLAST_SPEED;
+    /** Fallout footprint percentage applied to the legacy radius * 2.5 formula. */
+    public static final ModConfigSpec.IntValue NUKE_FALLOUT_RANGE_PERCENT;
+    /** Tick delay between persistent fallout terrain batches. */
+    public static final ModConfigSpec.IntValue NUKE_FALLOUT_DELAY;
+    /** 1.7.10 WorldConfig.enableCraterBiomes. */
+    public static final ModConfigSpec.BooleanValue ENABLE_CRATER_BIOMES;
+    /** Ambient RAD/s emitted by the three persistent post-nuclear crater biomes. */
+    public static final ModConfigSpec.DoubleValue CRATER_BIOME_RADIATION;
+    public static final ModConfigSpec.DoubleValue CRATER_INNER_BIOME_RADIATION;
+    public static final ModConfigSpec.DoubleValue CRATER_OUTER_BIOME_RADIATION;
+    /** Legacy wet-entity multiplier for crater-biome radiation. */
+    public static final ModConfigSpec.DoubleValue CRATER_BIOME_WATER_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue MINE_AP_DAMAGE;
     public static final ModConfigSpec.DoubleValue MINE_HE_DAMAGE;
     public static final ModConfigSpec.DoubleValue MINE_SHRAP_DAMAGE;
@@ -293,6 +318,7 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue HBM_STRUCTURE_FALLOUT_SHELTER_HOUSE_WEIGHT;
     public static final ModConfigSpec.IntValue HBM_STRUCTURE_ABANDONED_ARCTIC_STATION_WEIGHT;
     public static final ModConfigSpec.IntValue HBM_STRUCTURE_MILITARY_BASE_WEIGHT;
+    public static final ModConfigSpec.IntValue HBM_STRUCTURE_SUBMARINE_WEIGHT;
     public static final ModConfigSpec.IntValue HBM_STRUCTURE_PLAINS_NULL_WEIGHT;
     public static final ModConfigSpec.IntValue HBM_STRUCTURE_OCEAN_NULL_WEIGHT;
     public static final ModConfigSpec.IntValue ANCIENT_TOMB_SPAWN_CHANCE;
@@ -357,9 +383,6 @@ public final class HbmConfig {
         ENABLE_LESS_BULLSHIT_MODE = builder
                 .comment("HBM 1.7.10 Less Bullshit Mode 总开关。528 模式启用时强制失效。默认：false。")
                 .define("enableLessBullshitMode", false);
-        LBSM_FULL_SCHRAB = builder
-                .comment("将嬗变器的锶铀合金产物替换为完整施拉比锭。旧版默认：true。")
-                .define("fullSchrab", true);
         LBSM_SHORTER_DECAY = builder
                 .comment("大幅缩短核废料桶衰变时间。旧版默认：true。")
                 .define("shorterDecay", true);
@@ -582,6 +605,41 @@ public final class HbmConfig {
         FATMAN_RADIUS = builder
                 .comment("Fatman/轰炸机原子弹子弹的 MK5 基础半径。对应 HBM 1.7.10 BombConfig.fatmanRadius，默认：35。")
                 .defineInRange("fatmanRadius", 35, 0, Integer.MAX_VALUE);
+        NUKE_GADGET_RADIUS = nukeRadius(builder, "gadgetRadius", "Gadget", 150);
+        NUKE_BOY_RADIUS = nukeRadius(builder, "boyRadius", "Little Boy", 120);
+        NUKE_MAN_RADIUS = nukeRadius(builder, "manRadius", "Fat Man", 175);
+        NUKE_MIKE_RADIUS = nukeRadius(builder, "mikeRadius", "Ivy Mike", 250);
+        NUKE_TSAR_RADIUS = nukeRadius(builder, "tsarRadius", "Tsar Bomba", 500);
+        NUKE_PROTOTYPE_RADIUS = nukeRadius(builder, "prototypeRadius", "Prototype", 150);
+        NUKE_FLEIJA_RADIUS = nukeRadius(builder, "fleijaRadius", "F.L.E.I.J.A.", 50);
+        NUKE_SOLINIUM_RADIUS = nukeRadius(builder, "soliniumRadius", "Solinium", 150);
+        NUKE_N2_RADIUS = nukeRadius(builder, "n2Radius", "N²", 200);
+        NUKE_MISSILE_RADIUS = nukeRadius(builder, "missileRadius", "nuclear missile", 100);
+        NUKE_MIRV_RADIUS = nukeRadius(builder, "mirvRadius", "MIRV", 100);
+        NUKE_BLAST_SPEED = builder
+                .comment("MK3/Fleija/Solinium 每个初始 tick 的列处理量。对应 HBM 1.7.10 BombConfig.blastSpeed，默认：1024。")
+                .defineInRange("blastSpeed", 1_024, 1, 1_000_000);
+        NUKE_FALLOUT_RANGE_PERCENT = builder
+                .comment("核爆辐射尘半径百分比。对应 HBM 1.7.10 BombConfig.falloutRange，默认：100。")
+                .defineInRange("falloutRangePercent", 100, 0, 1_000);
+        NUKE_FALLOUT_DELAY = builder
+                .comment("核爆辐射尘每批区块处理之间的 tick 间隔。对应 HBM 1.7.10 BombConfig.fDelay，默认：4。")
+                .defineInRange("falloutDelay", 4, 0, 200);
+        ENABLE_CRATER_BIOMES = builder
+                .comment("核爆沉降是否永久把地表群系改为外圈、陨坑和内圈陨坑。对应 HBM 1.7.10 WorldConfig.enableCraterBiomes，默认：true。")
+                .define("enableCraterBiomes", true);
+        CRATER_BIOME_RADIATION = builder
+                .comment("陨坑群系的环境辐射（RAD/s）。对应 HBM 1.7.10 默认值：5。")
+                .defineInRange("craterBiomeRadiation", 5.0D, 0.0D, Double.MAX_VALUE);
+        CRATER_INNER_BIOME_RADIATION = builder
+                .comment("内圈陨坑群系的环境辐射（RAD/s）。对应 HBM 1.7.10 默认值：25。")
+                .defineInRange("craterInnerBiomeRadiation", 25.0D, 0.0D, Double.MAX_VALUE);
+        CRATER_OUTER_BIOME_RADIATION = builder
+                .comment("外圈陨坑群系的环境辐射（RAD/s）。对应 HBM 1.7.10 默认值：0.5。")
+                .defineInRange("craterOuterBiomeRadiation", 0.5D, 0.0D, Double.MAX_VALUE);
+        CRATER_BIOME_WATER_MULTIPLIER = builder
+                .comment("生物潮湿时陨坑群系辐射倍率。对应 HBM 1.7.10 默认值：5。")
+                .defineInRange("craterBiomeWaterMultiplier", 5.0D, 0.0D, Double.MAX_VALUE);
         MINE_AP_DAMAGE = builder
                 .comment("Anti-personnel mine base entity damage. HBM 1.7.10 default: 10.")
                 .defineInRange("mineApDamage", 10.0D, 0.0D, Double.MAX_VALUE);
@@ -1132,6 +1190,7 @@ public final class HbmConfig {
         HBM_STRUCTURE_FALLOUT_SHELTER_HOUSE_WEIGHT = weight(builder, "falloutShelterHouseSpawnWeight", "辐射避难所住宅结构生成权重。HBM 1.7.10 最新版默认：15。", 15);
         HBM_STRUCTURE_ABANDONED_ARCTIC_STATION_WEIGHT = weight(builder, "abandonedArcticStationSpawnWeight", "废弃北极站结构生成权重。HBM 1.7.10 最新版默认：5。", 5);
         HBM_STRUCTURE_MILITARY_BASE_WEIGHT = weight(builder, "militaryBaseSpawnWeight", "军事基地结构生成权重。HBM 1.7.10 最新版默认：1。", 1);
+        HBM_STRUCTURE_SUBMARINE_WEIGHT = weight(builder, "submarineSpawnWeight", "潜艇结构生成权重。HBM 1.7.10 最新版默认：2。", 2);
         HBM_STRUCTURE_PLAINS_NULL_WEIGHT = weight(builder, "plainsNullWeight", "平原结构空结果权重。", 20);
         HBM_STRUCTURE_OCEAN_NULL_WEIGHT = weight(builder, "oceanNullWeight", "海洋结构空结果权重。", 35);
         ANCIENT_TOMB_SPAWN_CHANCE = builder
@@ -1198,6 +1257,13 @@ public final class HbmConfig {
     private HbmConfig() {
     }
 
+    private static ModConfigSpec.IntValue nukeRadius(ModConfigSpec.Builder builder, String name,
+                                                      String weaponName, int defaultValue) {
+        return builder
+                .comment(weaponName + " 爆炸基础半径。对应最新 HBM 1.7.10 BombConfig，默认：" + defaultValue + "。")
+                .defineInRange(name, defaultValue, 0, 4_096);
+    }
+
     private static ModConfigSpec.IntValue weight(ModConfigSpec.Builder builder, String name, String comment, int defaultValue) {
         return builder
                 .comment(comment + " HBM 1.12.2 默认：" + defaultValue + "。设置为 0 可禁用该结构。")
@@ -1230,7 +1296,9 @@ public final class HbmConfig {
     }
 
     public static boolean lbsmFullSchrab() {
-        return lessBullshitMode() && LBSM_FULL_SCHRAB.get();
+        // Current HBM 1.7.10 no longer exposes a separate fullSchrab toggle:
+        // enabling LBSM always presents Schraranium as Nikonium.
+        return lessBullshitMode();
     }
 
     public static boolean lbsmShorterDecay() {

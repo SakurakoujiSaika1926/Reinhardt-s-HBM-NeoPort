@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:drone_waypoint_request"
+    },
+    "B": {
+      "item": "reinhardtshbm:crate_steel"
+    },
+    "C": [
+      {
+        "item": "minecraft:orange_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_orange"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 14
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_cadmium"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:drone_crate_provider",
+    "count": 1
+  }
+}

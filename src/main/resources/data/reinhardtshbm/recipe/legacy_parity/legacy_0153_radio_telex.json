@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC",
+    "DED",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:radio_torch_sender"
+    },
+    "B": {
+      "item": "reinhardtshbm:crt_display"
+    },
+    "C": {
+      "item": "reinhardtshbm:radio_torch_receiver"
+    },
+    "D": [
+      {
+        "item": "minecraft:oak_planks"
+      },
+      {
+        "item": "minecraft:spruce_planks"
+      },
+      {
+        "item": "minecraft:birch_planks"
+      },
+      {
+        "item": "minecraft:jungle_planks"
+      },
+      {
+        "item": "minecraft:acacia_planks"
+      },
+      {
+        "item": "minecraft:dark_oak_planks"
+      },
+      {
+        "item": "reinhardtshbm:pink_planks"
+      }
+    ],
+    "E": {
+      "item": "reinhardtshbm:circuit_analog"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:radio_telex",
+    "count": 2
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_yellow"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 11
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      }
+    ],
+    "B": [
+      {
+        "item": "minecraft:pink_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_pink"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 9
+          }
+        }
+      }
+    ],
+    "C": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:flame_pony",
+    "count": 1
+  }
+}

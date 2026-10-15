@@ -21,6 +21,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.List;
 
 public final class HbmLegacyNbtStructure extends Structure {
@@ -89,9 +90,21 @@ public final class HbmLegacyNbtStructure extends Structure {
         HbmLegacyNbtTemplate template = HbmLegacyNbtTemplate.get(selected.templateName());
         int originX = chunk.getMinBlockX();
         int originZ = chunk.getMinBlockZ();
-        int y = selected.conformToTerrain()
-                ? Math.max(context.heightAccessor().getMinBuildHeight(), selected.minHeight())
-                : terrainAlignedY(context, originX, originZ, template.rotatedSizeX(rotation), template.rotatedSizeZ(rotation), selected);
+        OptionalInt terrainY = selected.conformToTerrain()
+                ? OptionalInt.of(Math.max(context.heightAccessor().getMinBuildHeight(), selected.minHeight()))
+                : terrainAlignedY(
+                        context,
+                        originX,
+                        originZ,
+                        template.rotatedSizeX(rotation),
+                        template.rotatedSizeZ(rotation),
+                        template.sizeY(),
+                        selected
+                );
+        if (terrainY.isEmpty()) {
+            return Optional.empty();
+        }
+        int y = terrainY.getAsInt();
         int minY = selected.conformToTerrain() ? context.heightAccessor().getMinBuildHeight() : y;
         int maxY = selected.conformToTerrain()
                 ? context.heightAccessor().getMaxBuildHeight() - 1
@@ -244,21 +257,38 @@ public final class HbmLegacyNbtStructure extends Structure {
         return this.legacyStructureName;
     }
 
-    private static int terrainAlignedY(GenerationContext context, int originX, int originZ, int sizeX, int sizeZ, HbmLegacyStructureSelection.SelectedStructure selected) {
+    private static OptionalInt terrainAlignedY(
+            GenerationContext context,
+            int originX,
+            int originZ,
+            int sizeX,
+            int sizeZ,
+            int sizeY,
+            HbmLegacyStructureSelection.SelectedStructure selected
+    ) {
         ChunkGenerator generator = context.chunkGenerator();
         int samples = 0;
-        int total = 0;
-        // 1.7.10 Component.getAverageHeight samples every x/z column in the
-        // complete structure footprint, not just the four corners.
+        long total = 0L;
+        // Use every column in the complete footprint. The old implementation
+        // sampled the first population box that reached the component, which
+        // made the chosen Y depend on chunk processing order; a complete-footprint
+        // average preserves its ground-level intent deterministically.
         for (int x = originX; x < originX + sizeX; x++) {
             for (int z = originZ; z < originZ + sizeZ; z++) {
                 total += generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
                 samples++;
             }
         }
-        int average = samples == 0 ? 64 : total / samples;
-        int y = average + selected.heightOffset();
-        return Mth.clamp(y, selected.minHeight(), selected.maxHeight());
+        int average = samples == 0 ? 64 : Mth.floor((double) total / samples);
+        return LegacyStructureHeightResolver.resolve(
+                average,
+                selected.heightOffset(),
+                selected.minHeight(),
+                selected.maxHeight(),
+                context.heightAccessor().getMinBuildHeight(),
+                context.heightAccessor().getMaxBuildHeight(),
+                sizeY
+        );
     }
 
     @Override

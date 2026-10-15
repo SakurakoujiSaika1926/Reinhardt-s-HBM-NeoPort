@@ -1,9 +1,9 @@
 package com.reinhardt.hbm.integration.jei;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.item.FluidIconItem;
 import com.reinhardt.hbm.recipe.RbmkOutgasserRecipe;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.registry.HbmFluids;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -16,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.Arrays;
 import java.util.List;
@@ -68,9 +70,8 @@ public class RbmkOutgasserRecipeCategory implements IRecipeCategory<RecipeHolder
                     .addItemStack(recipe.itemOutput().copy());
         }
         if (recipe.hasFluidOutput()) {
-            builder.addOutputSlot(102 + outputIndex * 18, 24)
-                    .addItemStack(FluidIconItem.forFluid(
-                            recipe.fluidOutput().fluid(), recipe.fluidOutput().amount(), 0));
+            addFluid(builder.addOutputSlot(102 + outputIndex * 18, 24),
+                    recipe.fluidOutput().fluid(), recipe.fluidOutput().amount());
         }
     }
 
@@ -92,5 +93,19 @@ public class RbmkOutgasserRecipeCategory implements IRecipeCategory<RecipeHolder
         } else {
             guiGraphics.blit(TEXTURE, x - 1, y - 1, 5, 87, 18, 18, 256, 256);
         }
+    }
+
+    private static void addFluid(
+            mezz.jei.api.gui.builder.IRecipeSlotBuilder slot,
+            com.reinhardt.hbm.fluid.HbmFluidDefinition definition,
+            int amount
+    ) {
+        Fluid fluid = HbmFluids.toNeoFluid(definition);
+        if (fluid == Fluids.EMPTY || amount <= 0) {
+            return;
+        }
+        slot.setFluidRenderer(Math.max(amount, 1_000), false, 16, 16)
+                .addFluidStack(fluid, amount);
+        HbmJeiFluidTooltips.addTo(slot);
     }
 }

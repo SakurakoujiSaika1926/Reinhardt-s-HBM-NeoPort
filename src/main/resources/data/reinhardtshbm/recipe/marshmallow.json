@@ -1,1 +1,16 @@
-{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"minecraft:stick"},{"item":"minecraft:sugar"},{"item":"minecraft:wheat_seeds"}],"result":{"id":"reinhardtshbm:marshmallow"}}
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "minecraft:stick"},
+    {"item": "minecraft:sugar"},
+    {"item": "minecraft:wheat_seeds"}
+  ],
+  "result": {
+    "id": "reinhardtshbm:marshmallow",
+    "components": {
+      "minecraft:custom_data": {"variant": "raw"},
+      "minecraft:custom_model_data": 0
+    }
+  }
+}

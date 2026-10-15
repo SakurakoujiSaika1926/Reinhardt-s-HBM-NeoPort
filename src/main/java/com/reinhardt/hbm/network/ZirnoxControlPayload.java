@@ -14,6 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ZirnoxControlPayload(BlockPos pos, int action) implements CustomPacketPayload {
     public static final int ACTION_TOGGLE = 0;
     public static final int ACTION_VENT = 1;
+    public static final int ACTION_TOGGLE_ROD_LOADING_START = 2;
     public static final Type<ZirnoxControlPayload> TYPE = new Type<>(ReinhardtsHBM.id("zirnox_control"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ZirnoxControlPayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -48,6 +49,10 @@ public record ZirnoxControlPayload(BlockPos pos, int action) implements CustomPa
             reactor.toggleActive();
         } else if (payload.action() == ACTION_VENT) {
             reactor.ventCarbonDioxide();
+        } else if (payload.action() >= ACTION_TOGGLE_ROD_LOADING_START
+                && payload.action() < ACTION_TOGGLE_ROD_LOADING_START + ZirnoxReactorBlockEntity.ROD_SLOT_COUNT
+                && player.containerMenu.getCarried().isEmpty()) {
+            reactor.toggleRodSlotLoading(payload.action() - ACTION_TOGGLE_ROD_LOADING_START);
         }
         player.containerMenu.broadcastChanges();
     }

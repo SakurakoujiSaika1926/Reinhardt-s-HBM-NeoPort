@@ -1,9 +1,0 @@
-﻿{
-    "type":  "reinhardtshbm:shredder",
-    "ingredient":  {
-                       "tag":  "c:plates/bismuth"
-                   },
-    "result":  {
-                   "id":  "reinhardtshbm:powder_bismuth"
-               }
-}

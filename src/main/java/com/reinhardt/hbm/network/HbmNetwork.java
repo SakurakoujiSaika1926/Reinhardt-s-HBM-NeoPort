@@ -12,6 +12,7 @@ public final class HbmNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(AnnihilatorControlPayload.TYPE, AnnihilatorControlPayload.STREAM_CODEC, AnnihilatorControlPayload::handle);
         registrar.playToServer(SetFluidIdentifierPayload.TYPE, SetFluidIdentifierPayload.STREAM_CODEC, SetFluidIdentifierPayload::handle);
+        registrar.playToServer(SetFluidIdentifierBookmarksPayload.TYPE, SetFluidIdentifierBookmarksPayload.STREAM_CODEC, SetFluidIdentifierBookmarksPayload::handle);
         registrar.playToServer(SettingsToolKeysPayload.TYPE, SettingsToolKeysPayload.STREAM_CODEC, SettingsToolKeysPayload::handle);
         registrar.playToServer(LegacyDuckPayload.TYPE, LegacyDuckPayload.STREAM_CODEC, LegacyDuckPayload::handle);
         registrar.playToServer(ToggleMagnetPayload.TYPE, ToggleMagnetPayload.STREAM_CODEC, ToggleMagnetPayload::handle);
@@ -55,8 +56,8 @@ public final class HbmNetwork {
         registrar.playToServer(AutocalControlPayload.TYPE, AutocalControlPayload.STREAM_CODEC, AutocalControlPayload::handle);
         registrar.playToServer(BobmazonOrderPayload.TYPE, BobmazonOrderPayload.STREAM_CODEC, BobmazonOrderPayload::handle);
         registrar.playToServer(PortableCrateOpenPayload.TYPE, PortableCrateOpenPayload.STREAM_CODEC, PortableCrateOpenPayload::handle);
-        registrar.playToServer(PortableCrateSlotClickPayload.TYPE, PortableCrateSlotClickPayload.STREAM_CODEC, PortableCrateSlotClickPayload::handle);
         registrar.playToServer(SatellitePanelClickPayload.TYPE, SatellitePanelClickPayload.STREAM_CODEC, SatellitePanelClickPayload::handle);
+        registrar.playToServer(SatelliteCoordinateActionPayload.TYPE, SatelliteCoordinateActionPayload.STREAM_CODEC, SatelliteCoordinateActionPayload::handle);
         registrar.playToClient(PlayerInformPayload.TYPE, PlayerInformPayload.STREAM_CODEC, PlayerInformPayload::handle);
         registrar.playToClient(PollutionSyncPayload.TYPE, PollutionSyncPayload.STREAM_CODEC, PollutionSyncPayload::handle);
         registrar.playToClient(TomImpactSyncPayload.TYPE, TomImpactSyncPayload.STREAM_CODEC, TomImpactSyncPayload::handle);
@@ -70,6 +71,7 @@ public final class HbmNetwork {
         registrar.playToClient(SirenSoundPayload.TYPE, SirenSoundPayload.STREAM_CODEC, SirenSoundPayload::handle);
         registrar.playToClient(PressAnimationPayload.TYPE, PressAnimationPayload.STREAM_CODEC, PressAnimationPayload::handle);
         registrar.playToClient(SatellitePanelOpenPayload.TYPE, SatellitePanelOpenPayload.STREAM_CODEC, SatellitePanelOpenPayload::handle);
+        registrar.playToClient(SatelliteCoordinateOpenPayload.TYPE, SatelliteCoordinateOpenPayload.STREAM_CODEC, SatelliteCoordinateOpenPayload::handle);
         registrar.playToClient(PwrPrinterOpenPayload.TYPE, PwrPrinterOpenPayload.STREAM_CODEC, PwrPrinterOpenPayload::handle);
     }
 }

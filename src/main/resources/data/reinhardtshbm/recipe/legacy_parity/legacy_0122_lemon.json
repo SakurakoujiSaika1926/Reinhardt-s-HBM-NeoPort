@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_yellow"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 11
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      }
+    ],
+    "B": {
+      "item": "minecraft:stone"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:lemon",
+    "count": 1
+  }
+}

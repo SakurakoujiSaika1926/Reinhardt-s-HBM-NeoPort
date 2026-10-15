@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:hev_battery"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:hev_battery",
+    "count": 1
+  }
+}

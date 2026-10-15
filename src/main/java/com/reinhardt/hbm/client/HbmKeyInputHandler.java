@@ -5,6 +5,7 @@ import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.network.LegacyDuckPayload;
 import com.reinhardt.hbm.network.JetpackControlPayload;
 import com.reinhardt.hbm.network.ArmorDashPayload;
+import com.reinhardt.hbm.network.PortableCrateOpenPayload;
 import com.reinhardt.hbm.network.ToggleMagnetPayload;
 import com.reinhardt.hbm.item.ArmorFSBItem;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,6 +43,13 @@ public final class HbmKeyInputHandler {
                     && ArmorFSBItem.hasFSBArmor(minecraft.player)
                     && ArmorFSBItem.features(minecraft.player).dashCount() > 0) {
                 PacketDistributor.sendToServer(new ArmorDashPayload());
+            }
+        }
+        while (HbmKeyMappings.OPEN_PORTABLE_CRATE.consumeClick()) {
+            if (minecraft.player != null && minecraft.screen == null) {
+                // The server resolves the equipped Curios stack again before it
+                // opens the menu, so this is only a convenience request.
+                PacketDistributor.sendToServer(new PortableCrateOpenPayload());
             }
         }
         boolean jump = minecraft.screen == null && minecraft.options.keyJump.isDown();

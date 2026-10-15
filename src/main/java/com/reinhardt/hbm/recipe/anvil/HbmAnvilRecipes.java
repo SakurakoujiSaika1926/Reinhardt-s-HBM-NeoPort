@@ -133,9 +133,14 @@ public final class HbmAnvilRecipes {
         addHotSmithing(3, item("cobalt_decorated_axe", 1), ingredient("cobalt_axe", 1), ingredient("ingot_meteorite", 1));
         addHotSmithing(3, item("cobalt_decorated_shovel", 1), ingredient("cobalt_shovel", 1), ingredient("ingot_meteorite", 1));
         addHotSmithing(3, item("cobalt_decorated_hoe", 1), ingredient("cobalt_hoe", 1), ingredient("ingot_meteorite", 1));
+        // Latest HBM 1.7.10 AnvilRecipes#registerSmithing keeps these two
+        // special upgrades in the ordinary two-input smithing table.
+        addSmithing(1_916_169, item("wings_murk", 1), ingredient("wings_limp", 1), ingredient("particle_tachyon", 1));
+        addSmithing(4, item("flask_infusion", 1), ingredient("gem_alexandrite", 1), ingredient("bottle_nuka", 1));
         addSmithing(1, item("ingot_gunmetal", 1), ingotIngredient("copper", 1, mc("copper_ingot")), ingotIngredient("aluminium", 1));
         registerMoldSmithingRecipes();
         SMITHING.add(new AnvilPoisoningRecipe());
+        SMITHING.add(new AnvilRenamingRecipe());
     }
 
     private static void registerChainsteelSmithingRecipes() {
@@ -153,7 +158,7 @@ public final class HbmAnvilRecipes {
 
     private static Optional<ItemStack> steelDustedStack(int grade) {
         return item("ingot_steel_dusted", 1).map(stack -> {
-            stack.setDamageValue(grade);
+            LegacyHotItem.withGrade(stack, grade);
             return LegacyHotItem.heatUp(stack);
         });
     }
@@ -170,6 +175,20 @@ public final class HbmAnvilRecipes {
         addPlateRecipe(plateMaterials, "iron", 3, mc("iron_ingot"));
         addPlateRecipe(plateMaterials, "gold", 3, mc("gold_ingot"));
         addPlateRecipe(plateMaterials, "copper", 3, mc("copper_ingot"));
+        // Latest upstream exposes the complete fine-wire conversion family on
+        // the tier-four smithing page. These routes are independent from the
+        // press recipes and therefore must not be inferred from them.
+        addWireRecipe("carbon");
+        addWireRecipe("gold");
+        addWireRecipe("schrabidium");
+        addWireRecipe("copper");
+        addWireRecipe("tungsten");
+        addWireRecipe("aluminium");
+        addWireRecipe("lead");
+        addWireRecipe("zirconium");
+        addWireRecipe("steel");
+        addWireRecipe("red_copper");
+        addWireRecipe("magnetized_tungsten");
 
         addConstruction(
                 List.of(
@@ -214,6 +233,18 @@ public final class HbmAnvilRecipes {
         addFuelPlateRecipe("billet_ra226be", "plate_fuel_ra226be");
         addFuelPlateRecipe("billet_pu238be", "plate_fuel_pu238be");
 
+        // Latest HBM 1.7.10 special bismuth plate recipe. It is deliberately
+        // separate from the ordinary one-ingot plate conversion.
+        addConstruction(
+                List.of(
+                        ingredient("nugget_bismuth", 2),
+                        tagIngredient(commonTag("billets/u238"), 2, hbm("billet_u238")),
+                        tagIngredient(commonTag("dusts/niobium"), 1, hbm("powder_niobium"))
+                ),
+                item("plate_bismuth", 1),
+                4
+        );
+
         addConstruction(List.of(ingotIngredient("aluminium", 1)), blockItem("deco_aluminium", 4), 1);
         addConstruction(List.of(ingotIngredient("beryllium", 1)), blockItem("deco_beryllium", 4), 1);
         addConstruction(List.of(ingotIngredient("lead", 1)), blockItem("deco_lead", 4), 1);
@@ -249,7 +280,7 @@ public final class HbmAnvilRecipes {
                 1
         );
         addConstruction(
-                List.of(ingredient("motor", 1), ingotIngredient("polymer", 2), ingotIngredient("desh", 2), ingredient("coil_gold_torus", 1)),
+                List.of(ingredient("motor", 1), ingotIngredient("polymer", 2), ingotIngredient("desh", 2), ingredient("wire_dense_gold", 1)),
                 item("motor_desh", 1),
                 3
         );
@@ -321,7 +352,7 @@ public final class HbmAnvilRecipes {
         addConstruction(
                 List.of(
                         ingotIngredient("steel", 4),
-                        foundryShapeIngredient(FoundryShape.CAST_PLATE, "copper", 16),
+                        plateIngredient("copper", 16),
                         plateIngredient("polymer", 8)
                 ),
                 blockItem("machine_boiler", 1),
@@ -353,7 +384,7 @@ public final class HbmAnvilRecipes {
                         ingotIngredient("beryllium", 6),
                         ingotIngredient("copper", 4, mc("copper_ingot")),
                         ingredient("coil_gold", 8),
-                        ingredient("gear_large", 1)
+                        ingredient("gear_large_steel", 1)
                 ),
                 blockItem("machine_stirling_steel", 1),
                 2
@@ -648,7 +679,7 @@ public final class HbmAnvilRecipes {
                         ingredient(mc("stone_bricks"), 8),
                         tagIngredient(ItemTags.LOGS, 16, mc("oak_log")),
                         foundryShapeIngredient(FoundryShape.CAST_PLATE, "copper", 2),
-                        ingredient(mc("bricks"), 16)
+                        ingredient(mc("brick"), 16)
                 ),
                 blockItem("furnace_combination", 1),
                 2
@@ -667,26 +698,14 @@ public final class HbmAnvilRecipes {
     }
 
     private static void registerPileRecipes() {
-        addConstruction(
-                List.of(ingredient("billet_ra226be", 3)),
-                item("pile_rod_ra226be", 1),
-                2
-        );
-        addConstruction(
-                List.of(ingredient("billet_po210be", 3)),
-                item("pile_rod_po210be", 1),
-                2
-        );
-        addConstruction(
-                List.of(tagIngredient(commonTag("billets/zirconium"), 3, hbm("billet_zirconium"))),
-                item("pile_rod_zr", 1),
-                2
-        );
-        addConstruction(
-                List.of(tagIngredient(commonTag("billets/uranium"), 3, hbm("billet_uranium"))),
-                item("pile_rod_nu", 1),
-                2
-        );
+        addSingleInputRecipe(ingredient("billet_ra226be", 3), item("pile_rod_ra226be", 1), 2,
+                AnvilConstructionRecipe.OverlayType.RECYCLING);
+        addSingleInputRecipe(ingredient("billet_po210be", 3), item("pile_rod_po210be", 1), 2,
+                AnvilConstructionRecipe.OverlayType.RECYCLING);
+        addSingleInputRecipe(tagIngredient(commonTag("billets/zirconium"), 3, hbm("billet_zirconium")), item("pile_rod_zr", 1), 2,
+                AnvilConstructionRecipe.OverlayType.RECYCLING);
+        addSingleInputRecipe(tagIngredient(commonTag("billets/uranium"), 3, hbm("billet_uranium")), item("pile_rod_nu", 1), 2,
+                AnvilConstructionRecipe.OverlayType.RECYCLING);
         addConstruction(
                 List.of(ingredient("billet_uranium", 3), plateIngredient("iron", 2)),
                 item("pile_rod_uranium", 1),
@@ -747,7 +766,7 @@ public final class HbmAnvilRecipes {
         addMoldSmithing(3, tagIngredient(commonTag("plates/iron"), 1, hbm("plate_iron")), blank, MoldReferenceShape.PLATE, 1);
         addMoldSmithing(19, foundryShapeIngredient(FoundryShape.CAST_PLATE, "iron", 1), blank, MoldReferenceShape.CAST_PLATE, 1);
         addMoldSmithing(15, foundryShapeIngredient(FoundryShape.CAST_PLATE, "iron", 3), blank, MoldReferenceShape.CAST_PLATE, 3);
-        addMoldSmithing(4, foundryShapeIngredient(FoundryShape.WIRE, "red_copper", 1), blank, MoldReferenceShape.WIRE, 1);
+        addMoldSmithing(4, foundryShapeIngredient(FoundryShape.WIRE, "copper", 1), blank, MoldReferenceShape.WIRE, 1);
         addMoldSmithing(5, ingredients(1, "blade_titanium", "blade_tungsten"), blank);
         addMoldSmithing(6, ingredients(1, "blades_steel", "blades_titanium", "blades_advanced_alloy"), blank);
         addMoldSmithing(7, ingredients(1, "stamp_stone_flat", "stamp_iron_flat", "stamp_steel_flat", "stamp_titanium_flat", "stamp_obsidian_flat"), blank);
@@ -808,16 +827,20 @@ public final class HbmAnvilRecipes {
 
     private static void addStampFamily(String material, int tier) {
         String base = "stamp_" + material + "_flat";
-        addConstruction(List.of(ingredient(base, 1)), item("stamp_" + material + "_plate", 1), tier);
-        addConstruction(List.of(ingredient(base, 1)), item("stamp_" + material + "_wire", 1), tier);
-        addConstruction(List.of(ingredient(base, 1)), item("stamp_" + material + "_circuit", 1), tier);
+        addSingleInputRecipe(ingredient(base, 1), item("stamp_" + material + "_plate", 1), tier,
+                AnvilConstructionRecipe.OverlayType.SMITHING);
+        addSingleInputRecipe(ingredient(base, 1), item("stamp_" + material + "_wire", 1), tier,
+                AnvilConstructionRecipe.OverlayType.SMITHING);
+        addSingleInputRecipe(ingredient(base, 1), item("stamp_" + material + "_circuit", 1), tier,
+                AnvilConstructionRecipe.OverlayType.SMITHING);
     }
 
     private static void addShellRecipe(String material, int tier) {
-        addConstruction(
-                List.of(plateIngredient(material, 4)),
+        addSingleInputRecipe(
+                plateIngredient(material, 4),
                 foundryShapeStack(FoundryShape.SHELL, material, 1),
-                tier
+                tier,
+                AnvilConstructionRecipe.OverlayType.SMITHING
         );
     }
 
@@ -825,10 +848,11 @@ public final class HbmAnvilRecipes {
         Optional<AnvilIngredient> input = usesPlate
                 ? plateIngredient(material, 3)
                 : ingotIngredient(material, 3);
-        addConstruction(
-                List.of(input),
+        addSingleInputRecipe(
+                input,
                 foundryShapeStack(FoundryShape.PIPE, material, 1),
-                tier
+                tier,
+                AnvilConstructionRecipe.OverlayType.SMITHING
         );
     }
 
@@ -850,9 +874,7 @@ public final class HbmAnvilRecipes {
         if (trackId <= 0 || trackId >= SirenTrackItem.Track.values().length) {
             return Optional.empty();
         }
-        ItemStack stack = new ItemStack(HbmItems.SIREN_TRACK.get());
-        stack.setDamageValue(trackId);
-        return Optional.of(stack);
+        return Optional.of(SirenTrackItem.stackFor(HbmItems.SIREN_TRACK.get(), trackId));
     }
 
     private static void addAnvilUpgrade(ItemLike baseAnvil, String ingotId, ItemLike outputAnvil) {
@@ -976,6 +998,26 @@ public final class HbmAnvilRecipes {
 
     private static void addOneToOne(String inputId, ItemStack output, int tier) {
         ingredientOptional(inputId, 1).ifPresent(input -> CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(input, output, tier)));
+    }
+
+    private static void addWireRecipe(String material) {
+        Optional<AnvilIngredient> input = tagIngredient(commonTag("ingots/" + material), 1, hbm("ingot_" + material));
+        Optional<ItemStack> output = item("wire_" + material, 8);
+        addSingleInputRecipe(input, output, 4, AnvilConstructionRecipe.OverlayType.SMITHING);
+    }
+
+    private static void addSingleInputRecipe(Optional<AnvilIngredient> input, Optional<ItemStack> output, int tier,
+                                             AnvilConstructionRecipe.OverlayType overlay) {
+        if (input.isEmpty() || output.isEmpty()) {
+            return;
+        }
+        CONSTRUCTION.add(new AnvilConstructionRecipe(
+                List.of(input.get()),
+                List.of(new AnvilOutput(output.get())),
+                tier,
+                -1,
+                overlay
+        ));
     }
 
     private static void addConstruction(List<Optional<AnvilIngredient>> inputOptions, Optional<ItemStack> output, int tier) {
@@ -1484,30 +1526,41 @@ public final class HbmAnvilRecipes {
         }
     }
 
-    /** Direct 1.7.10 FluidDuctBox construction and recycling recipes for the current iron/silver duct box. */
+    /** Exact flattened form of all 15 legacy FluidDuctBox metadata recipes. */
     private static void addFluidDuctBoxRecipes() {
         Optional<AnvilIngredient> ironPlate = plateIngredient("iron", 1);
+        Optional<AnvilIngredient> copperPlate = plateIngredient("copper", 1);
+        Optional<AnvilIngredient> aluminiumPlate = plateIngredient("aluminium", 1);
         Optional<ItemStack> ironPlateOutput = stack(hbm("plate_iron"), 1);
-        if (ironPlate.isEmpty() || ironPlateOutput.isEmpty()) {
+        Optional<ItemStack> copperPlateOutput = stack(hbm("plate_copper"), 1);
+        Optional<ItemStack> aluminiumPlateOutput = stack(hbm("plate_aluminium"), 1);
+        if (ironPlate.isEmpty() || copperPlate.isEmpty() || aluminiumPlate.isEmpty()
+                || ironPlateOutput.isEmpty() || copperPlateOutput.isEmpty() || aluminiumPlateOutput.isEmpty()) {
             return;
         }
 
-        ItemStack ductBox = new ItemStack(HbmBlocks.FLUID_DUCT_BOX.get());
-        CONSTRUCTION.add(AnvilConstructionRecipe.construction(
-                List.of(ironPlate.get()),
-                ductBox.copyWithCount(1),
-                2
-        ));
-
-        AnvilIngredient.ofStacks(1, ductBox).ifPresent(input -> CONSTRUCTION.add(
-                new AnvilConstructionRecipe(
-                        List.of(input),
-                        List.of(new AnvilOutput(ironPlateOutput.get())),
-                        2,
-                        -1,
-                        AnvilConstructionRecipe.OverlayType.RECYCLING
-                )
-        ));
+        List<AnvilIngredient> plateInputs = List.of(ironPlate.get(), copperPlate.get(), aluminiumPlate.get());
+        List<ItemStack> plateOutputs = List.of(ironPlateOutput.get(), copperPlateOutput.get(), aluminiumPlateOutput.get());
+        for (int size = 0; size < 5; size++) {
+            for (int material = 0; material < 3; material++) {
+                ItemStack ductBox = new ItemStack(HbmBlocks.FLUID_DUCT_BOX_VARIANTS.get(size * 3 + material).get());
+                CONSTRUCTION.add(AnvilConstructionRecipe.construction(
+                        List.of(plateInputs.get(material)),
+                        ductBox.copyWithCount(1),
+                        2
+                ));
+                int materialIndex = material;
+                AnvilIngredient.ofStacks(1, ductBox).ifPresent(input -> CONSTRUCTION.add(
+                        new AnvilConstructionRecipe(
+                                List.of(input),
+                                List.of(new AnvilOutput(plateOutputs.get(materialIndex))),
+                                2,
+                                -1,
+                                AnvilConstructionRecipe.OverlayType.RECYCLING
+                        )
+                ));
+            }
+        }
     }
 
     /** Direct 1.7.10 FluidDuctBoxExhaust construction and recycling recipes. */
@@ -1521,22 +1574,24 @@ public final class HbmAnvilRecipes {
             return;
         }
 
-        ItemStack exhaustDuct = new ItemStack(HbmBlocks.FLUID_DUCT_EXHAUST.get());
-        CONSTRUCTION.add(AnvilConstructionRecipe.construction(
-                List.of(ironPlate.get(), polymerPlate.get()),
-                exhaustDuct.copyWithCount(8),
-                2
-        ));
+        for (var exhaustBlock : HbmBlocks.FLUID_DUCT_EXHAUST_VARIANTS) {
+            ItemStack exhaustDuct = new ItemStack(exhaustBlock.get());
+            CONSTRUCTION.add(AnvilConstructionRecipe.construction(
+                    List.of(ironPlate.get(), polymerPlate.get()),
+                    exhaustDuct.copyWithCount(8),
+                    2
+            ));
 
-        AnvilIngredient.ofStacks(8, exhaustDuct).ifPresent(input -> CONSTRUCTION.add(
-                new AnvilConstructionRecipe(
-                        List.of(input),
-                        List.of(new AnvilOutput(ironPlateOutput.get()), new AnvilOutput(polymerPlateOutput.get())),
-                        2,
-                        -1,
-                        AnvilConstructionRecipe.OverlayType.RECYCLING
-                )
-        ));
+            AnvilIngredient.ofStacks(8, exhaustDuct).ifPresent(input -> CONSTRUCTION.add(
+                    new AnvilConstructionRecipe(
+                            List.of(input),
+                            List.of(new AnvilOutput(ironPlateOutput.get()), new AnvilOutput(polymerPlateOutput.get())),
+                            2,
+                            -1,
+                            AnvilConstructionRecipe.OverlayType.RECYCLING
+                    )
+            ));
+        }
     }
 
     private static Optional<AnvilIngredient> ingredientOptional(String path, int count) {

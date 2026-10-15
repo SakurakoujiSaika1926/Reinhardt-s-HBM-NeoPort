@@ -82,10 +82,21 @@ public class FluidDuctBlock extends Block implements EntityBlock {
     private static final VoxelShape EXHAUST_DOWN_ARM = Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 0.125D, 0.875D);
 
     private final Kind kind;
+    private final int boxSizeIndex;
+    private final String boxMaterial;
 
     public FluidDuctBlock(Properties properties, Kind kind) {
+        this(properties, kind, 0, kind == Kind.EXHAUST ? "exhaust" : "silver");
+    }
+
+    public FluidDuctBlock(Properties properties, Kind kind, int boxSizeIndex, String boxMaterial) {
         super(properties);
         this.kind = kind;
+        if ((kind == Kind.BOX || kind == Kind.EXHAUST) && (boxSizeIndex < 0 || boxSizeIndex > 4)) {
+            throw new IllegalArgumentException("Box-duct size index must be in [0,4], found " + boxSizeIndex);
+        }
+        this.boxSizeIndex = boxSizeIndex;
+        this.boxMaterial = boxMaterial;
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(NORTH, false)
                 .setValue(SOUTH, false)
@@ -98,6 +109,14 @@ public class FluidDuctBlock extends Block implements EntityBlock {
 
     public Kind kind() {
         return kind;
+    }
+
+    public int boxSizeIndex() {
+        return this.boxSizeIndex;
+    }
+
+    public String boxMaterial() {
+        return this.boxMaterial;
     }
 
     @Override
@@ -120,8 +139,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (this.kind) {
             case MK2 -> mk2SelectionShape(state);
-            case BOX -> boxSelectionShape(state);
-            case EXHAUST -> exhaustSelectionShape(state);
+            case BOX, EXHAUST -> boxSelectionShape(state, this.boxSizeIndex);
             case GAUGE -> gaugeSelectionShape(state);
             case PAINTABLE -> paintableSelectionShape(state);
             case PAINTABLE_EXHAUST -> paintableExhaustSelectionShape(state);
@@ -191,7 +209,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
         );
     }
 
-    private static VoxelShape boxSelectionShape(BlockState state) {
+    private static VoxelShape boxSelectionShape(BlockState state, int sizeIndex) {
         int mask = (state.getValue(EAST) ? 32 : 0)
                 | (state.getValue(WEST) ? 16 : 0)
                 | (state.getValue(UP) ? 8 : 0)
@@ -199,43 +217,23 @@ public class FluidDuctBlock extends Block implements EntityBlock {
                 | (state.getValue(SOUTH) ? 2 : 0)
                 | (state.getValue(NORTH) ? 1 : 0);
         int count = Integer.bitCount(mask);
-        if (mask == 0) return BOX_CENTER;
-        if (mask == 0b100000 || mask == 0b010000 || mask == 0b110000) return Shapes.box(0.0D, 0.125D, 0.125D, 1.0D, 0.875D, 0.875D);
-        if (mask == 0b001000 || mask == 0b000100 || mask == 0b001100) return Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
-        if (mask == 0b000010 || mask == 0b000001 || mask == 0b000011) return Shapes.box(0.125D, 0.125D, 0.0D, 0.875D, 0.875D, 1.0D);
-        double lower = count == 2 ? 0.125D : 0.0625D;
-        double upper = count == 2 ? 0.875D : 0.9375D;
+        double lower = 0.125D + sizeIndex * 0.0625D;
+        double upper = 0.875D - sizeIndex * 0.0625D;
+        double junctionLower = 0.0625D + sizeIndex * 0.0625D;
+        double junctionUpper = 0.9375D - sizeIndex * 0.0625D;
+        if (mask == 0) return Shapes.box(junctionLower, junctionLower, junctionLower, junctionUpper, junctionUpper, junctionUpper);
+        if (mask == 0b100000 || mask == 0b010000 || mask == 0b110000) return Shapes.box(0.0D, lower, lower, 1.0D, upper, upper);
+        if (mask == 0b001000 || mask == 0b000100 || mask == 0b001100) return Shapes.box(lower, 0.0D, lower, upper, 1.0D, upper);
+        if (mask == 0b000010 || mask == 0b000001 || mask == 0b000011) return Shapes.box(lower, lower, 0.0D, upper, upper, 1.0D);
+        double bodyLower = count == 2 ? lower : junctionLower;
+        double bodyUpper = count == 2 ? upper : junctionUpper;
         return Shapes.box(
-                state.getValue(WEST) ? 0.0D : lower,
-                state.getValue(DOWN) ? 0.0D : lower,
-                state.getValue(NORTH) ? 0.0D : lower,
-                state.getValue(EAST) ? 1.0D : upper,
-                state.getValue(UP) ? 1.0D : upper,
-                state.getValue(SOUTH) ? 1.0D : upper
-        );
-    }
-
-    private static VoxelShape exhaustSelectionShape(BlockState state) {
-        int mask = (state.getValue(EAST) ? 32 : 0)
-                | (state.getValue(WEST) ? 16 : 0)
-                | (state.getValue(UP) ? 8 : 0)
-                | (state.getValue(DOWN) ? 4 : 0)
-                | (state.getValue(SOUTH) ? 2 : 0)
-                | (state.getValue(NORTH) ? 1 : 0);
-        int count = Integer.bitCount(mask);
-        if (mask == 0) return EXHAUST_CENTER;
-        if (mask == 0b100000 || mask == 0b010000 || mask == 0b110000) return Shapes.box(0.0D, 0.125D, 0.125D, 1.0D, 0.875D, 0.875D);
-        if (mask == 0b001000 || mask == 0b000100 || mask == 0b001100) return Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
-        if (mask == 0b000010 || mask == 0b000001 || mask == 0b000011) return Shapes.box(0.125D, 0.125D, 0.0D, 0.875D, 0.875D, 1.0D);
-        double lower = count == 2 ? 0.125D : 0.0625D;
-        double upper = count == 2 ? 0.875D : 0.9375D;
-        return Shapes.box(
-                state.getValue(WEST) ? 0.0D : lower,
-                state.getValue(DOWN) ? 0.0D : lower,
-                state.getValue(NORTH) ? 0.0D : lower,
-                state.getValue(EAST) ? 1.0D : upper,
-                state.getValue(UP) ? 1.0D : upper,
-                state.getValue(SOUTH) ? 1.0D : upper
+                state.getValue(WEST) ? 0.0D : bodyLower,
+                state.getValue(DOWN) ? 0.0D : bodyLower,
+                state.getValue(NORTH) ? 0.0D : bodyLower,
+                state.getValue(EAST) ? 1.0D : bodyUpper,
+                state.getValue(UP) ? 1.0D : bodyUpper,
+                state.getValue(SOUTH) ? 1.0D : bodyUpper
         );
     }
 
@@ -307,7 +305,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
         return connected ? shape : PAINTABLE_ISOLATED_COLLISION;
     }
 
-    private static VoxelShape boxCollisionShape(BlockState state) {
+    private static VoxelShape boxCollisionShape(BlockState state, int sizeIndex) {
         boolean north = state.getValue(NORTH);
         boolean south = state.getValue(SOUTH);
         boolean east = state.getValue(EAST);
@@ -317,63 +315,42 @@ public class FluidDuctBlock extends Block implements EntityBlock {
         int mask = (east ? 32 : 0) | (west ? 16 : 0) | (up ? 8 : 0) | (down ? 4 : 0) | (south ? 2 : 0) | (north ? 1 : 0);
         int count = (east ? 1 : 0) + (west ? 1 : 0) + (up ? 1 : 0) + (down ? 1 : 0) + (south ? 1 : 0) + (north ? 1 : 0);
 
-        if (mask == 0) {
-            return BOX_CENTER;
-        }
+        double lower = 0.125D + sizeIndex * 0.0625D;
+        double upper = 0.875D - sizeIndex * 0.0625D;
+        double junctionLower = 0.0625D + sizeIndex * 0.0625D;
+        double junctionUpper = 0.9375D - sizeIndex * 0.0625D;
+        if (mask == 0) return Shapes.box(junctionLower, junctionLower, junctionLower, junctionUpper, junctionUpper, junctionUpper);
         if (mask == 0b100000 || mask == 0b010000 || mask == 0b110000) {
-            return Shapes.box(0.0D, 0.125D, 0.125D, 1.0D, 0.875D, 0.875D);
+            return Shapes.box(0.0D, lower, lower, 1.0D, upper, upper);
         }
         if (mask == 0b001000 || mask == 0b000100 || mask == 0b001100) {
-            return Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
+            return Shapes.box(lower, 0.0D, lower, upper, 1.0D, upper);
         }
         if (mask == 0b000010 || mask == 0b000001 || mask == 0b000011) {
-            return Shapes.box(0.125D, 0.125D, 0.0D, 0.875D, 0.875D, 1.0D);
+            return Shapes.box(lower, lower, 0.0D, upper, upper, 1.0D);
         }
 
-        VoxelShape shape = count == 2 ? BOX_CORE : BOX_CENTER;
+        VoxelShape shape = count == 2
+                ? Shapes.box(lower, lower, lower, upper, upper, upper)
+                : Shapes.box(junctionLower, junctionLower, junctionLower, junctionUpper, junctionUpper, junctionUpper);
         if (north) {
-            shape = Shapes.or(shape, BOX_NORTH_ARM);
+            shape = Shapes.or(shape, Shapes.box(lower, lower, 0.0D, upper, upper, count == 2 ? lower : junctionLower));
         }
         if (south) {
-            shape = Shapes.or(shape, BOX_SOUTH_ARM);
+            shape = Shapes.or(shape, Shapes.box(lower, lower, count == 2 ? upper : junctionUpper, upper, upper, 1.0D));
         }
         if (west) {
-            shape = Shapes.or(shape, BOX_WEST_ARM);
+            shape = Shapes.or(shape, Shapes.box(0.0D, lower, lower, count == 2 ? lower : junctionLower, upper, upper));
         }
         if (east) {
-            shape = Shapes.or(shape, BOX_EAST_ARM);
+            shape = Shapes.or(shape, Shapes.box(count == 2 ? upper : junctionUpper, lower, lower, 1.0D, upper, upper));
         }
         if (up) {
-            shape = Shapes.or(shape, BOX_UP_ARM);
+            shape = Shapes.or(shape, Shapes.box(lower, count == 2 ? upper : junctionUpper, lower, upper, 1.0D, upper));
         }
         if (down) {
-            shape = Shapes.or(shape, BOX_DOWN_ARM);
+            shape = Shapes.or(shape, Shapes.box(lower, 0.0D, lower, upper, count == 2 ? lower : junctionLower, upper));
         }
-        return shape;
-    }
-
-    private static VoxelShape exhaustCollisionShape(BlockState state) {
-        boolean north = state.getValue(NORTH);
-        boolean south = state.getValue(SOUTH);
-        boolean east = state.getValue(EAST);
-        boolean west = state.getValue(WEST);
-        boolean up = state.getValue(UP);
-        boolean down = state.getValue(DOWN);
-        int mask = (east ? 32 : 0) | (west ? 16 : 0) | (up ? 8 : 0) | (down ? 4 : 0) | (south ? 2 : 0) | (north ? 1 : 0);
-        int count = (east ? 1 : 0) + (west ? 1 : 0) + (up ? 1 : 0) + (down ? 1 : 0) + (south ? 1 : 0) + (north ? 1 : 0);
-
-        if (mask == 0) return EXHAUST_CENTER;
-        if (mask == 0b100000 || mask == 0b010000 || mask == 0b110000) return Shapes.box(0.0D, 0.125D, 0.125D, 1.0D, 0.875D, 0.875D);
-        if (mask == 0b001000 || mask == 0b000100 || mask == 0b001100) return Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
-        if (mask == 0b000010 || mask == 0b000001 || mask == 0b000011) return Shapes.box(0.125D, 0.125D, 0.0D, 0.875D, 0.875D, 1.0D);
-
-        VoxelShape shape = count == 2 ? EXHAUST_CORE : EXHAUST_CENTER;
-        if (north) shape = Shapes.or(shape, EXHAUST_NORTH_ARM);
-        if (south) shape = Shapes.or(shape, EXHAUST_SOUTH_ARM);
-        if (west) shape = Shapes.or(shape, EXHAUST_WEST_ARM);
-        if (east) shape = Shapes.or(shape, EXHAUST_EAST_ARM);
-        if (up) shape = Shapes.or(shape, EXHAUST_UP_ARM);
-        if (down) shape = Shapes.or(shape, EXHAUST_DOWN_ARM);
         return shape;
     }
 
@@ -381,8 +358,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (this.kind) {
             case MK2 -> mk2CollisionShape(state);
-            case BOX -> boxCollisionShape(state);
-            case EXHAUST -> exhaustCollisionShape(state);
+            case BOX, EXHAUST -> boxCollisionShape(state, this.boxSizeIndex);
             case GAUGE -> gaugeCollisionShape(state);
             case PAINTABLE -> paintableCollisionShape(state);
             case PAINTABLE_EXHAUST -> paintableExhaustCollisionShape(state);

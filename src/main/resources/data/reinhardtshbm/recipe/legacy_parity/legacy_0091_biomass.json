@@ -1,0 +1,139 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "reinhardtshbm:powder_sawdust"
+    },
+    {
+      "item": "reinhardtshbm:powder_sawdust"
+    },
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      }
+    ]
+  ],
+  "result": {
+    "id": "reinhardtshbm:biomass",
+    "count": 4
+  }
+}

@@ -1,3 +1,10 @@
 {
-  "parent": "reinhardtshbm:block/concrete_slab"
+  "parent": "reinhardtshbm:block/concrete_smooth_slab",
+  "overrides": [
+    { "predicate": { "minecraft:custom_model_data": 1 }, "model": "reinhardtshbm:block/concrete_slab" },
+    { "predicate": { "minecraft:custom_model_data": 2 }, "model": "reinhardtshbm:block/concrete_asbestos_slab" },
+    { "predicate": { "minecraft:custom_model_data": 3 }, "model": "reinhardtshbm:block/ducrete_smooth_slab" },
+    { "predicate": { "minecraft:custom_model_data": 4 }, "model": "reinhardtshbm:block/ducrete_slab" },
+    { "predicate": { "minecraft:custom_model_data": 5 }, "model": "reinhardtshbm:block/asphalt_slab" }
+  ]
 }

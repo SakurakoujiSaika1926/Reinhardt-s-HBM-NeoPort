@@ -286,64 +286,23 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
     }
 
     public static List<Port> fluidTankPortsFor(BlockPos pos, Direction facing) {
-        return switch (facing) {
-            case NORTH -> northFluidTankPorts(pos);
-            case EAST -> eastFluidTankPorts(pos);
-            case SOUTH -> southFluidTankPorts(pos);
-            case WEST -> westFluidTankPorts(pos);
-            case UP, DOWN -> throw new IllegalArgumentException("Fluid tank facing must be horizontal: " + facing);
-        };
-    }
-
-    private static List<Port> northFluidTankPorts(BlockPos pos) {
+        if (!facing.getAxis().isHorizontal()) {
+            throw new IllegalArgumentException("Fluid tank facing must be horizontal: " + facing);
+        }
+        // TilePortShapes.refinery in 1.7.10 defined four corner port blocks.
+        // Each corner exposed its two outward horizontal faces, for eight
+        // connections total.  Do not turn those faces into eight separate
+        // edge ports: that moves half the connections outward and creates
+        // visible/functional ports the legacy tank never had.
         return List.of(
-                new Port(pos.offset(2, 0, -1).immutable(), Direction.EAST),
-                new Port(pos.offset(2, 0, 1).immutable(), Direction.EAST),
-                new Port(pos.offset(-2, 0, -1).immutable(), Direction.WEST),
-                new Port(pos.offset(-2, 0, 1).immutable(), Direction.WEST),
-                new Port(pos.offset(-1, 0, 1).immutable(), Direction.SOUTH),
-                new Port(pos.offset(1, 0, 1).immutable(), Direction.SOUTH),
-                new Port(pos.offset(-1, 0, -1).immutable(), Direction.NORTH),
-                new Port(pos.offset(1, 0, -1).immutable(), Direction.NORTH)
-        );
-    }
-
-    private static List<Port> eastFluidTankPorts(BlockPos pos) {
-        return List.of(
-                new Port(pos.offset(1, 0, 2).immutable(), Direction.SOUTH),
-                new Port(pos.offset(-1, 0, 2).immutable(), Direction.SOUTH),
-                new Port(pos.offset(1, 0, -2).immutable(), Direction.NORTH),
-                new Port(pos.offset(-1, 0, -2).immutable(), Direction.NORTH),
                 new Port(pos.offset(-1, 0, -1).immutable(), Direction.WEST),
-                new Port(pos.offset(-1, 0, 1).immutable(), Direction.WEST),
-                new Port(pos.offset(1, 0, -1).immutable(), Direction.EAST),
-                new Port(pos.offset(1, 0, 1).immutable(), Direction.EAST)
-        );
-    }
-
-    private static List<Port> southFluidTankPorts(BlockPos pos) {
-        return List.of(
-                new Port(pos.offset(-2, 0, 1).immutable(), Direction.WEST),
-                new Port(pos.offset(-2, 0, -1).immutable(), Direction.WEST),
-                new Port(pos.offset(2, 0, 1).immutable(), Direction.EAST),
-                new Port(pos.offset(2, 0, -1).immutable(), Direction.EAST),
-                new Port(pos.offset(1, 0, -1).immutable(), Direction.NORTH),
                 new Port(pos.offset(-1, 0, -1).immutable(), Direction.NORTH),
-                new Port(pos.offset(1, 0, 1).immutable(), Direction.SOUTH),
-                new Port(pos.offset(-1, 0, 1).immutable(), Direction.SOUTH)
-        );
-    }
-
-    private static List<Port> westFluidTankPorts(BlockPos pos) {
-        return List.of(
-                new Port(pos.offset(-1, 0, -2).immutable(), Direction.NORTH),
-                new Port(pos.offset(1, 0, -2).immutable(), Direction.NORTH),
-                new Port(pos.offset(-1, 0, 2).immutable(), Direction.SOUTH),
-                new Port(pos.offset(1, 0, 2).immutable(), Direction.SOUTH),
-                new Port(pos.offset(1, 0, 1).immutable(), Direction.EAST),
                 new Port(pos.offset(1, 0, -1).immutable(), Direction.EAST),
+                new Port(pos.offset(1, 0, -1).immutable(), Direction.NORTH),
+                new Port(pos.offset(1, 0, 1).immutable(), Direction.EAST),
+                new Port(pos.offset(1, 0, 1).immutable(), Direction.SOUTH),
                 new Port(pos.offset(-1, 0, 1).immutable(), Direction.WEST),
-                new Port(pos.offset(-1, 0, -1).immutable(), Direction.WEST)
+                new Port(pos.offset(-1, 0, 1).immutable(), Direction.SOUTH)
         );
     }
 

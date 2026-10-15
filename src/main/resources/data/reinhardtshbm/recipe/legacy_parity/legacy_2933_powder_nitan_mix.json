@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:powder_neptunium"
+    },
+    {
+      "item": "reinhardtshbm:powder_iodine"
+    },
+    {
+      "item": "reinhardtshbm:powder_thorium"
+    },
+    {
+      "item": "reinhardtshbm:powder_astatine"
+    },
+    {
+      "item": "reinhardtshbm:powder_neodymium"
+    },
+    {
+      "item": "reinhardtshbm:powder_caesium"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:powder_nitan_mix",
+    "count": 6
+  }
+}

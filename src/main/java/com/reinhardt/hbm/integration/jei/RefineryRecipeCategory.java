@@ -27,18 +27,10 @@ public class RefineryRecipeCategory implements IRecipeCategory<RecipeHolder<Refi
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public RefineryRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 6, 15, 145, 55);
+        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_REFINERY.get()));
-
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 0, 86, 16, 52);
-        this.powerBar = helper.createAnimatedDrawable(power, 480, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 16, 86, 24, 17);
-        this.progressBar = helper.createAnimatedDrawable(progress, 48, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -65,13 +57,13 @@ public class RefineryRecipeCategory implements IRecipeCategory<RecipeHolder<Refi
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<RefineryRecipe> holder, IFocusGroup focuses) {
         RefineryRecipe recipe = holder.value();
 
-        addFluid(builder.addInputSlot(46, 19), recipe.input().fluid(), recipe.input().amount());
+        addFluid(builder.addInputSlot(48, 24), recipe.input().fluid(), recipe.input().amount());
 
         int[][] outputSlots = {
-                {109, 1},
-                {127, 10},
-                {109, 19},
-                {127, 28}
+                {111, 6},
+                {129, 15},
+                {111, 24},
+                {129, 33}
         };
         for (int index = 0; index < recipe.outputs().size(); index++) {
             RefineryRecipe.FluidOutput output = recipe.outputs().get(index);
@@ -79,15 +71,14 @@ public class RefineryRecipeCategory implements IRecipeCategory<RecipeHolder<Refi
         }
 
         if (!recipe.byproduct().isEmpty()) {
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 109, 37)
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 111, 42)
                     .addItemStack(recipe.byproduct().copy());
         }
     }
 
     @Override
     public void draw(RecipeHolder<RefineryRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 2, 2);
-        this.progressBar.draw(guiGraphics, 77, 20);
+        // The legacy refinery NEI sheet contains its fixed power column and arrow.
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {

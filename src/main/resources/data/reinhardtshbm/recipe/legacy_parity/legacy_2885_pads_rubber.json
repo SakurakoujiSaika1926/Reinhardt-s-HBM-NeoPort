@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "BCB",
+    "A A"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:plate_iron"
+    },
+    "C": {
+      "item": "reinhardtshbm:ducttape"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:pads_rubber",
+    "count": 1
+  }
+}

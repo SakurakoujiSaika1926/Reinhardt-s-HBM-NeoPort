@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:steel_scaffold"
+    },
+    "B": [
+      {
+        "item": "minecraft:gray_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_gray"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 8
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_misc"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:steel_scaffold",
+    "count": 8
+  }
+}

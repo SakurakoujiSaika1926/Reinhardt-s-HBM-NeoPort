@@ -75,9 +75,6 @@ public class ArcWelderBlock extends LargeMachineBlock implements EntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
-        if (level.isClientSide) {
-            return null;
-        }
         return (tickerLevel, pos, tickerState, blockEntity) -> {
             if (blockEntity instanceof ArcWelderBlockEntity ArcWelder) {
                 ArcWelderBlockEntity.tick(tickerLevel, pos, tickerState, ArcWelder);

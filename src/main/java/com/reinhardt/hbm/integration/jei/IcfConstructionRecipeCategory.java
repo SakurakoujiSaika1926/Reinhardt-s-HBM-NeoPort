@@ -15,12 +15,10 @@ import net.minecraft.world.item.ItemStack;
 public final class IcfConstructionRecipeCategory implements IRecipeCategory<IcfConstructionJeiRecipe> {
     private final IDrawable canvas;
     private final IDrawable icon;
-    private final IDrawable arrow;
 
     public IcfConstructionRecipeCategory(IGuiHelper helper) {
-        this.canvas = helper.createBlankDrawable(166, 54);
+        this.canvas = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.STRUCT_ICF_CORE.get()));
-        this.arrow = helper.getRecipeArrow();
     }
 
     @Override
@@ -45,21 +43,24 @@ public final class IcfConstructionRecipeCategory implements IRecipeCategory<IcfC
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, IcfConstructionJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, recipe.materials().size() + recipe.tools().size(), 1);
         for (int index = 0; index < recipe.materials().size(); index++) {
             int x = 4 + index % 3 * 18;
             int y = 5 + index / 3 * 18;
             builder.addInputSlot(x, y).addItemStacks(recipe.materials().get(index));
         }
-        builder.addSlot(RecipeIngredientRole.CATALYST, 66, 5).addItemStack(recipe.tools().get(0).copy());
-        builder.addSlot(RecipeIngredientRole.CATALYST, 66, 23).addItemStack(recipe.tools().get(1).copy());
-        builder.addSlot(RecipeIngredientRole.CATALYST, 94, 14).addItemStack(recipe.core().copy());
+        for (ItemStack tool : recipe.tools()) {
+            builder.addInputSlot(66, 5).addItemStack(tool.copy());
+        }
         builder.addOutputSlot(147, 14).addItemStack(recipe.result().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, recipe.core().copy());
     }
 
     @Override
     public void draw(IcfConstructionJeiRecipe recipe,
                      mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.arrow.draw(guiGraphics, 119, 15);
+        LegacyNeiPanel.drawUniversal(guiGraphics, recipe.materials().size() + recipe.tools().size(), 1);
     }
 }

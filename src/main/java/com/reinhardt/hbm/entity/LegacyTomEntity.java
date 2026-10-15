@@ -29,7 +29,12 @@ public final class LegacyTomEntity extends Entity {
         this.xo = getX();
         this.yo = getY();
         this.zo = getZ();
-        setPos(getX(), getY() - 0.5D, getZ());
+        // EntityTom moved with the previous tick's motion and only then set
+        // motionY to -0.5.  In particular, the payload stays at Y=600 during
+        // its first tick instead of falling half a block immediately.
+        setPos(getX() + getDeltaMovement().x, getY() + getDeltaMovement().y,
+                getZ() + getDeltaMovement().z);
+        setDeltaMovement(0.0D, -0.5D, 0.0D);
         if (tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), HbmSoundEvents.TOM_CHIME.get(),
                     SoundSource.MASTER, 10000.0F, 1.0F);
@@ -38,8 +43,7 @@ public final class LegacyTomEntity extends Entity {
         BlockPos pos = new BlockPos((int) getX(), (int) getY(), (int) getZ());
         if (!level.getBlockState(pos).isAir() || getY() < 10.0D) {
             NukeExplosionManager.scheduleTom(level, getX(), getY(), getZ(), 600);
-            level.sendParticles(com.reinhardt.hbm.registry.HbmParticleTypes.LEGACY_CLOUD.get(), getX(), getY(), getZ(),
-                    500, 12.0D, 12.0D, 12.0D, 0.5D);
+            LegacyTomCloudEntity.spawn(level, getX(), getY(), getZ(), 500);
             discard();
         }
     }

@@ -30,15 +30,24 @@ public final class ConveyorMovingItemRenderer extends EntityRenderer<ConveyorMov
                 .getModel(item.getItemStack(), item.level(), null, item.getId()).isGui3d();
         poseStack.pushPose();
         poseStack.translate(0.0D, deterministicHeight(item.getId()), 0.0D);
+        ItemDisplayContext context;
         if (!threeDimensional) {
             poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
             poseStack.translate(0.0D, -0.1875D, 0.0D);
             if (minecraft.options.graphicsMode().get().getId() == 0) {
                 poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
             }
+            LegacyItemFrameScale.apply(item.getItemStack(),
+                    minecraft.getItemRenderer().getModel(item.getItemStack(), item.level(), null, item.getId()), poseStack);
+            context = ItemDisplayContext.FIXED;
+        } else {
+            // The old in-frame path applied 1.25 * 0.25 to ordinary 3D blocks;
+            // GROUND supplies the 0.25 part in the modern block model.
+            poseStack.scale(1.25F, 1.25F, 1.25F);
+            context = ItemDisplayContext.GROUND;
         }
         minecraft.getItemRenderer().renderStatic(item.getItemStack(),
-                threeDimensional ? ItemDisplayContext.GROUND : ItemDisplayContext.FIXED,
+                context,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, item.level(), item.getId());
         poseStack.popPose();
         super.render(item, entityYaw, partialTick, poseStack, bufferSource, packedLight);

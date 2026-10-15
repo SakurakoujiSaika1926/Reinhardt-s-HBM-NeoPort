@@ -265,9 +265,11 @@ public final class RockMillRecipeSelectorScreen extends Screen {
                 || JechSearchCompat.contains(recipe.displayIcon().getHoverName().getString(), query)) {
             return true;
         }
-        for (ItemStack candidate : recipe.input().ingredient().getItems()) {
-            if (JechSearchCompat.contains(candidate.getHoverName().getString(), query)) {
-                return true;
+        if (recipe.input().isPresent()) {
+            for (ItemStack candidate : recipe.input().get().ingredient().getItems()) {
+                if (JechSearchCompat.contains(candidate.getHoverName().getString(), query)) {
+                    return true;
+                }
             }
         }
         for (RockMillRecipe.WeightedOutput output : recipe.outputs()) {
@@ -337,8 +339,8 @@ public final class RockMillRecipeSelectorScreen extends Screen {
         lines.add(Component.translatable("recipe.reinhardtshbm.rock_mill.title")
                 .withStyle(ChatFormatting.YELLOW));
         lines.add(Component.translatable("info.reinhardtshbm.template_in").withStyle(ChatFormatting.BOLD));
-        lines.add(Component.literal(recipe.input().count() + "x ")
-                .append(recipe.displayIcon().getHoverName()));
+        recipe.input().ifPresent(required -> lines.add(Component.literal(required.count() + "x ")
+                .append(recipe.displayIcon().getHoverName())));
         recipe.inputFluid().ifPresent(fluid -> lines.add(Component.literal(fluid.amount() + " mB ")
                 .append(Component.translatable(fluid.type().translationKey()))));
         lines.add(Component.translatable("info.reinhardtshbm.rock_mill.weighted_output")

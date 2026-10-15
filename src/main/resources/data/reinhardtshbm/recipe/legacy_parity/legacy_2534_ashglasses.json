@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "BCB"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:glass_ash"
+    },
+    "C": [
+      {
+        "item": "reinhardtshbm:ingot_polymer"
+      },
+      {
+        "item": "reinhardtshbm:ingot_bakelite"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:ashglasses",
+    "count": 1
+  }
+}

@@ -3,6 +3,7 @@ package com.reinhardt.hbm;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.config.HbmClientConfig;
 import com.reinhardt.hbm.integration.create.HbmCreateAdditionCompat;
+import com.reinhardt.hbm.integration.create.HbmCreateBoilerCompat;
 import com.reinhardt.hbm.integration.create.HbmCreateMultiblockCompat;
 import com.reinhardt.hbm.integration.createbigcannons.HbmCreateBigCannonsCompat;
 import com.reinhardt.hbm.integration.immersiveengineering.HbmImmersiveEngineeringCompat;
@@ -56,7 +57,10 @@ public class ReinhardtsHBM {
                 }));
         if (ModList.get().isLoaded("create")) {
             modEventBus.addListener((FMLCommonSetupEvent event) ->
-                    event.enqueueWork(HbmCreateMultiblockCompat::install));
+                    event.enqueueWork(() -> {
+                        HbmCreateMultiblockCompat.install();
+                        HbmCreateBoilerCompat.install();
+                    }));
         }
         if (ModList.get().isLoaded("createaddition")) {
             modEventBus.addListener((FMLCommonSetupEvent event) ->

@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "BDB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:motor_desh"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:plate_cast_tcalloy"
+      },
+      {
+        "item": "reinhardtshbm:plate_cast_cdalloy"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:circuit_bismoid"
+    },
+    "D": {
+      "item": "reinhardtshbm:pipe_dura_steel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:watz_pump",
+    "count": 1
+  }
+}

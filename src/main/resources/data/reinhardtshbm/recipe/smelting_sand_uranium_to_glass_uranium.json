@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "reinhardtshbm:sand_uranium" },
+  "result": { "id": "reinhardtshbm:glass_uranium" },
+  "experience": 0.25,
+  "cookingtime": 200
+}

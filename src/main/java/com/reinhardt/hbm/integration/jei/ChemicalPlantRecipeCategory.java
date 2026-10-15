@@ -25,23 +25,14 @@ import java.util.Arrays;
 import java.util.List;
 
 public class ChemicalPlantRecipeCategory implements IRecipeCategory<RecipeHolder<ChemicalPlantRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_chemplant.png");
     private static final int TANK_CAPACITY = 16_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public ChemicalPlantRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 145);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_CHEMICAL_PLANT.get()));
-
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 176, 0, 16, 61);
-        this.powerBar = helper.createAnimatedDrawable(power, 100, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 61, 70, 16);
-        this.progressBar = helper.createAnimatedDrawable(progress, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -67,6 +58,11 @@ public class ChemicalPlantRecipeCategory implements IRecipeCategory<RecipeHolder
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ChemicalPlantRecipe> holder, IFocusGroup focuses) {
         ChemicalPlantRecipe recipe = holder.value();
+        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
+        int inputCount = recipe.inputFluids().size() + recipe.inputItems().size();
+        int outputCount = recipe.outputFluids().size() + recipe.outputItems().size();
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, inputCount, outputCount);
 
         for (int index = 0; index < recipe.inputFluids().size(); index++) {
             ChemicalPlantRecipe.ChemicalFluidStack stack = recipe.inputFluids().get(index);
@@ -93,16 +89,20 @@ public class ChemicalPlantRecipeCategory implements IRecipeCategory<RecipeHolder
                     .addItemStack(recipe.outputItems().get(index).copy());
         }
 
-        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
-        if (!blueprintPools.isEmpty()) {
-            builder.addInputSlot(35, 126).addItemStacks(blueprintPools.stream().map(BlueprintItem::stackFor).toList());
+        if (blueprintPools.isEmpty()) {
+            LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_CHEMICAL_PLANT.get()));
+        } else {
+            LegacyNeiPanel.addBlueprintMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_CHEMICAL_PLANT.get()),
+                    blueprintPools.stream().map(BlueprintItem::stackFor).toList());
         }
     }
 
     @Override
     public void draw(RecipeHolder<ChemicalPlantRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 152, 18);
-        this.progressBar.draw(guiGraphics, 62, 126);
+        ChemicalPlantRecipe value = recipe.value();
+        LegacyNeiPanel.drawGeneric(guiGraphics, value.inputFluids().size() + value.inputItems().size(),
+                value.outputFluids().size() + value.outputItems().size(),
+                !BlueprintItem.activeRecipePools(value.blueprintPools()).isEmpty());
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, ChemicalPlantRecipe.ChemicalFluidStack stack) {
@@ -110,7 +110,7 @@ public class ChemicalPlantRecipeCategory implements IRecipeCategory<RecipeHolder
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 34)
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16)
                 .addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }

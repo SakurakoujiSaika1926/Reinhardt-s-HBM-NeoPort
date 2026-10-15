@@ -21,17 +21,12 @@ import java.util.Arrays;
 import java.util.List;
 
 public class BreederReactorRecipeCategory implements IRecipeCategory<RecipeHolder<BreederReactorRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_breeder.png");
-
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public BreederReactorRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 84);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_REACTOR_BREEDING.get()));
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 176, 0, 70, 20);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 80, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -56,18 +51,19 @@ public class BreederReactorRecipeCategory implements IRecipeCategory<RecipeHolde
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<BreederReactorRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         BreederReactorRecipe recipe = holder.value();
         List<ItemStack> inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(ItemStack::copy)
                 .toList();
         builder.addInputSlot(35, 35).addItemStacks(inputs);
         builder.addOutputSlot(125, 35).addItemStack(recipe.result().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_REACTOR_BREEDING.get()));
     }
 
     @Override
     public void draw(RecipeHolder<BreederReactorRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 53, 32);
-        String flux = Integer.toString(holder.value().flux());
-        guiGraphics.drawString(net.minecraft.client.Minecraft.getInstance().font, flux, 88 - net.minecraft.client.Minecraft.getInstance().font.width(flux) / 2, 21, 0x08FF00, false);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, 1);
     }
 }

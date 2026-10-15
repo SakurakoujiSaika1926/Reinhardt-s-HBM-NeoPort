@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.blockentity.FluidPipeBlockEntity;
 import com.reinhardt.hbm.radiation.HbmLivingRadiation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -325,6 +326,8 @@ public final class HbmToolBehavior {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(origin);
         visited.add(origin);
+        FluidPipeBlockEntity originPipe = level.getBlockEntity(origin) instanceof FluidPipeBlockEntity pipe
+                ? pipe : null;
         int broken = 0;
 
         while (!queue.isEmpty() && broken < MAX_EXTRA_BLOCKS) {
@@ -341,6 +344,11 @@ public final class HbmToolBehavior {
                         }
                         BlockState nextState = level.getBlockState(next);
                         if (!nextState.is(originState.getBlock())) {
+                            continue;
+                        }
+                        if (originPipe != null
+                                && (!(level.getBlockEntity(next) instanceof FluidPipeBlockEntity nextPipe)
+                                || nextPipe.type() != originPipe.type())) {
                             continue;
                         }
                         if (tryBreakExtra(stack, player, level, originState, origin, next, profile)) {

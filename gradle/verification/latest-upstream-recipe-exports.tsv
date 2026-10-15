@@ -4,7 +4,7 @@ _hbmAnnihilator.json	0	-	CODE_TABLE	The current annihilator payout table is code
 _hbmAnvil.json	257	-	CODE_TABLE	Construction and smithing outputs are code-backed, exported by both runtime audits, and guarded by the anvil parity contracts
 _hbmArcFurnace.json	613	reinhardtshbm:arc_furnace	DYNAMIC_FOUNDRY	Special cases are data recipes; generic foundry and vanilla-smelting routes are generated from the authoritative material and smelting registries at runtime
 _hbmArcWelder.json	42	reinhardtshbm:arc_welder	STATIC	Direct data-driven port
-_hbmAssemblyMachine.json	630	reinhardtshbm:assembly_machine	STATIC_PLUS_DYNAMIC	Direct data recipes plus every registered-fluid pack/unpack pair; only upstream's config-example custom_demo is excluded and eight real high-version fluids are added
+_hbmAssemblyMachine.json	630	reinhardtshbm:assembly_machine	STATIC_PLUS_DYNAMIC	Direct data recipes plus every registered-fluid pack/unpack pair; only upstream's config-example custom_demo is excluded and nine real high-version fluids are added, including low-pressure steam for modern fluid-container interoperability
 _hbmBlastFurnace.json	15	reinhardtshbm:blast_furnace	STATIC_PLUS_MODERN	Direct latest table plus deliberate high-version and soft-dependency alloy routes
 _hbmBlastFurnaceLegacy.json	13	-	RETIRED	Recipes belong only to the deprecated legacy dual-input furnace blocks removed from the supported machine roster
 _hbmBreeder.json	31	reinhardtshbm:breeder_reactor	STATIC_PLUS_MODERN	Direct latest table plus one high-version route

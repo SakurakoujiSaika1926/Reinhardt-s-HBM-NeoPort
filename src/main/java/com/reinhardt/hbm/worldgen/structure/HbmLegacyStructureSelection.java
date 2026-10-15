@@ -62,6 +62,7 @@ final class HbmLegacyStructureSelection {
         add(candidates, "crashed_vertibird", "crashed-vertibird", -10, 1, 128, false, HbmConfig.HBM_STRUCTURE_CRASHED_VERTIBIRD_WEIGHT, HbmLegacyStructureSelection::isSandy);
         add(candidates, "aircraft_carrier", "aircraft_carrier", -6, 1, 42, false, oceanWeight(HbmConfig.HBM_STRUCTURE_AIRCRAFT_CARRIER_WEIGHT), HbmLegacyStructureSelection::isOcean);
         add(candidates, "oil_rig", "oil_rig", -20, 11, 12, false, oceanWeight(HbmConfig.HBM_STRUCTURE_OIL_RIG_WEIGHT), HbmLegacyStructureSelection::isOcean);
+        add(candidates, "submarine", "submarine", -10, 1, 128, false, oceanWeight(HbmConfig.HBM_STRUCTURE_SUBMARINE_WEIGHT), HbmLegacyStructureSelection::isOcean);
         add(candidates, "lighthouse", "lighthouse", -40, 28, 29, false, oceanWeight(HbmConfig.HBM_STRUCTURE_LIGHTHOUSE_WEIGHT), HbmLegacyStructureSelection::isOceanOrBeach);
         add(candidates, "beached_patrol", "beached_patrol", -5, 58, 67, false, HbmConfig.HBM_STRUCTURE_BEACHED_PATROL_WEIGHT, HbmLegacyStructureSelection::isBeach);
         add(candidates, "dish", "dish", -10, 53, 65, false, HbmConfig.HBM_STRUCTURE_DISH_WEIGHT, HbmLegacyStructureSelection::isPlainsLike);

@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:steel_scaffold"
+    },
+    "B": [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_yellow"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 11
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:steel_scaffold",
+    "count": 8
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    " C ",
+    " C "
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:oak_slab"
+      },
+      {
+        "item": "minecraft:spruce_slab"
+      },
+      {
+        "item": "minecraft:birch_slab"
+      },
+      {
+        "item": "minecraft:jungle_slab"
+      },
+      {
+        "item": "minecraft:acacia_slab"
+      },
+      {
+        "item": "minecraft:dark_oak_slab"
+      },
+      {
+        "item": "reinhardtshbm:pink_slab"
+      }
+    ],
+    "B": [
+      {
+        "item": "minecraft:oak_log"
+      },
+      {
+        "item": "minecraft:spruce_log"
+      },
+      {
+        "item": "minecraft:birch_log"
+      },
+      {
+        "item": "minecraft:jungle_log"
+      },
+      {
+        "item": "minecraft:acacia_log"
+      },
+      {
+        "item": "minecraft:dark_oak_log"
+      },
+      {
+        "item": "reinhardtshbm:pink_log"
+      }
+    ],
+    "C": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:wood_gavel",
+    "count": 1
+  }
+}

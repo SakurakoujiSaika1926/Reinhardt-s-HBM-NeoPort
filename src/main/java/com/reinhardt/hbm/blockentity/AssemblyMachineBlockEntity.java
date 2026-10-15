@@ -458,7 +458,7 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         }
         Optional<RecipeHolder<AssemblyMachineRecipe>> selectedRecipe = selectedRecipe(this.level);
         if (selectedRecipe.isEmpty()) {
-            return false;
+            return canAcceptUnselectedAutomationInput(slot, stack);
         }
 
         int inputIndex = slot - INPUT_START;
@@ -617,6 +617,9 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         this.cachedWorkRecipe = null;
         this.cachedCanProcess = false;
         Optional<RecipeHolder<AssemblyMachineRecipe>> recipeHolder = getSelectedRecipe(level);
+        if (recipeHolder.isEmpty()) {
+            recipeHolder = inferAutomationRecipe();
+        }
         this.hasRecipe = recipeHolder.isPresent();
         if (recipeHolder.isEmpty()) {
             this.workTime = 100;
@@ -799,6 +802,83 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
                 .filter(holder -> canOutput(holder.value()))
                 .filter(holder -> canFitFluidOutput(holder.value()))
                 .findFirst();
+    }
+
+    /**
+     * AE2 and other capability-based systems cannot operate the recipe-selector GUI. When the
+     * player has not locked a recipe, accept an input only if it fits at least one visible recipe
+     * together with every item already in the assembly grid. This permits a processing pattern to
+     * fill the grid one stack at a time without allowing unrelated items to be mixed together.
+     */
+    private boolean canAcceptUnselectedAutomationInput(int slot, ItemStack stack) {
+        ensureRecipeCatalog(this.level);
+        int inputIndex = slot - INPUT_START;
+        for (RecipeHolder<AssemblyMachineRecipe> holder : this.cachedActiveRecipes) {
+            if (matchesAutomationInputLayout(holder.value(), inputIndex, stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Resolve an unattended assembly grid only after every item ingredient is present in its own
+     * legacy slot. More than one non-equivalent result is deliberately left unresolved, so a
+     * pattern can never make the machine guess between different products.
+     */
+    private Optional<RecipeHolder<AssemblyMachineRecipe>> inferAutomationRecipe() {
+        RecipeHolder<AssemblyMachineRecipe> inferred = null;
+        for (RecipeHolder<AssemblyMachineRecipe> holder : this.cachedActiveRecipes) {
+            if (!matchesAutomationInputLayout(holder.value())) {
+                continue;
+            }
+            if (inferred == null) {
+                inferred = holder;
+                continue;
+            }
+            if (!AssemblyMachineRecipe.sameDisplayChoice(inferred, holder)) {
+                return Optional.empty();
+            }
+        }
+        return Optional.ofNullable(inferred);
+    }
+
+    private boolean matchesAutomationInputLayout(AssemblyMachineRecipe recipe) {
+        List<AssemblyMachineRecipe.CountedIngredient> ingredients = recipe.ingredients();
+        for (int inputIndex = 0; inputIndex < INPUT_END - INPUT_START; inputIndex++) {
+            ItemStack stack = this.items.get(INPUT_START + inputIndex);
+            if (inputIndex >= ingredients.size()) {
+                if (!stack.isEmpty()) {
+                    return false;
+                }
+                continue;
+            }
+
+            AssemblyMachineRecipe.CountedIngredient ingredient = ingredients.get(inputIndex);
+            if (stack.isEmpty() || stack.getCount() < ingredient.count() || !ingredient.ingredient().test(stack)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean matchesAutomationInputLayout(AssemblyMachineRecipe recipe, int candidateInputIndex, ItemStack candidate) {
+        List<AssemblyMachineRecipe.CountedIngredient> ingredients = recipe.ingredients();
+        if (candidateInputIndex < 0 || candidateInputIndex >= ingredients.size()
+                || !ingredients.get(candidateInputIndex).ingredient().test(candidate)) {
+            return false;
+        }
+
+        for (int inputIndex = 0; inputIndex < INPUT_END - INPUT_START; inputIndex++) {
+            ItemStack held = this.items.get(INPUT_START + inputIndex);
+            if (held.isEmpty()) {
+                continue;
+            }
+            if (inputIndex >= ingredients.size() || !ingredients.get(inputIndex).ingredient().test(held)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private Optional<String> installedBlueprintPool() {

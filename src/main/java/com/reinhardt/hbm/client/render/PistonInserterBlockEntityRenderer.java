@@ -94,6 +94,7 @@ public final class PistonInserterBlockEntityRenderer implements LongRangeBlockEn
                 poseStack.translate(0.0D, 1.0625D, 0.1D);
                 poseStack.mulPose(MachineModelRenderer.xQuaternion(-90.0F));
             }
+            LegacyItemFrameScale.apply(stack, itemModel, poseStack);
             Minecraft.getInstance().getItemRenderer().render(
                     stack, ItemDisplayContext.FIXED, false, poseStack, bufferSource,
                     packedLight, packedOverlay, itemModel);
@@ -224,6 +225,7 @@ public final class PistonInserterBlockEntityRenderer implements LongRangeBlockEn
                 basePose.translate(0.0F, 1.0625F, 0.1F);
                 basePose.mulPose(MachineModelRenderer.xQuaternion(-90.0F));
             }
+            LegacyItemFrameScale.apply(stack, itemModel, basePose);
             BakedModel transformed = itemModel.applyTransform(ItemDisplayContext.FIXED, basePose, false);
             basePose.translate(-0.5F, -0.5F, -0.5F);
             includeItemModel(vertices, transformed, stack, basePose);

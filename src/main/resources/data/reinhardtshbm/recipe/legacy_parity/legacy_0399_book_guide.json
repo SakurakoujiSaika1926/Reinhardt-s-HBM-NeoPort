@@ -1,0 +1,74 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CBC",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:black_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_black"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 0
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_coal"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_crack"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_soot"
+      }
+    ],
+    "B": {
+      "item": "minecraft:book"
+    },
+    "C": [
+      {
+        "item": "minecraft:blue_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_blue"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 4
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_lapis"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:book_guide",
+    "count": 1
+  }
+}

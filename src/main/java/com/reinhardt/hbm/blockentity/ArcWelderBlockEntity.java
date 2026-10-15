@@ -14,6 +14,7 @@ import com.reinhardt.hbm.recipe.ArcWelderRecipe;
 import com.reinhardt.hbm.recipe.MachineRecipeCache;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
+import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +22,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -82,6 +86,12 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
     private List<RecipeHolder<ArcWelderRecipe>> cachedRecipeCatalog = List.of();
     @Nullable
     private RecipeHolder<ArcWelderRecipe> cachedRecipe;
+    /**
+     * The old TESR showed the active recipe's result above the work surface.
+     * This small, client-synced render datum deliberately remains independent
+     * of the output inventory, which is only populated when a cycle finishes.
+     */
+    private ItemStack displayStack = ItemStack.EMPTY;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -130,8 +140,17 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, ArcWelderBlockEntity blockEntity) {
+        if (level.isClientSide) {
+            blockEntity.tickClient(level, state);
+            return;
+        }
         PowerNetworkManager.tickFromEndpoint(level, blockEntity);
         blockEntity.tickWork(level);
+    }
+
+    /** Read-only renderer input; callers must not mutate the returned stack. */
+    public ItemStack renderDisplayStack() {
+        return this.displayStack;
     }
 
     @Override
@@ -369,6 +388,7 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
         tag.putInt("ProcessTime", this.processTime);
         tag.putInt("CompletedCycles", this.completedCycles);
         tag.put("Tank", this.tank.save());
+        tag.put("DisplayStack", this.displayStack.saveOptional(registries));
     }
 
     @Override
@@ -385,9 +405,36 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
         this.processTime = Math.max(1, tag.getInt("ProcessTime"));
         this.completedCycles = tag.getInt("CompletedCycles");
         this.tank.load(tag.getCompound("Tank"));
+        this.displayStack = ItemStack.parseOptional(registries, tag.getCompound("DisplayStack"));
         invalidateRecipeCatalog();
         this.identifierDirty = true;
         this.recipeStateInitialized = false;
+    }
+
+    /** Exact 1.7.10 ArcWelder work effects: a hadron every two ticks and a five-spark burst each second. */
+    private void tickClient(Level level, BlockState state) {
+        if (!(state.getBlock() instanceof ArcWelderBlock)
+                || !state.hasProperty(ArcWelderBlock.LIT)
+                || !state.getValue(ArcWelderBlock.LIT)
+                || level.getGameTime() % 2L != 0L) {
+            return;
+        }
+
+        Direction facing = state.hasProperty(ArcWelderBlock.FACING)
+                ? state.getValue(ArcWelderBlock.FACING)
+                : Direction.NORTH;
+        double x = this.worldPosition.getX() + 0.5D - facing.getStepX() * 0.5D;
+        double y = this.worldPosition.getY() + 1.25D;
+        double z = this.worldPosition.getZ() + 0.5D - facing.getStepZ() * 0.5D;
+
+        if (level.getGameTime() % 20L == 0L) {
+            for (int count = 0; count < 5; count++) {
+                level.addParticle(HbmParticleTypes.TAU_SPARK.get(), x, y, z,
+                        level.random.nextGaussian() * 0.05D, 0.05D,
+                        level.random.nextGaussian() * 0.05D);
+            }
+        }
+        level.addParticle(HbmParticleTypes.TAU_HADRON.get(), x, y, z, 0.0D, 0.0D, 0.0D);
     }
 
     private void tickWork(Level level) {
@@ -471,6 +518,7 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
                 }
             }
             this.hasRecipe = this.cachedRecipe != null;
+            updateDisplayStack(this.cachedRecipe == null ? ItemStack.EMPTY : this.cachedRecipe.value().result());
             this.statsDirty = true;
         }
         if (!this.statsDirty) {
@@ -611,6 +659,31 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
         if (state.getBlock() instanceof ArcWelderBlock && state.getValue(ArcWelderBlock.LIT) != lit) {
             this.level.setBlock(this.worldPosition, state.setValue(ArcWelderBlock.LIT, lit), Block.UPDATE_CLIENTS);
         }
+    }
+
+    private void updateDisplayStack(ItemStack nextDisplay) {
+        ItemStack normalized = nextDisplay.isEmpty() ? ItemStack.EMPTY : nextDisplay.copyWithCount(1);
+        if (ItemStack.isSameItemSameComponents(this.displayStack, normalized)) {
+            return;
+        }
+        this.displayStack = normalized;
+        setChanged();
+        if (this.level != null && !this.level.isClientSide) {
+            BlockState state = getBlockState();
+            this.level.sendBlockUpdated(this.worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     private static boolean isRecipeSlot(int slot) {

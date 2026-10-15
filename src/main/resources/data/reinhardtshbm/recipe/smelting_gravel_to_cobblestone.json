@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "minecraft:gravel" },
+  "result": { "id": "minecraft:cobblestone" },
+  "experience": 0.0,
+  "cookingtime": 200
+}

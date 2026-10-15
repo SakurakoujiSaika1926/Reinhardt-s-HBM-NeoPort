@@ -33,7 +33,7 @@ import java.util.Optional;
 public record RockMillRecipe(
         String group,
         Optional<String> autoSwitchGroup,
-        CountedIngredient input,
+        Optional<CountedIngredient> input,
         Optional<FluidStack> inputFluid,
         Optional<FluidStack> outputFluid,
         List<WeightedOutput> outputs,
@@ -43,11 +43,15 @@ public record RockMillRecipe(
     public RockMillRecipe {
         group = group == null ? "" : group;
         autoSwitchGroup = autoSwitchGroup == null ? Optional.empty() : autoSwitchGroup.filter(value -> !value.isBlank());
+        input = input == null ? Optional.empty() : input;
         inputFluid = inputFluid == null ? Optional.empty() : inputFluid;
         outputFluid = outputFluid == null ? Optional.empty() : outputFluid;
         outputs = List.copyOf(outputs);
         if (outputs.isEmpty()) {
             throw new IllegalArgumentException("Rock mill recipes require at least one weighted output");
+        }
+        if (input.isEmpty() && inputFluid.isEmpty()) {
+            throw new IllegalArgumentException("Rock mill recipes require an item or fluid input");
         }
         if (duration <= 0) {
             throw new IllegalArgumentException("Rock mill recipe duration must be positive");
@@ -69,10 +73,13 @@ public record RockMillRecipe(
 
     @Override
     public boolean matches(Input input, Level level) {
-        if (input.item().isEmpty()
-                || input.item().getCount() < this.input.count()
-                || !this.input.ingredient().test(input.item())) {
-            return false;
+        if (this.input.isPresent()) {
+            CountedIngredient required = this.input.get();
+            if (input.item().isEmpty()
+                    || input.item().getCount() < required.count()
+                    || !required.ingredient().test(input.item())) {
+                return false;
+            }
         }
         if (this.inputFluid.isEmpty()) {
             return true;
@@ -99,7 +106,7 @@ public record RockMillRecipe(
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
-        ingredients.add(this.input.ingredient());
+        this.input.ifPresent(required -> ingredients.add(required.ingredient()));
         return ingredients;
     }
 
@@ -119,17 +126,23 @@ public record RockMillRecipe(
     }
 
     public ItemStack displayIcon() {
-        ItemStack[] candidates = this.input.ingredient().getItems();
-        if (candidates.length == 0) {
-            return new ItemStack(HbmItems.TEMPLATE_FOLDER.get());
+        if (this.input.isPresent()) {
+            CountedIngredient required = this.input.get();
+            ItemStack[] candidates = required.ingredient().getItems();
+            if (candidates.length != 0) {
+                ItemStack icon = candidates[0].copy();
+                icon.setCount(required.count());
+                return icon;
+            }
         }
-        ItemStack icon = candidates[0].copy();
-        icon.setCount(this.input.count());
-        return icon;
+        return this.outputs.isEmpty()
+                ? new ItemStack(HbmItems.TEMPLATE_FOLDER.get())
+                : this.outputs.getFirst().stack().copy();
     }
 
     public boolean canAutoSwitchFrom(ItemStack stack) {
-        return !stack.isEmpty() && this.input.ingredient().test(stack);
+        return !stack.isEmpty()
+                && this.input.filter(required -> required.ingredient().test(stack)).isPresent();
     }
 
     public ItemStack selectOutput(RandomSource random) {
@@ -232,7 +245,7 @@ public record RockMillRecipe(
         private static final MapCodec<RockMillRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(RockMillRecipe::group),
                 Codec.STRING.optionalFieldOf("auto_switch_group").forGetter(RockMillRecipe::autoSwitchGroup),
-                CountedIngredient.CODEC.fieldOf("input").forGetter(RockMillRecipe::input),
+                CountedIngredient.CODEC.optionalFieldOf("input").forGetter(RockMillRecipe::input),
                 FluidStack.CODEC.optionalFieldOf("input_fluid").forGetter(RockMillRecipe::inputFluid),
                 FluidStack.CODEC.optionalFieldOf("output_fluid").forGetter(RockMillRecipe::outputFluid),
                 WeightedOutput.CODEC.listOf().fieldOf("outputs").forGetter(RockMillRecipe::outputs),
@@ -245,7 +258,8 @@ public record RockMillRecipe(
             public RockMillRecipe decode(RegistryFriendlyByteBuf buffer) {
                 String group = buffer.readUtf();
                 Optional<String> autoSwitchGroup = buffer.readBoolean() ? Optional.of(buffer.readUtf()) : Optional.empty();
-                CountedIngredient input = CountedIngredient.STREAM_CODEC.decode(buffer);
+                Optional<CountedIngredient> input = buffer.readBoolean()
+                        ? Optional.of(CountedIngredient.STREAM_CODEC.decode(buffer)) : Optional.empty();
                 Optional<FluidStack> inputFluid = buffer.readBoolean()
                         ? Optional.of(FluidStack.STREAM_CODEC.decode(buffer)) : Optional.empty();
                 Optional<FluidStack> outputFluid = buffer.readBoolean()
@@ -264,7 +278,8 @@ public record RockMillRecipe(
                 buffer.writeUtf(recipe.group());
                 buffer.writeBoolean(recipe.autoSwitchGroup().isPresent());
                 recipe.autoSwitchGroup().ifPresent(buffer::writeUtf);
-                CountedIngredient.STREAM_CODEC.encode(buffer, recipe.input());
+                buffer.writeBoolean(recipe.input().isPresent());
+                recipe.input().ifPresent(required -> CountedIngredient.STREAM_CODEC.encode(buffer, required));
                 buffer.writeBoolean(recipe.inputFluid().isPresent());
                 recipe.inputFluid().ifPresent(stack -> FluidStack.STREAM_CODEC.encode(buffer, stack));
                 buffer.writeBoolean(recipe.outputFluid().isPresent());

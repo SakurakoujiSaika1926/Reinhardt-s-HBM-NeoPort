@@ -1,6 +1,7 @@
 {
-    "textures":  {
-                     "all":  "reinhardtshbm:block/gneiss_chiseled"
-                 },
-    "parent":  "minecraft:block/cube_all"
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "reinhardtshbm:block/gneiss_tile",
+    "side": "reinhardtshbm:block/gneiss_chiseled"
+  }
 }

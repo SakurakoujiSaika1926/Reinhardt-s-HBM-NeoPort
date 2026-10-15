@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_asbestos"
+    },
+    "B": {
+      "item": "reinhardtshbm:insert_esapi"
+    },
+    "C": {
+      "item": "reinhardtshbm:ducttape"
+    },
+    "D": {
+      "item": "reinhardtshbm:plate_saturnite"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:insert_xsapi",
+    "count": 1
+  }
+}

@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.registry.HbmItems;
+import com.reinhardt.hbm.util.LegacyNoiseGeneratorPerlin;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -118,117 +119,15 @@ public class BedrockOreBaseItem extends Item {
     }
 
     private static final class CommonNoiseHolder {
-        private static final LegacyPerlin LEVEL = new LegacyPerlin(new Random(2114043L), 4);
-        private static final LegacyPerlin[] ORE = oreNoise();
+        private static final LegacyNoiseGeneratorPerlin LEVEL = new LegacyNoiseGeneratorPerlin(new Random(2114043L), 4);
+        private static final LegacyNoiseGeneratorPerlin[] ORE = oreNoise();
 
-        private static LegacyPerlin[] oreNoise() {
-            LegacyPerlin[] noise = new LegacyPerlin[BedrockOreItem.Type.values().length];
+        private static LegacyNoiseGeneratorPerlin[] oreNoise() {
+            LegacyNoiseGeneratorPerlin[] noise = new LegacyNoiseGeneratorPerlin[BedrockOreItem.Type.values().length];
             for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
-                noise[type.ordinal()] = new LegacyPerlin(new Random(2082127L + type.ordinal()), 4);
+                noise[type.ordinal()] = new LegacyNoiseGeneratorPerlin(new Random(2082127L + type.ordinal()), 4);
             }
             return noise;
-        }
-    }
-
-    /**
-     * Equivalent of Minecraft 1.7.10 NoiseGeneratorPerlin#func_151601_a.
-     * HBM 1.7.10 uses this exact two-dimensional Perlin field for bedrock ore density.
-     */
-    private static final class LegacyPerlin {
-        private final LegacyImprovedNoise[] generators;
-        private final int octaves;
-
-        private LegacyPerlin(Random random, int octaves) {
-            this.octaves = octaves;
-            this.generators = new LegacyImprovedNoise[octaves];
-            for (int i = 0; i < octaves; i++) {
-                this.generators[i] = new LegacyImprovedNoise(random);
-            }
-        }
-
-        private double noise(double x, double z) {
-            double result = 0.0D;
-            double divisor = 1.0D;
-            for (int i = 0; i < this.octaves; i++) {
-                result += this.generators[i].noise(x * divisor, z * divisor) / divisor;
-                divisor /= 2.0D;
-            }
-            return result;
-        }
-    }
-
-    /**
-     * Equivalent of Minecraft 1.7.10 NoiseGeneratorImproved 2D sampling.
-     */
-    private static final class LegacyImprovedNoise {
-        private final int[] permutations = new int[512];
-        private final double xCoord;
-        private final double yCoord;
-        private final double zCoord;
-
-        private LegacyImprovedNoise(Random random) {
-            this.xCoord = random.nextDouble() * 256.0D;
-            this.yCoord = random.nextDouble() * 256.0D;
-            this.zCoord = random.nextDouble() * 256.0D;
-            for (int i = 0; i < 256; this.permutations[i] = i++) {
-            }
-            for (int i = 0; i < 256; i++) {
-                int j = random.nextInt(256 - i) + i;
-                int value = this.permutations[i];
-                this.permutations[i] = this.permutations[j];
-                this.permutations[j] = value;
-                this.permutations[i + 256] = this.permutations[i];
-            }
-        }
-
-        private double noise(double x, double z) {
-            double sampleX = x + this.xCoord;
-            double sampleY = this.yCoord;
-            double sampleZ = z + this.zCoord;
-            int floorX = Mth.floor(sampleX);
-            int floorY = Mth.floor(sampleY);
-            int floorZ = Mth.floor(sampleZ);
-            sampleX -= floorX;
-            sampleY -= floorY;
-            sampleZ -= floorZ;
-            floorX &= 255;
-            floorY &= 255;
-            floorZ &= 255;
-            double fadeX = fade(sampleX);
-            double fadeY = fade(sampleY);
-            double fadeZ = fade(sampleZ);
-            int a = this.permutations[floorX] + floorY;
-            int aa = this.permutations[a] + floorZ;
-            int ab = this.permutations[a + 1] + floorZ;
-            int b = this.permutations[floorX + 1] + floorY;
-            int ba = this.permutations[b] + floorZ;
-            int bb = this.permutations[b + 1] + floorZ;
-            return lerp(fadeZ,
-                    lerp(fadeY,
-                            lerp(fadeX, grad(this.permutations[aa], sampleX, sampleY, sampleZ),
-                                    grad(this.permutations[ba], sampleX - 1.0D, sampleY, sampleZ)),
-                            lerp(fadeX, grad(this.permutations[ab], sampleX, sampleY - 1.0D, sampleZ),
-                                    grad(this.permutations[bb], sampleX - 1.0D, sampleY - 1.0D, sampleZ))),
-                    lerp(fadeY,
-                            lerp(fadeX, grad(this.permutations[aa + 1], sampleX, sampleY, sampleZ - 1.0D),
-                                    grad(this.permutations[ba + 1], sampleX - 1.0D, sampleY, sampleZ - 1.0D)),
-                            lerp(fadeX, grad(this.permutations[ab + 1], sampleX, sampleY - 1.0D, sampleZ - 1.0D),
-                                    grad(this.permutations[bb + 1], sampleX - 1.0D, sampleY - 1.0D, sampleZ - 1.0D))));
-        }
-
-        private static double fade(double value) {
-            return value * value * value * (value * (value * 6.0D - 15.0D) + 10.0D);
-        }
-
-        private static double lerp(double delta, double start, double end) {
-            return start + delta * (end - start);
-        }
-
-        private static double grad(int hash, double x, double y, double z) {
-            int h = hash & 15;
-            double u = h < 8 ? x : y;
-            double v = h < 4 ? y : h != 12 && h != 14 ? z : x;
-            return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
         }
     }
 }

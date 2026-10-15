@@ -585,6 +585,7 @@ public class FusionMachineBlockEntityRenderer implements LongRangeBlockEntityRen
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
         poseStack.translate(0.0D, 1.75D + Math.sin((Minecraft.getInstance().player == null ? 0.0F : Minecraft.getInstance().player.tickCount + partialTick) * 0.1D) * 0.0625D, 0.0D);
         poseStack.scale(1.5F, 1.5F, 1.5F);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
         Minecraft.getInstance().getItemRenderer().render(stack, ItemDisplayContext.FIXED, false,
                 poseStack, bufferSource, LightTexture.FULL_BRIGHT, packedOverlay, itemModel);
         poseStack.popPose();
@@ -623,8 +624,10 @@ public class FusionMachineBlockEntityRenderer implements LongRangeBlockEntityRen
                 && java.util.Objects.equals(previous.plasmaForgeRecipeId(), holder == null ? null : holder.id())
                 && ItemStack.isSameItemSameComponents(previous.sourceItem(), source);
         if (!reuseIcon) {
-            PoseStack lowerPose = recipeIconPose(state, 1.6875F);
-            PoseStack upperPose = recipeIconPose(state, 1.8125F);
+            BakedModel sourceModel = source.isEmpty() ? null : Minecraft.getInstance().getItemRenderer()
+                    .getModel(source, machine.getLevel(), null, 0);
+            PoseStack lowerPose = recipeIconPose(state, 1.6875F, source, sourceModel);
+            PoseStack upperPose = recipeIconPose(state, 1.8125F, source, sourceModel);
             BakedItemGeometrySnapshot.Result lower = BakedItemGeometrySnapshot.build(
                     source, lowerPose, machine.getBlockPos(), machine.getLevel());
             BakedItemGeometrySnapshot.Result upper = BakedItemGeometrySnapshot.build(
@@ -663,12 +666,15 @@ public class FusionMachineBlockEntityRenderer implements LongRangeBlockEntityRen
                 geometry, iconBounds, renderBounds, recipeGeneration, revision));
     }
 
-    private static PoseStack recipeIconPose(BlockState state, float y) {
+    private static PoseStack recipeIconPose(BlockState state, float y, ItemStack stack, BakedModel model) {
         PoseStack poseStack = new PoseStack();
         applyPlasmaForgeTransform(poseStack, plasmaForgeFacing(state));
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
         poseStack.translate(0.0F, y, 0.0F);
         poseStack.scale(1.5F, 1.5F, 1.5F);
+        if (!stack.isEmpty() && model != null) {
+            LegacyItemFrameScale.apply(stack, model, poseStack);
+        }
         return poseStack;
     }
 

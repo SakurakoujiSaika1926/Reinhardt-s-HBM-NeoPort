@@ -20,13 +20,13 @@ import net.minecraft.world.level.material.Fluids;
 
 /** JEI-only view of the 1.7.10 fixed fluid-container conversions. */
 public final class LegacyFluidContainerRecipeCategory implements IRecipeCategory<LegacyFluidContainerJeiRecipe> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/nei/gui_nei.png");
+    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_fluid.png");
 
     private final IDrawable background;
     private final IDrawable icon;
 
     public LegacyFluidContainerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 38, 21, 100, 45);
+        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmItems.TANK_STEEL.get()));
     }
 
@@ -53,23 +53,22 @@ public final class LegacyFluidContainerRecipeCategory implements IRecipeCategory
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, LegacyFluidContainerJeiRecipe recipe, IFocusGroup focuses) {
         if (recipe.mode() == LegacyFluidContainerJeiRecipe.Mode.FILL) {
-            builder.addInputSlot(1, 14).addItemStack(recipe.inputItem().copy());
-            addFluid(builder.addInputSlot(31, 14), recipe);
-            builder.addOutputSlot(73, 14).addItemStack(recipe.outputItem().copy());
+            addFluid(builder.addInputSlot(30, 24), recipe);
+            builder.addInputSlot(48, 24).addItemStack(recipe.inputItem().copy());
+            builder.addOutputSlot(120, 24).addItemStack(recipe.outputItem().copy());
         } else {
-            builder.addInputSlot(1, 14).addItemStack(recipe.inputItem().copy());
-            addFluid(builder.addOutputSlot(31, 14), recipe);
-            builder.addOutputSlot(73, 14).addItemStack(recipe.outputItem().copy());
+            builder.addInputSlot(30, 24).addItemStack(recipe.inputItem().copy());
+            addFluid(builder.addOutputSlot(48, 24), recipe);
+            if (!recipe.outputItem().isEmpty()) {
+                builder.addOutputSlot(120, 24).addItemStack(recipe.outputItem().copy());
+            }
         }
     }
 
     @Override
     public void draw(LegacyFluidContainerJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        guiGraphics.blit(TEXTURE, 0, 13, 5, 87, 18, 18, 256, 256);
-        guiGraphics.blit(TEXTURE, 30, 13, 5, 87, 18, 18, 256, 256);
-        guiGraphics.blit(TEXTURE, 72, 13, 5, 87, 18, 18, 256, 256);
-        guiGraphics.blit(TEXTURE, 53, 14, 23, 87, 18, 18, 256, 256);
+        // The legacy fluid-container sheet already contains its slot borders and arrow.
     }
 
     private static void addFluid(IRecipeSlotBuilder slot, LegacyFluidContainerJeiRecipe recipe) {

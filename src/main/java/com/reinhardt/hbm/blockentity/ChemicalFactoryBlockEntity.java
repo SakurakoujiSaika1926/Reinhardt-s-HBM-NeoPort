@@ -202,7 +202,7 @@ public class ChemicalFactoryBlockEntity extends BlockEntity implements PowerEndp
 
     @Override
     public List<BlockPos> getPowerConnectorPositions(LevelAccessor level) {
-        ArrayList<BlockPos> connectors = new ArrayList<>(30);
+        ArrayList<BlockPos> connectors = new ArrayList<>(26);
         for (Port port : powerPorts()) {
             connectors.add(port.pos().immutable());
         }
@@ -940,7 +940,7 @@ public class ChemicalFactoryBlockEntity extends BlockEntity implements PowerEndp
     }
 
     private List<Port> powerPorts() {
-        ArrayList<Port> ports = new ArrayList<>(30);
+        ArrayList<Port> ports = new ArrayList<>(26);
         BlockPos pos = this.worldPosition;
         ports.add(new Port(pos.offset(3, 0, -2), Direction.EAST));
         ports.add(new Port(pos.offset(3, 0, 0), Direction.EAST));
@@ -961,7 +961,6 @@ public class ChemicalFactoryBlockEntity extends BlockEntity implements PowerEndp
             ports.add(new Port(pos.offset(offset(facing, i, rot, 2)).above(3), Direction.UP));
             ports.add(new Port(pos.offset(offset(facing, i, rot, -2)).above(3), Direction.UP));
         }
-        ports.addAll(ioConnectorPorts());
         ports.addAll(coolantConnectorPorts());
         return List.copyOf(ports);
     }

@@ -30,19 +30,37 @@ import java.util.function.Function;
 
 /** The 1.7.10 box duct renderer expressed as a baked model. */
 public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
-    private static final ResourceLocation BLOCK_ID = ReinhardtsHBM.id("fluid_duct_box");
+    private static final List<Variant> VARIANTS = List.of(
+            new Variant(ReinhardtsHBM.id("fluid_duct_box"), "silver", 0),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_copper"), "copper", 0),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_white"), "white", 0),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_silver_size_1"), "silver", 1),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_copper_size_1"), "copper", 1),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_white_size_1"), "white", 1),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_silver_size_2"), "silver", 2),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_copper_size_2"), "copper", 2),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_white_size_2"), "white", 2),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_silver_size_3"), "silver", 3),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_copper_size_3"), "copper", 3),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_white_size_3"), "white", 3),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_silver_size_4"), "silver", 4),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_copper_size_4"), "copper", 4),
+            new Variant(ReinhardtsHBM.id("fluid_duct_box_white_size_4"), "white", 4)
+    );
     private static final ChunkRenderTypeSet CUTOUT_RENDER_TYPES = ChunkRenderTypeSet.of(RenderType.cutout());
 
     private final BakedModel fallback;
     private final Textures textures;
+    private final int sizeIndex;
     private final boolean forBlock;
     private final List<BakedQuad>[] blockQuads;
     private final List<BakedQuad> itemQuads;
 
     @SuppressWarnings("unchecked")
-    private FluidDuctBoxBakedModel(BakedModel fallback, Textures textures, boolean forBlock) {
+    private FluidDuctBoxBakedModel(BakedModel fallback, Textures textures, int sizeIndex, boolean forBlock) {
         this.fallback = fallback;
         this.textures = textures;
+        this.sizeIndex = sizeIndex;
         this.forBlock = forBlock;
         if (forBlock) {
             this.blockQuads = new List[64];
@@ -58,30 +76,40 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
 
     public static void replaceModels(Map<ModelResourceLocation, BakedModel> models,
                                      Function<Material, TextureAtlasSprite> textureGetter) {
-        List<ModelResourceLocation> blockLocations = models.keySet().stream()
-                .filter(location -> BLOCK_ID.equals(location.id()))
-                .filter(location -> !ModelResourceLocation.INVENTORY_VARIANT.equals(location.variant()))
-                .toList();
-        ModelResourceLocation itemLocation = new ModelResourceLocation(BLOCK_ID, ModelResourceLocation.INVENTORY_VARIANT);
-        BakedModel blockFallback = blockLocations.stream()
-                .map(models::get)
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(models.get(itemLocation));
-        if (blockFallback == null) {
-            ReinhardtsHBM.LOGGER.warn("Unable to install box fluid duct model: no baked model was found");
-            return;
-        }
+        int installedBlocks = 0;
+        int installedItems = 0;
+        for (Variant variant : VARIANTS) {
+            List<ModelResourceLocation> blockLocations = models.keySet().stream()
+                    .filter(location -> variant.id().equals(location.id()))
+                    .filter(location -> !ModelResourceLocation.INVENTORY_VARIANT.equals(location.variant()))
+                    .toList();
+            ModelResourceLocation itemLocation = new ModelResourceLocation(variant.id(), ModelResourceLocation.INVENTORY_VARIANT);
+            BakedModel blockFallback = blockLocations.stream()
+                    .map(models::get)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(models.get(itemLocation));
+            if (blockFallback == null) {
+                ReinhardtsHBM.LOGGER.warn("Unable to install box fluid duct model for {}: no baked model was found", variant.id());
+                continue;
+            }
 
-        Textures textures = Textures.load(textureGetter);
-        FluidDuctBoxBakedModel blockModel = new FluidDuctBoxBakedModel(blockFallback, textures, true);
-        for (ModelResourceLocation location : blockLocations) {
-            models.put(location, blockModel);
+            Textures textures = Textures.load(textureGetter, variant.material(), variant.sizeIndex());
+            FluidDuctBoxBakedModel blockModel = new FluidDuctBoxBakedModel(
+                    blockFallback, textures, variant.sizeIndex(), true);
+            for (ModelResourceLocation location : blockLocations) {
+                models.put(location, blockModel);
+            }
+            installedBlocks += blockLocations.size();
+            if (models.containsKey(itemLocation)) {
+                BakedModel itemFallback = models.getOrDefault(itemLocation, blockFallback);
+                models.put(itemLocation, new FluidDuctBoxBakedModel(
+                        itemFallback, textures, variant.sizeIndex(), false));
+                installedItems++;
+            }
         }
-        BakedModel itemFallback = models.getOrDefault(itemLocation, blockFallback);
-        models.put(itemLocation, new FluidDuctBoxBakedModel(itemFallback, textures, false));
-        ReinhardtsHBM.LOGGER.info("Installed legacy box fluid duct model for {} block models and 1 item model",
-                blockLocations.size());
+        ReinhardtsHBM.LOGGER.info("Installed legacy box fluid duct models for {} block models and {} item models",
+                installedBlocks, installedItems);
     }
 
     @Override
@@ -143,10 +171,10 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
 
     private List<BakedQuad> bakeWorld(int mask) {
         int count = Integer.bitCount(mask);
-        float lower = 0.125F;
-        float upper = 0.875F;
-        float junctionLower = 0.0625F;
-        float junctionUpper = 0.9375F;
+        float lower = 0.125F + this.sizeIndex * 0.0625F;
+        float upper = 0.875F - this.sizeIndex * 0.0625F;
+        float junctionLower = 0.0625F + this.sizeIndex * 0.0625F;
+        float junctionUpper = 0.9375F - this.sizeIndex * 0.0625F;
         List<Box> boxes = new ArrayList<>();
 
         if (isStraightX(mask)) {
@@ -171,7 +199,9 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
     }
 
     private List<BakedQuad> bakeInventory() {
-        Box box = new Box(0.125F, 0.125F, 0.0F, 0.875F, 0.875F, 1.0F);
+        float lower = 0.125F + this.sizeIndex * 0.0625F;
+        float upper = 0.875F - this.sizeIndex * 0.0625F;
+        Box box = new Box(lower, lower, 0.0F, upper, upper, 1.0F);
         List<BakedQuad> quads = new ArrayList<>(6);
         for (Direction face : Direction.values()) {
             TextureAtlasSprite sprite = face == Direction.NORTH || face == Direction.SOUTH
@@ -588,6 +618,9 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
     private record Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
     }
 
+    private record Variant(ResourceLocation id, String material, int sizeIndex) {
+    }
+
     private record FaceUv(float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3) {
     }
 
@@ -612,15 +645,16 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
             this.junction = junction;
         }
 
-        private static Textures load(Function<Material, TextureAtlasSprite> getter) {
+        private static Textures load(Function<Material, TextureAtlasSprite> getter, String material, int sizeIndex) {
+            String prefix = "boxduct_" + material;
             return new Textures(
-                    sprite(getter, "boxduct_silver_straight"),
-                    sprite(getter, "boxduct_silver_end"),
-                    sprite(getter, "boxduct_silver_curve_tl"),
-                    sprite(getter, "boxduct_silver_curve_tr"),
-                    sprite(getter, "boxduct_silver_curve_bl"),
-                    sprite(getter, "boxduct_silver_curve_br"),
-                    sprite(getter, "boxduct_silver_junction_0")
+                    sprite(getter, prefix + "_straight"),
+                    sprite(getter, prefix + "_end"),
+                    sprite(getter, prefix + "_curve_tl"),
+                    sprite(getter, prefix + "_curve_tr"),
+                    sprite(getter, prefix + "_curve_bl"),
+                    sprite(getter, prefix + "_curve_br"),
+                    sprite(getter, prefix + "_junction_" + sizeIndex)
             );
         }
 

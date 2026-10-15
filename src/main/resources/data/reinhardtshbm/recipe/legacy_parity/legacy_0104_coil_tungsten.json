@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:wire_tungsten"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_steel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:coil_tungsten",
+    "count": 1
+  }
+}

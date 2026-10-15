@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "B B"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_steel"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:security_boots",
+    "count": 1
+  }
+}

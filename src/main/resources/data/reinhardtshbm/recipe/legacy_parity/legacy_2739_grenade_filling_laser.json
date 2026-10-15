@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:circuit_atomic_clock"
+    },
+    "B": {
+      "item": "reinhardtshbm:crystal_redstone"
+    },
+    "C": {
+      "item": "reinhardtshbm:plate_weaponsteel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:grenade_filling_laser",
+    "count": 4
+  }
+}

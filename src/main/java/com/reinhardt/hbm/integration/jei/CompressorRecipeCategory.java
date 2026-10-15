@@ -23,18 +23,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class CompressorRecipeCategory implements IRecipeCategory<RecipeHolder<CompressorRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_compressor.png");
     private static final int TANK_CAPACITY = 16_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public CompressorRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 104);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_COMPRESSOR.get()));
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 192, 0, 55, 17);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -59,19 +55,17 @@ public class CompressorRecipeCategory implements IRecipeCategory<RecipeHolder<Co
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CompressorRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         CompressorRecipe recipe = holder.value();
         addFluid(builder.addInputSlot(17, 18), recipe.input().fluid(), recipe.input().amount(), recipe.input().pressure());
         addFluid(builder.addOutputSlot(107, 18), recipe.output().fluid(), recipe.output().amount(), recipe.output().pressure());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_COMPRESSOR.get()));
     }
 
     @Override
     public void draw(RecipeHolder<CompressorRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 42, 26);
-        var font = Minecraft.getInstance().font;
-        Component inputPressure = Component.translatable("gui.reinhardtshbm.compressor.pressure", recipe.value().input().pressure());
-        Component outputPressure = Component.translatable("gui.reinhardtshbm.compressor.pressure", recipe.value().output().pressure());
-        guiGraphics.drawString(font, inputPressure, 1, 73, 0x404040, false);
-        guiGraphics.drawString(font, outputPressure, 91, 73, 0x404040, false);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, 1);
     }
 
     private static void addFluid(
@@ -84,7 +78,7 @@ public class CompressorRecipeCategory implements IRecipeCategory<RecipeHolder<Co
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
         slot.addRichTooltipCallback((view, tooltip) ->

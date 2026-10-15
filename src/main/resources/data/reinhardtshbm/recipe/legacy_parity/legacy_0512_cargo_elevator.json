@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "BCB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:steel_grate"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_steel"
+    },
+    "C": {
+      "item": "reinhardtshbm:part_piston_hydraulic"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:cargo_elevator",
+    "count": 3
+  }
+}

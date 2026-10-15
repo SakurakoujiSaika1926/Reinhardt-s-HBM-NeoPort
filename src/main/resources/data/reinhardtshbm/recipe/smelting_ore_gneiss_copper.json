@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "reinhardtshbm:ore_gneiss_copper"
+  },
+  "result": {
+    "id": "minecraft:copper_ingot"
+  },
+  "experience": 5.0,
+  "cookingtime": 200
+}

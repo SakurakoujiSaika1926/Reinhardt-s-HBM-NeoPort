@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:circuit_capacitor"
+    },
+    "B": {
+      "item": "reinhardtshbm:part_piston_hydraulic"
+    },
+    "C": {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:upgrade_stack"
+      ],
+      "components": {
+        "minecraft:custom_data": {
+          "tier": 1
+        }
+      }
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:upgrade_stack",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "tier": 2
+      },
+      "minecraft:custom_model_data": 1
+    }
+  }
+}

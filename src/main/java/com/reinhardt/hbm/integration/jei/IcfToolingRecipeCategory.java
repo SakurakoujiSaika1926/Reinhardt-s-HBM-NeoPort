@@ -15,12 +15,10 @@ import net.minecraft.world.item.ItemStack;
 public final class IcfToolingRecipeCategory implements IRecipeCategory<IcfToolingJeiRecipe> {
     private final IDrawable canvas;
     private final IDrawable icon;
-    private final IDrawable arrow;
 
     public IcfToolingRecipeCategory(IGuiHelper helper) {
-        this.canvas = helper.createBlankDrawable(166, 54);
+        this.canvas = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.ICF_COMPONENT.get()));
-        this.arrow = helper.getRecipeArrow();
     }
 
     @Override
@@ -45,18 +43,20 @@ public final class IcfToolingRecipeCategory implements IRecipeCategory<IcfToolin
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, IcfToolingJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, recipe.materials().size() + 1, 1);
         builder.addInputSlot(8, 18).addItemStack(recipe.input().copy());
         for (int index = 0; index < recipe.materials().size(); index++) {
             builder.addInputSlot(38, 9 + index * 18).addItemStacks(recipe.materials().get(index));
         }
-        builder.addSlot(RecipeIngredientRole.CATALYST, 70, 18).addItemStack(recipe.tool().copy());
         builder.addOutputSlot(131, 18).addItemStack(recipe.output().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, recipe.tool().copy());
     }
 
     @Override
     public void draw(IcfToolingJeiRecipe recipe,
                      mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.arrow.draw(guiGraphics, 101, 19);
+        LegacyNeiPanel.drawUniversal(guiGraphics, recipe.materials().size() + 1, 1);
     }
 }

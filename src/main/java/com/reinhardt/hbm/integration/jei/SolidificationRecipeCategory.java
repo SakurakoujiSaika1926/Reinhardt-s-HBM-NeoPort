@@ -22,19 +22,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class SolidificationRecipeCategory implements IRecipeCategory<RecipeHolder<SolidificationRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_solidifier.png");
     private static final int TANK_CAPACITY = 1_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public SolidificationRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_SOLIDIFIER.get()));
-
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 192, 0, 42, 35);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -60,10 +55,13 @@ public class SolidificationRecipeCategory implements IRecipeCategory<RecipeHolde
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SolidificationRecipe> holder, IFocusGroup focuses) {
         SolidificationRecipe recipe = holder.value();
+        int outputs = recipe.output().isEmpty() ? 0 : 1;
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, outputs);
         Fluid fluid = HbmFluids.toNeoFluid(recipe.input().fluid());
         if (fluid != Fluids.EMPTY) {
             var slot = builder.addInputSlot(35, 36)
-                    .setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+                .setFluidRenderer(Math.max(1, recipe.input().amount()), false, 16, 16)
                     .addFluidStack(fluid, recipe.input().amount());
             HbmJeiFluidTooltips.addTo(slot);
         }
@@ -72,10 +70,11 @@ public class SolidificationRecipeCategory implements IRecipeCategory<RecipeHolde
             builder.addSlot(RecipeIngredientRole.OUTPUT, 71, 45)
                     .addItemStack(recipe.output().copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_SOLIDIFIER.get()));
     }
 
     @Override
     public void draw(RecipeHolder<SolidificationRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 42, 17);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, recipe.value().output().isEmpty() ? 0 : 1);
     }
 }

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_polymer"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:nugget_niobium"
+      },
+      {
+        "item": "reinhardtshbm:fragment_niobium"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:wire_aluminium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:circuit_capacitor",
+    "count": 1
+  }
+}

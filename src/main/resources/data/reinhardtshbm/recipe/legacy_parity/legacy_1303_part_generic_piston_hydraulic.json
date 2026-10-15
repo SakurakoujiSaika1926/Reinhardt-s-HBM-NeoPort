@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_steel"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_titanium"
+    },
+    "C": {
+      "item": "reinhardtshbm:bdcl"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:part_piston_hydraulic",
+    "count": 4
+  }
+}

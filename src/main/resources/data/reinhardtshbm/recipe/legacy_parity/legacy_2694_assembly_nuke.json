@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " AB",
+    "CDB",
+    " AB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:wire_gold"
+    },
+    "B": {
+      "item": "reinhardtshbm:plate_weaponsteel"
+    },
+    "C": {
+      "item": "reinhardtshbm:shell_weaponsteel"
+    },
+    "D": {
+      "item": "reinhardtshbm:ball_tatb"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:assembly_nuke",
+    "count": 1
+  }
+}

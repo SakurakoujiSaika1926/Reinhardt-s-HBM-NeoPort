@@ -132,6 +132,7 @@ import com.reinhardt.hbm.block.FractionSpacerBlock;
 import com.reinhardt.hbm.block.FractionTowerBlock;
 import com.reinhardt.hbm.block.FunnelBlock;
 import com.reinhardt.hbm.item.FunnelBlockItem;
+import com.reinhardt.hbm.item.GasShaleBlockItem;
 import com.reinhardt.hbm.block.FoundryCastingBlock;
 import com.reinhardt.hbm.block.FoundryChannelBlock;
 import com.reinhardt.hbm.block.FoundryOutletBlock;
@@ -380,7 +381,6 @@ import com.reinhardt.hbm.block.WandLogicBlock;
 import com.reinhardt.hbm.block.WandLootBlock;
 import com.reinhardt.hbm.block.WandStructureBlock;
 import com.reinhardt.hbm.block.WandTandemBlock;
-import com.reinhardt.hbm.block.SandMixBlock;
 import com.reinhardt.hbm.blockentity.HeaterBlockEntity;
 import com.reinhardt.hbm.blockentity.CompressorBlockEntity;
 import com.reinhardt.hbm.blockentity.PressBlockEntity;
@@ -398,7 +398,6 @@ import com.reinhardt.hbm.item.ExposureChamberBlockItem;
 import com.reinhardt.hbm.item.ExcavatorBlockItem;
 import com.reinhardt.hbm.item.FluidTankBlockItem;
 import com.reinhardt.hbm.item.FluidBarrelBlockItem;
-import com.reinhardt.hbm.item.FusionComponentBlockItem;
 import com.reinhardt.hbm.item.LegacyVariantBlockItem;
 import com.reinhardt.hbm.item.GasFlareBlockItem;
 import com.reinhardt.hbm.item.GasTurbineBlockItem;
@@ -425,6 +424,7 @@ import com.reinhardt.hbm.item.MeteorOreBlockItem;
 import com.reinhardt.hbm.item.MeteorBatteryBlockItem;
 import com.reinhardt.hbm.item.OreBasaltBlockItem;
 import com.reinhardt.hbm.item.ObjMachineBlockItem;
+import com.reinhardt.hbm.item.PrototypeNukeBlockItem;
 import com.reinhardt.hbm.item.CrashedBombBlockItem;
 import com.reinhardt.hbm.item.DecoCrtBlockItem;
 import com.reinhardt.hbm.item.FilingCabinetBlockItem;
@@ -531,12 +531,13 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> ORE_GNEISS_GOLD = ore("ore_gneiss_gold", 1.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_GNEISS_URANIUM = ore("ore_gneiss_uranium", 1.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_GNEISS_URANIUM_SCORCHED = ore("ore_gneiss_uranium_scorched", 1.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_GNEISS_COPPER = ore("ore_gneiss_copper", 1.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_GNEISS_ASBESTOS = registerBlock("ore_gneiss_asbestos",
             () -> new AsbestosOutgassingBlock(rock().strength(1.5F, 10.0F), true));
     public static final DeferredBlock<Block> ORE_GNEISS_LITHIUM = ore("ore_gneiss_lithium", 1.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_GNEISS_SCHRABIDIUM = ore("ore_gneiss_schrabidium", 1.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_GNEISS_RARE = ore("ore_gneiss_rare", 1.5F, 10.0F);
-    public static final DeferredBlock<Block> ORE_GNEISS_GAS = ore("ore_gneiss_gas", 1.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_GNEISS_GAS = gasShale("ore_gneiss_gas");
 
     public static final DeferredBlock<Block> ORE_NETHER_COAL = registerBlock("ore_nether_coal",
             () -> new NetherCoalOreBlock(rock()
@@ -1317,8 +1318,26 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> SUBSTATION = powerPylon("substation", PowerPylonBlock.Kind.SUBSTATION);
     public static final DeferredBlock<Block> FLUID_DUCT_MK2 = fluidDuct("fluid_duct_mk2", FluidDuctBlock.Kind.MK2);
     public static final DeferredBlock<Block> FLUID_DUCT_NEO = fluidDuct("fluid_duct_neo", FluidDuctBlock.Kind.MK2);
-    public static final DeferredBlock<Block> FLUID_DUCT_BOX = fluidDuct("fluid_duct_box", FluidDuctBlock.Kind.BOX);
-    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST = fluidDuct("fluid_duct_exhaust", FluidDuctBlock.Kind.EXHAUST);
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX = fluidDuctBox("fluid_duct_box", FluidDuctBlock.Kind.BOX, 0, "silver");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_COPPER = fluidDuctBox("fluid_duct_box_copper", FluidDuctBlock.Kind.BOX, 0, "copper");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_WHITE = fluidDuctBox("fluid_duct_box_white", FluidDuctBlock.Kind.BOX, 0, "white");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_SILVER_SIZE_1 = fluidDuctBox("fluid_duct_box_silver_size_1", FluidDuctBlock.Kind.BOX, 1, "silver");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_COPPER_SIZE_1 = fluidDuctBox("fluid_duct_box_copper_size_1", FluidDuctBlock.Kind.BOX, 1, "copper");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_WHITE_SIZE_1 = fluidDuctBox("fluid_duct_box_white_size_1", FluidDuctBlock.Kind.BOX, 1, "white");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_SILVER_SIZE_2 = fluidDuctBox("fluid_duct_box_silver_size_2", FluidDuctBlock.Kind.BOX, 2, "silver");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_COPPER_SIZE_2 = fluidDuctBox("fluid_duct_box_copper_size_2", FluidDuctBlock.Kind.BOX, 2, "copper");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_WHITE_SIZE_2 = fluidDuctBox("fluid_duct_box_white_size_2", FluidDuctBlock.Kind.BOX, 2, "white");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_SILVER_SIZE_3 = fluidDuctBox("fluid_duct_box_silver_size_3", FluidDuctBlock.Kind.BOX, 3, "silver");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_COPPER_SIZE_3 = fluidDuctBox("fluid_duct_box_copper_size_3", FluidDuctBlock.Kind.BOX, 3, "copper");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_WHITE_SIZE_3 = fluidDuctBox("fluid_duct_box_white_size_3", FluidDuctBlock.Kind.BOX, 3, "white");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_SILVER_SIZE_4 = fluidDuctBox("fluid_duct_box_silver_size_4", FluidDuctBlock.Kind.BOX, 4, "silver");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_COPPER_SIZE_4 = fluidDuctBox("fluid_duct_box_copper_size_4", FluidDuctBlock.Kind.BOX, 4, "copper");
+    public static final DeferredBlock<Block> FLUID_DUCT_BOX_WHITE_SIZE_4 = fluidDuctBox("fluid_duct_box_white_size_4", FluidDuctBlock.Kind.BOX, 4, "white");
+    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST = fluidDuctBox("fluid_duct_exhaust", FluidDuctBlock.Kind.EXHAUST, 0, "exhaust");
+    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST_SIZE_1 = fluidDuctBox("fluid_duct_exhaust_size_1", FluidDuctBlock.Kind.EXHAUST, 1, "exhaust");
+    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST_SIZE_2 = fluidDuctBox("fluid_duct_exhaust_size_2", FluidDuctBlock.Kind.EXHAUST, 2, "exhaust");
+    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST_SIZE_3 = fluidDuctBox("fluid_duct_exhaust_size_3", FluidDuctBlock.Kind.EXHAUST, 3, "exhaust");
+    public static final DeferredBlock<Block> FLUID_DUCT_EXHAUST_SIZE_4 = fluidDuctBox("fluid_duct_exhaust_size_4", FluidDuctBlock.Kind.EXHAUST, 4, "exhaust");
     public static final DeferredBlock<Block> FLUID_DUCT_GAUGE = fluidDuctGauge("fluid_duct_gauge");
     public static final DeferredBlock<Block> FLUID_DUCT_PAINTABLE = fluidDuct("fluid_duct_paintable", FluidDuctBlock.Kind.PAINTABLE);
     public static final DeferredBlock<Block> FLUID_DUCT_PAINTABLE_BLOCK_EXHAUST = fluidDuct("fluid_duct_paintable_block_exhaust", FluidDuctBlock.Kind.PAINTABLE_EXHAUST);
@@ -1884,7 +1903,11 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> FUSION_HEATER = registerBlock("fusion_heater",
             () -> new Block(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> FUSION_HATCH = fusionHatch("fusion_hatch");
+    /** The old metadata block has been flattened; each torus material is now an independent block/item. */
     public static final DeferredBlock<Block> FUSION_COMPONENT = fusionComponent("fusion_component");
+    public static final DeferredBlock<Block> FUSION_COMPONENT_BSCCO_WELDED = fusionComponent("fusion_component_bscco_welded");
+    public static final DeferredBlock<Block> FUSION_COMPONENT_BLANKET = fusionComponent("fusion_component_blanket");
+    public static final DeferredBlock<Block> FUSION_COMPONENT_MOTOR = fusionComponent("fusion_component_motor");
     public static final DeferredBlock<Block> STRUCT_TORUS_CORE = fusionTorusStruct("struct_torus_core");
     public static final DeferredBlock<Block> FUSION_TORUS = fusionMachine("fusion_torus", FusionMachineBlock.Kind.TORUS);
     public static final DeferredBlock<Block> FUSION_KLYSTRON = fusionMachine("fusion_klystron", FusionMachineBlock.Kind.KLYSTRON);
@@ -1901,7 +1924,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> DFC_INJECTOR = dfcComponent("dfc_injector", DfcComponentBlock.Kind.INJECTOR);
     public static final DeferredBlock<Block> DFC_STABILIZER = dfcComponent("dfc_stabilizer", DfcComponentBlock.Kind.STABILIZER);
     public static final DeferredBlock<Block> PRESS_PREHEATER = registerBlock("press_preheater",
-            () -> new PressPreheaterBlock(metal().strength(5.0F, 10.0F).noOcclusion()));
+            () -> new PressPreheaterBlock(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> RBMK_ABSORBER = rbmkComponent("rbmk_absorber", RbmkComponentBlock.Kind.ABSORBER);
     public static final DeferredBlock<Block> RBMK_AUTOLOADER = rbmkComponent("rbmk_autoloader", RbmkComponentBlock.Kind.AUTOLOADER);
     public static final DeferredBlock<Block> RBMK_BLANK = rbmkComponent("rbmk_blank", RbmkComponentBlock.Kind.BLANK);
@@ -2012,11 +2035,57 @@ public final class HbmBlocks {
             MACHINE_TURBINEGAS
     );
 
+    /** Flattened 1.7.10 metadata order: five sizes, each silver/copper/white. */
+    public static final List<DeferredBlock<Block>> FLUID_DUCT_BOX_VARIANTS = List.of(
+            FLUID_DUCT_BOX,
+            FLUID_DUCT_BOX_COPPER,
+            FLUID_DUCT_BOX_WHITE,
+            FLUID_DUCT_BOX_SILVER_SIZE_1,
+            FLUID_DUCT_BOX_COPPER_SIZE_1,
+            FLUID_DUCT_BOX_WHITE_SIZE_1,
+            FLUID_DUCT_BOX_SILVER_SIZE_2,
+            FLUID_DUCT_BOX_COPPER_SIZE_2,
+            FLUID_DUCT_BOX_WHITE_SIZE_2,
+            FLUID_DUCT_BOX_SILVER_SIZE_3,
+            FLUID_DUCT_BOX_COPPER_SIZE_3,
+            FLUID_DUCT_BOX_WHITE_SIZE_3,
+            FLUID_DUCT_BOX_SILVER_SIZE_4,
+            FLUID_DUCT_BOX_COPPER_SIZE_4,
+            FLUID_DUCT_BOX_WHITE_SIZE_4
+    );
+
+    /** Flattened 1.7.10 metadata order: legacy metadata 0, 3, 6, 9 and 12. */
+    public static final List<DeferredBlock<Block>> FLUID_DUCT_EXHAUST_VARIANTS = List.of(
+            FLUID_DUCT_EXHAUST,
+            FLUID_DUCT_EXHAUST_SIZE_1,
+            FLUID_DUCT_EXHAUST_SIZE_2,
+            FLUID_DUCT_EXHAUST_SIZE_3,
+            FLUID_DUCT_EXHAUST_SIZE_4
+    );
+
     public static final List<DeferredBlock<Block>> FLUID_BLOCKS = List.of(
             FLUID_DUCT_MK2,
             FLUID_DUCT_NEO,
             FLUID_DUCT_BOX,
+            FLUID_DUCT_BOX_COPPER,
+            FLUID_DUCT_BOX_WHITE,
+            FLUID_DUCT_BOX_SILVER_SIZE_1,
+            FLUID_DUCT_BOX_COPPER_SIZE_1,
+            FLUID_DUCT_BOX_WHITE_SIZE_1,
+            FLUID_DUCT_BOX_SILVER_SIZE_2,
+            FLUID_DUCT_BOX_COPPER_SIZE_2,
+            FLUID_DUCT_BOX_WHITE_SIZE_2,
+            FLUID_DUCT_BOX_SILVER_SIZE_3,
+            FLUID_DUCT_BOX_COPPER_SIZE_3,
+            FLUID_DUCT_BOX_WHITE_SIZE_3,
+            FLUID_DUCT_BOX_SILVER_SIZE_4,
+            FLUID_DUCT_BOX_COPPER_SIZE_4,
+            FLUID_DUCT_BOX_WHITE_SIZE_4,
             FLUID_DUCT_EXHAUST,
+            FLUID_DUCT_EXHAUST_SIZE_1,
+            FLUID_DUCT_EXHAUST_SIZE_2,
+            FLUID_DUCT_EXHAUST_SIZE_3,
+            FLUID_DUCT_EXHAUST_SIZE_4,
             FLUID_DUCT_GAUGE,
             FLUID_DUCT_PAINTABLE,
             FLUID_DUCT_PAINTABLE_BLOCK_EXHAUST,
@@ -2333,6 +2402,9 @@ public final class HbmBlocks {
             STRUCT_TORUS_CORE,
             FUSION_HATCH,
             FUSION_COMPONENT,
+            FUSION_COMPONENT_BSCCO_WELDED,
+            FUSION_COMPONENT_BLANKET,
+            FUSION_COMPONENT_MOTOR,
             FUSION_TORUS,
             FUSION_KLYSTRON,
             FUSION_KLYSTRON_CREATIVE,
@@ -2539,6 +2611,7 @@ public final class HbmBlocks {
             ORE_GNEISS_GOLD,
             ORE_GNEISS_URANIUM,
             ORE_GNEISS_URANIUM_SCORCHED,
+            ORE_GNEISS_COPPER,
             ORE_GNEISS_ASBESTOS,
             ORE_GNEISS_LITHIUM,
             ORE_GNEISS_SCHRABIDIUM,
@@ -2647,10 +2720,20 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> BRICK_DOUBLE_SLAB = legacyVariantBlock("brick_double_slab", LegacyVariantStrengths.BRICK_SLAB,
             "block.reinhardtshbm.brick_slab", "reinforced_stone", "reinforced_brick", "brick_obsidian",
             "brick_light", "brick_compound", "brick_asbestos", "brick_fire");
-    public static final DeferredBlock<Block> CONCRETE_BRICK_SLAB = legacyVariantSlab("concrete_brick_slab", LegacyVariantStrengths.CONCRETE_BRICK_SLAB);
-    public static final DeferredBlock<Block> CONCRETE_BRICK_DOUBLE_SLAB = legacyVariantBlock("concrete_brick_double_slab", LegacyVariantStrengths.CONCRETE_BRICK_SLAB);
-    public static final DeferredBlock<Block> CONCRETE_SLAB = legacyVariantSlab("concrete_slab", LegacyVariantStrengths.CONCRETE_SLAB);
-    public static final DeferredBlock<Block> CONCRETE_DOUBLE_SLAB = legacyVariantBlock("concrete_double_slab", LegacyVariantStrengths.CONCRETE_SLAB);
+    public static final DeferredBlock<Block> CONCRETE_BRICK_SLAB = legacyVariantSlab("concrete_brick_slab",
+            LegacyVariantStrengths.CONCRETE_BRICK_SLAB, "block.reinhardtshbm.concrete_brick_slab",
+            "brick_concrete", "brick_concrete_mossy", "brick_concrete_cracked", "brick_concrete_broken",
+            "brick_ducrete");
+    public static final DeferredBlock<Block> CONCRETE_BRICK_DOUBLE_SLAB = legacyVariantBlock("concrete_brick_double_slab",
+            LegacyVariantStrengths.CONCRETE_BRICK_SLAB, "block.reinhardtshbm.concrete_brick_slab",
+            "brick_concrete", "brick_concrete_mossy", "brick_concrete_cracked", "brick_concrete_broken",
+            "brick_ducrete");
+    public static final DeferredBlock<Block> CONCRETE_SLAB = legacyVariantSlab("concrete_slab",
+            LegacyVariantStrengths.CONCRETE_SLAB, "block.reinhardtshbm.concrete_slab",
+            "concrete_smooth", "concrete", "concrete_asbestos", "ducrete_smooth", "ducrete", "asphalt");
+    public static final DeferredBlock<Block> CONCRETE_DOUBLE_SLAB = legacyVariantBlock("concrete_double_slab",
+            LegacyVariantStrengths.CONCRETE_SLAB, "block.reinhardtshbm.concrete_slab",
+            "concrete_smooth", "concrete", "concrete_asbestos", "ducrete_smooth", "ducrete", "asphalt");
     public static final DeferredBlock<Block> BRICK_CONCRETE = registerBlock("brick_concrete",
             () -> new NoSpawnBlock(concrete().strength(15.0F, 160.0F)
                     .isValidSpawn((state, level, pos, type) -> false)));
@@ -2953,12 +3036,6 @@ public final class HbmBlocks {
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(5.0F, 240.0F)
                     .sound(SoundType.GRAVEL)));
-    public static final DeferredBlock<Block> SAND_MIX = registerVariantBlock("sand_mix",
-            () -> new SandMixBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND)
-                    .strength(0.5F)
-                    .sound(SoundType.SAND)), SandMixBlock.VARIANT,
-            "block.reinhardtshbm.sand_mix", "boron", "lead", "uranium", "polonium", "quartz");
     public static final DeferredBlock<Block> STRUCTURE_ANCHOR = registerBlock("structure_anchor",
             () -> new Block(metal().strength(2.5F, 10.0F)));
     public static final DeferredBlock<Block> MOON_TURF = registerBlock("moon_turf",
@@ -3417,6 +3494,15 @@ public final class HbmBlocks {
         return registerBlock(name, () -> hazardAwareBlock(name, rock().strength(hardness, resistance)));
     }
 
+    private static DeferredBlock<Block> gasShale(String name) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(
+                name,
+                () -> hazardAwareBlock(name, rock().strength(1.5F, 10.0F))
+        );
+        HbmItems.ITEMS.register(name, () -> new GasShaleBlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
     private static DeferredBlock<Block> oreWithLight(String name, float hardness, float resistance, int light) {
         return registerBlock(name, () -> hazardAwareBlock(name, rock()
                 .strength(hardness, resistance)
@@ -3617,11 +3703,17 @@ public final class HbmBlocks {
                 .noOcclusion(), kind));
     }
 
+    private static DeferredBlock<Block> fluidDuctBox(String name, FluidDuctBlock.Kind kind, int sizeIndex, String material) {
+        return registerBlock(name, () -> new FluidDuctBlock(metal()
+                .strength(5.0F, 10.0F)
+                .sound(HbmSoundTypes.PIPE)
+                .noOcclusion(), kind, sizeIndex, material));
+    }
+
     private static DeferredBlock<Block> radSealedFluidDuct(String name) {
         DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new FluidDuctBlock(metal()
                 .strength(15.0F, 400.0F)
-                .sound(HbmSoundTypes.PIPE)
-                .noOcclusion(), FluidDuctBlock.Kind.SOLID_SEALED));
+                .sound(HbmSoundTypes.PIPE), FluidDuctBlock.Kind.SOLID_SEALED));
         HbmItems.ITEMS.register(name, () -> new RadSealedFluidDuctBlockItem(block.get(), new Item.Properties()));
         return block;
     }
@@ -4143,7 +4235,9 @@ public final class HbmBlocks {
         DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new LegacyNukeBlock(metal()
                 .strength(5.0F, 200.0F)
                 .noOcclusion(), definition));
-        HbmItems.ITEMS.register(name, () -> new ObjMachineBlockItem(block.get(), new Item.Properties()));
+        HbmItems.ITEMS.register(name, () -> definition == LegacyNukeDefinition.PROTOTYPE
+                ? new PrototypeNukeBlockItem(block.get(), new Item.Properties())
+                : new ObjMachineBlockItem(block.get(), new Item.Properties()));
         return block;
     }
 
@@ -4640,10 +4734,7 @@ public final class HbmBlocks {
     }
 
     private static DeferredBlock<Block> fusionComponent(String name) {
-        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new LegacyVariantBlock(metal()
-                .strength(5.0F, 30.0F), 3));
-        HbmItems.ITEMS.register(name, () -> new FusionComponentBlockItem(block.get(), new Item.Properties()));
-        return block;
+        return registerBlock(name, () -> new Block(metal().strength(5.0F, 30.0F)));
     }
 
     private static DeferredBlock<Block> fusionTorusStruct(String name) {

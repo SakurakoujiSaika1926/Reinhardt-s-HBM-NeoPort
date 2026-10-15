@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "A A",
+    "BCB"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:red_wool"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_steel"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_analog"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:dieselsuit_helmet",
+    "count": 1
+  }
+}

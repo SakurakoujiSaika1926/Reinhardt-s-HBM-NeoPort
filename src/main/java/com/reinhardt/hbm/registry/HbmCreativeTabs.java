@@ -19,7 +19,6 @@ import com.reinhardt.hbm.item.NuclearWasteItem;
 import com.reinhardt.hbm.item.OreBasaltBlockItem;
 import com.reinhardt.hbm.item.SellafieldBlockItem;
 import com.reinhardt.hbm.item.ToasterBlockItem;
-import com.reinhardt.hbm.item.FusionComponentBlockItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -295,10 +294,7 @@ public final class HbmCreativeTabs {
                     .icon(() -> new ItemStack(HbmBlocks.MACHINE_REACTOR_BREEDING.get()))
                     .displayItems((parameters, output) -> {
                         for (var block : HbmBlocks.REACTOR_BLOCKS) {
-                            if (block == HbmBlocks.FUSION_COMPONENT
-                                    && block.get().asItem() instanceof FusionComponentBlockItem fusionComponent) {
-                                fusionComponent.addCreativeVariants(output);
-                            } else if ((block == HbmBlocks.ICF_COMPONENT || block == HbmBlocks.ICF_LASER_COMPONENT)
+                            if ((block == HbmBlocks.ICF_COMPONENT || block == HbmBlocks.ICF_LASER_COMPONENT)
                                     && block.get().asItem() instanceof LegacyVariantBlockItem variants) {
                                 variants.addCreativeVariants(output);
                             } else {
@@ -521,7 +517,6 @@ public final class HbmCreativeTabs {
 
                         HbmItems.OIL_TAR_ITEMS.values().forEach(output::accept);
                         output.accept(HbmItems.COKE_ITEMS.get("petroleum"));
-                        output.accept(HbmItems.CANISTER_LUBRICANT);
                         output.accept(HbmItems.SOLID_FUEL);
                         output.accept(HbmItems.SOLID_FUEL_BF);
                         HbmItems.FUEL_ADDITIVE_ITEMS.values().forEach(output::accept);
@@ -914,7 +909,6 @@ public final class HbmCreativeTabs {
 
     private static boolean isPetroleumItem(DeferredItem<Item> item) {
         return HbmItems.OIL_TAR_ITEMS.containsValue(item)
-                || item == HbmItems.CANISTER_LUBRICANT
                 || item == HbmItems.SOLID_FUEL
                 || item == HbmItems.SOLID_FUEL_BF
                 || item == HbmItems.ROCKET_FUEL

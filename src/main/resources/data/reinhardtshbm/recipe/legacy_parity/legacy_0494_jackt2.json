@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "BCB",
+    "CCC"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_steel"
+    },
+    "B": {
+      "item": "minecraft:leather"
+    },
+    "C": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:jackt2",
+    "count": 1
+  }
+}

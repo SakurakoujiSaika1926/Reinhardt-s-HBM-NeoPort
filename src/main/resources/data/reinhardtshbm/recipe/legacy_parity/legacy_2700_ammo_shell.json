@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_semtex"
+      },
+      {
+        "item": "reinhardtshbm:ingot_c4"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:cordite"
+    },
+    "C": {
+      "item": "reinhardtshbm:shell_steel"
+    },
+    "D": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:ammo_shell",
+    "count": 6,
+    "components": {
+      "minecraft:custom_data": {
+        "variant": "explosive"
+      }
+    }
+  }
+}

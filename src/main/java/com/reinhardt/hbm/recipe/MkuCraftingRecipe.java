@@ -29,7 +29,7 @@ import java.util.Random;
 /** Exact seed-dependent 3x3 MKU recipe from MKUCraftingHandler. */
 public final class MkuCraftingRecipe extends CustomRecipe {
     private static final List<String> INGREDIENT_IDS = List.of(
-            "powder_iodine", "powder_fire", "dust", "ingot_mercury", "morning_glory", "syringe_metal_empty"
+            "powder_iodine", "powder_fire", "dust", "nugget_mercury", "morning_glory", "syringe_metal_empty"
     );
 
     public MkuCraftingRecipe() {
@@ -113,7 +113,7 @@ public final class MkuCraftingRecipe extends CustomRecipe {
             case "powder_iodine" -> { key = "book_iodine"; pages = 3; }
             case "powder_fire" -> { key = "book_phosphorous"; pages = 2; }
             case "dust" -> { key = "book_dust"; pages = 3; }
-            case "ingot_mercury" -> { key = "book_mercury"; pages = 2; }
+            case "nugget_mercury" -> { key = "book_mercury"; pages = 2; }
             case "morning_glory" -> { key = "book_flower"; pages = 2; }
             case "syringe_metal_empty" -> { key = "book_syringe"; pages = 2; }
             default -> { return ItemStack.EMPTY; }

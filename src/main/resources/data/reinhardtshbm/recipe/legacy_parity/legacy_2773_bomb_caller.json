@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:grenade_filling_inc"
+    },
+    "B": {
+      "item": "reinhardtshbm:rangefinder"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:bomb_caller",
+    "count": 1
+  }
+}

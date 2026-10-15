@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#c:plates/welded_tcalloy",
+    "#c:plates/welded_cdalloy"
+  ]
+}

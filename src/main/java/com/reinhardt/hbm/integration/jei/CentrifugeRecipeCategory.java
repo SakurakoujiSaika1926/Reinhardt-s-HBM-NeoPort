@@ -21,18 +21,12 @@ import java.util.Arrays;
 import java.util.List;
 
 public class CentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder<CentrifugeRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/gui_centrifuge.png");
-
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public CentrifugeRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 86);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_CENTRIFUGE.get()));
-
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 176, 35, 12, 36);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 80, IDrawableAnimated.StartDirection.TOP, false);
     }
 
     @Override
@@ -58,6 +52,8 @@ public class CentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder<Ce
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CentrifugeRecipe> holder, IFocusGroup focuses) {
         CentrifugeRecipe recipe = holder.value();
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, recipe.results().size());
         List<ItemStack> inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(ItemStack::copy)
                 .peek(stack -> stack.setCount(recipe.inputCount()))
@@ -68,10 +64,11 @@ public class CentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder<Ce
             builder.addOutputSlot(63 + index * 20, 50)
                     .addItemStack(recipe.results().get(index).copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_CENTRIFUGE.get()));
     }
 
     @Override
     public void draw(RecipeHolder<CentrifugeRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 65, 14);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, recipe.value().results().size());
     }
 }

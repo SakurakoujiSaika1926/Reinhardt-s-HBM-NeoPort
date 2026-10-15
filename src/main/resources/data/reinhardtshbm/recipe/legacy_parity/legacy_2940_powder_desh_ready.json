@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:powder_desh_mix"
+    },
+    {
+      "item": "reinhardtshbm:nugget_mercury"
+    },
+    {
+      "item": "reinhardtshbm:nugget_mercury"
+    },
+    {
+      "item": "reinhardtshbm:powder_coal"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:powder_desh_ready",
+    "count": 1
+  }
+}

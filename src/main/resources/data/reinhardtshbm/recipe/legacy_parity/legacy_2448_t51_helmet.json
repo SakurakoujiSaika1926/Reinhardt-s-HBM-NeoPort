@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAB",
+    "ACA",
+    "DED"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_armor_titanium"
+    },
+    "B": {
+      "item": "reinhardtshbm:circuit_basic"
+    },
+    "C": {
+      "item": "reinhardtshbm:titanium_helmet"
+    },
+    "D": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "E": {
+      "item": "reinhardtshbm:gas_mask_m65"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:t51_helmet",
+    "count": 1
+  }
+}

@@ -198,9 +198,6 @@ public class CentrifugeBlockEntity extends BlockEntity implements PowerEndpoint,
         if (stack.isEmpty()) {
             this.items.set(slot, ItemStack.EMPTY);
         }
-        if (slot == INPUT_SLOT) {
-            this.progress = 0;
-        }
         setChanged();
         return removed;
     }
@@ -223,9 +220,6 @@ public class CentrifugeBlockEntity extends BlockEntity implements PowerEndpoint,
         this.items.set(slot, stack);
         if (!stack.isEmpty() && stack.getCount() > this.getMaxStackSize(stack)) {
             stack.setCount(this.getMaxStackSize(stack));
-        }
-        if (slot == INPUT_SLOT) {
-            this.progress = 0;
         }
         setChanged();
     }

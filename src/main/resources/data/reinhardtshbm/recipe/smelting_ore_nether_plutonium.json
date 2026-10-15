@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_nether_plutonium" },
   "result": { "id": "reinhardtshbm:ingot_plutonium" },
-  "experience": 12,
+  "experience": 24,
   "cookingtime": 200
 }

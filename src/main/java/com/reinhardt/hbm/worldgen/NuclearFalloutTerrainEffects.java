@@ -2,14 +2,20 @@ package com.reinhardt.hbm.worldgen;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.MachineDummyBlock;
+import com.reinhardt.hbm.block.VolcanoCoreBlock;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.radiation.ChunkRadiationData;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
@@ -18,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -25,20 +32,25 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @EventBusSubscriber(modid = ReinhardtsHBM.MOD_ID)
-public final class NuclearFalloutTerrainEffects {
+public final class NuclearFalloutTerrainEffects extends SavedData {
+    private static final String DATA_NAME = ReinhardtsHBM.MOD_ID + "_nuclear_fallout_tasks";
+    private static final Factory<NuclearFalloutTerrainEffects> FACTORY = new Factory<>(
+            NuclearFalloutTerrainEffects::new, NuclearFalloutTerrainEffects::load);
     private static final int DEFAULT_TICK_DELAY = 4;
     private static final int MAX_CHUNKS_PER_BATCH = 1;
     private static final int WOOD_EFFECT_RANGE_PERCENT = 65;
-    private static final Map<ResourceLocation, Deque<FalloutTask>> TASKS = new HashMap<>();
+    private final Deque<FalloutTask> tasks = new ArrayDeque<>();
 
     private NuclearFalloutTerrainEffects() {
+    }
+
+    private static NuclearFalloutTerrainEffects get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
     }
 
     public static void scheduleRbmkMeltdown(ServerLevel level, BlockPos center, boolean digamma) {
@@ -50,17 +62,20 @@ public final class NuclearFalloutTerrainEffects {
     }
 
     public static void schedule(ServerLevel level, BlockPos center, int scale) {
-        schedule(level, center, scale, DEFAULT_TICK_DELAY);
+        schedule(level, center, scale, nukeFalloutDelay());
     }
 
     public static void schedule(ServerLevel level, BlockPos center, int scale, int tickDelay) {
-        TASKS.computeIfAbsent(level.dimension().location(), unused -> new ArrayDeque<>())
-                .addLast(FalloutTask.create(center, Math.max(1, scale), Math.max(0, tickDelay)));
+        NuclearFalloutTerrainEffects data = get(level);
+        data.tasks.addLast(FalloutTask.create(center, Math.max(1, scale), Math.max(0, tickDelay)));
+        data.setDirty();
     }
 
     public static void scheduleDeferred(ServerLevel level, BlockPos center, int scale, int startDelay) {
-        TASKS.computeIfAbsent(level.dimension().location(), unused -> new ArrayDeque<>())
-                .addLast(FalloutTask.createDeferred(center, Math.max(1, scale), DEFAULT_TICK_DELAY, Math.max(0, startDelay)));
+        NuclearFalloutTerrainEffects data = get(level);
+        data.tasks.addLast(FalloutTask.createDeferred(
+                center, Math.max(1, scale), nukeFalloutDelay(), Math.max(0, startDelay)));
+        data.setDirty();
     }
 
     @SubscribeEvent
@@ -68,26 +83,25 @@ public final class NuclearFalloutTerrainEffects {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        Deque<FalloutTask> tasks = TASKS.get(level.dimension().location());
-        if (tasks == null || tasks.isEmpty()) {
+        NuclearFalloutTerrainEffects data = get(level);
+        if (data.tasks.isEmpty()) {
             return;
         }
-        FalloutTask task = tasks.peekFirst();
+        FalloutTask task = data.tasks.peekFirst();
         if (task.tick(level)) {
-            tasks.removeFirst();
+            data.tasks.removeFirst();
         }
-        if (tasks.isEmpty()) {
-            TASKS.remove(level.dimension().location());
-        }
+        data.setDirty();
     }
 
     private static void processChunk(ServerLevel level, FalloutTask task, long chunkKey, boolean outer) {
         int chunkX = unpackX(chunkKey);
         int chunkZ = unpackZ(chunkKey);
-        LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-        if (chunk == null) {
-            return;
-        }
+        // The legacy entity held a chunk-loading ticket for its queued work.
+        // Loading here is intentional: treating an unloaded chunk as an empty
+        // result would permanently punch holes into the fallout footprint.
+        LevelChunk chunk = level.getChunk(chunkX, chunkZ);
+        CraterBiomeEffects.applyToChunk(level, chunk, task.center, task.scale, outer);
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
         for (int x = minX; x < minX + 16; x++) {
@@ -123,6 +137,16 @@ public final class NuclearFalloutTerrainEffects {
                 continue;
             }
 
+            // EntityFalloutRain upgraded an ordinary volcano core in place
+            // before applying any surface fallout conversion. Preserve its
+            // five-mode block state when replacing the block type.
+            if (state.is(HbmBlocks.VOLCANO_CORE.get())) {
+                int mode = state.getValue(VolcanoCoreBlock.MODE);
+                level.setBlock(pos, HbmBlocks.VOLCANO_RAD_CORE.get().defaultBlockState()
+                        .setValue(VolcanoCoreBlock.MODE, mode), Block.UPDATE_ALL);
+                continue;
+            }
+
             above.set(x, y + 1, z);
             BlockState aboveState = level.getBlockState(above);
             if (depth == 0 && canReceiveFallout(level, above, aboveState)) {
@@ -141,6 +165,7 @@ public final class NuclearFalloutTerrainEffects {
             }
 
             boolean converted = convert(level, pos, state, distancePercent, random);
+            makeUnsupportedTerrainFall(level, pos, distancePercent, depth);
             if (converted) {
                 if (isSolidFalloutTarget(level, pos, level.getBlockState(pos))) {
                     depth++;
@@ -230,6 +255,39 @@ public final class NuclearFalloutTerrainEffects {
         return false;
     }
 
+    /**
+     * EntityFalloutRain turned ordinary unsupported terrain inside the inner
+     * 65% of the footprint into non-dropping falling blocks.  Keep the same
+     * hardness and dummy exclusions; using a generic block break here would
+     * change both the aftermath shape and its item-drop behaviour.
+     */
+    private static void makeUnsupportedTerrainFall(ServerLevel level, BlockPos pos,
+                                                    double distancePercent, int depth) {
+        if (pos.getY() <= level.getMinBuildHeight() || distancePercent >= WOOD_EFFECT_RANGE_PERCENT) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        float hardness = state.getDestroySpeed(level, pos);
+        if (state.isAir() || hardness < 0.0F
+                || hardness > Blocks.STONE_BRICKS.getExplosionResistance()
+                || state.getBlock() instanceof MachineDummyBlock
+                || !level.getBlockState(pos.below()).isAir()) {
+            return;
+        }
+        for (int offset = 0; offset <= depth; offset++) {
+            BlockPos fallingPos = pos.above(offset);
+            BlockState fallingState = level.getBlockState(fallingPos);
+            float fallingHardness = fallingState.getDestroySpeed(level, fallingPos);
+            if (fallingState.isAir() || fallingHardness < 0.0F
+                    || fallingHardness > Blocks.STONE_BRICKS.getExplosionResistance()
+                    || fallingState.getBlock() instanceof MachineDummyBlock) {
+                continue;
+            }
+            FallingBlockEntity falling = FallingBlockEntity.fall(level, fallingPos, fallingState);
+            falling.dropItem = false;
+        }
+    }
+
     private static boolean transmuteUranium(ServerLevel level, BlockPos pos, RandomSource random,
                                             String schrabidiumOre, String scorchedUraniumOre) {
         int chance = Math.max(1, HbmConfig.schrabOreChance());
@@ -253,7 +311,7 @@ public final class NuclearFalloutTerrainEffects {
     }
 
     private static boolean canReceiveFallout(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!(state.isAir() || state.canBeReplaced())) {
+        if (!state.getFluidState().isEmpty() || !(state.isAir() || state.canBeReplaced())) {
             return false;
         }
         Block fallout = block("fallout");
@@ -305,6 +363,36 @@ public final class NuclearFalloutTerrainEffects {
         }
     }
 
+    private static int nukeFalloutDelay() {
+        try {
+            return Math.max(0, Math.min(200, HbmConfig.NUKE_FALLOUT_DELAY.get()));
+        } catch (IllegalStateException ignored) {
+            return DEFAULT_TICK_DELAY;
+        }
+    }
+
+    private static NuclearFalloutTerrainEffects load(CompoundTag tag, HolderLookup.Provider registries) {
+        NuclearFalloutTerrainEffects data = new NuclearFalloutTerrainEffects();
+        ListTag list = tag.getList("tasks", Tag.TAG_COMPOUND);
+        for (int index = 0; index < list.size(); index++) {
+            FalloutTask task = FalloutTask.load(list.getCompound(index));
+            if (task != null) {
+                data.tasks.addLast(task);
+            }
+        }
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (FalloutTask task : tasks) {
+            list.add(task.save());
+        }
+        tag.put("tasks", list);
+        return tag;
+    }
+
     private static final class FalloutTask {
         private final BlockPos center;
         private final int scale;
@@ -342,16 +430,19 @@ public final class NuclearFalloutTerrainEffects {
             if (tickDelay-- > 0) {
                 return false;
             }
-            tickDelay = configuredTickDelay;
+            // EntityFalloutRain decremented the delay at the end of the same
+            // tick in which it reset it. Compensate here so a configured
+            // delay of four means one batch every four ticks, not every five.
+            tickDelay = Math.max(0, configuredTickDelay - 1);
             int processed = 0;
             while (processed < MAX_CHUNKS_PER_BATCH) {
                 if (!innerChunks.isEmpty()) {
-                    processChunk(level, this, innerChunks.removeLast(), false);
+                    processChunk(level, this, innerChunks.removeFirst(), false);
                     processed++;
                     continue;
                 }
                 if (!outerChunks.isEmpty()) {
-                    processChunk(level, this, outerChunks.removeLast(), true);
+                    processChunk(level, this, outerChunks.removeFirst(), true);
                     processed++;
                     continue;
                 }
@@ -383,6 +474,52 @@ public final class NuclearFalloutTerrainEffects {
             }
             inner.addAll(innerSet);
             outer.addAll(outerSet);
+        }
+
+        private CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("center", center.asLong());
+            tag.putInt("scale", scale);
+            tag.putInt("configuredTickDelay", configuredTickDelay);
+            tag.putInt("tickDelay", tickDelay);
+            tag.putInt("startDelay", startDelay);
+            tag.putLongArray("innerChunks", toLongArray(innerChunks));
+            tag.putLongArray("outerChunks", toLongArray(outerChunks));
+            return tag;
+        }
+
+        private static FalloutTask load(CompoundTag tag) {
+            int scale = tag.getInt("scale");
+            if (scale <= 0) {
+                return null;
+            }
+            int configuredTickDelay = Math.max(0, tag.getInt("configuredTickDelay"));
+            FalloutTask task = new FalloutTask(
+                    BlockPos.of(tag.getLong("center")),
+                    scale,
+                    configuredTickDelay,
+                    Math.max(0, tag.getInt("startDelay")),
+                    fromLongArray(tag.getLongArray("innerChunks")),
+                    fromLongArray(tag.getLongArray("outerChunks")));
+            task.tickDelay = Math.max(0, tag.getInt("tickDelay"));
+            return task;
+        }
+
+        private static long[] toLongArray(Deque<Long> source) {
+            long[] result = new long[source.size()];
+            int index = 0;
+            for (long value : source) {
+                result[index++] = value;
+            }
+            return result;
+        }
+
+        private static Deque<Long> fromLongArray(long[] source) {
+            Deque<Long> result = new ArrayDeque<>(source.length);
+            for (long value : source) {
+                result.addLast(value);
+            }
+            return result;
         }
     }
 }

@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.reinhardt.hbm.block.FusionMachineBlock;
-import com.reinhardt.hbm.block.LegacyVariantBlock;
 import com.reinhardt.hbm.blockentity.FusionTorusStructBlockEntity;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.client.Minecraft;
@@ -23,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Vector3f;
@@ -220,8 +220,7 @@ public class FusionTorusStructBlockEntityRenderer implements LongRangeBlockEntit
     }
 
     private static CapturedModel captureVariant(int variant) {
-        BlockState state = HbmBlocks.FUSION_COMPONENT.get().defaultBlockState()
-                .setValue(LegacyVariantBlock.VARIANT, variant);
+        BlockState state = componentFor(variant).defaultBlockState();
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
         RandomSource random = RandomSource.create(42L);
         List<List<BakedQuad>> layers = new ArrayList<>();
@@ -242,6 +241,15 @@ public class FusionTorusStructBlockEntityRenderer implements LongRangeBlockEntit
             vertices[index] = coordinates.get(index);
         }
         return new CapturedModel(List.copyOf(layers), vertices);
+    }
+
+    private static Block componentFor(int variant) {
+        return switch (variant) {
+            case 1 -> HbmBlocks.FUSION_COMPONENT_BSCCO_WELDED.get();
+            case 2 -> HbmBlocks.FUSION_COMPONENT_BLANKET.get();
+            case 3 -> HbmBlocks.FUSION_COMPONENT_MOTOR.get();
+            default -> HbmBlocks.FUSION_COMPONENT.get();
+        };
     }
 
     private static void collectQuads(List<BakedQuad> quads, List<Float> coordinates,

@@ -4,6 +4,7 @@ import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.item.FluidIconItem;
 import com.reinhardt.hbm.item.HbmFluidContainerItem;
 import com.reinhardt.hbm.item.InfiniteFluidContainerItem;
+import com.reinhardt.hbm.item.LegacyHotItem;
 import com.reinhardt.hbm.registry.HbmFluids;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -100,6 +101,11 @@ public final class AnvilIngredient {
         return this.fluidAmount;
     }
 
+    /** Stable identifier used by the exact legacy recipe audit. */
+    public String fluidName() {
+        return this.fluid.name();
+    }
+
     public boolean matches(ItemStack stack) {
         if (isFluid()) {
             return fluidAmount(stack) >= this.fluidAmount;
@@ -115,6 +121,15 @@ public final class AnvilIngredient {
             return false;
         }
         for (ItemStack accepted : this.stacks) {
+            if (accepted.getItem() instanceof LegacyHotItem hot
+                    && hot.usesGrades()
+                    && stack.getItem() == accepted.getItem()
+                    && LegacyHotItem.grade(stack) == LegacyHotItem.grade(accepted)) {
+                // Heat is transient and cools every tick. The old ComparableStack
+                // matched the dusted-steel metadata grade while the hot-anvil
+                // recipe performed the >= 50% heat check separately.
+                return true;
+            }
             if (ItemStack.isSameItemSameComponents(stack, accepted)) {
                 return true;
             }

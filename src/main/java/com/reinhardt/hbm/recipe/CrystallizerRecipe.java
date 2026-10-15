@@ -26,6 +26,7 @@ public record CrystallizerRecipe(
         int inputCount,
         AcidStack acid,
         int duration,
+        float productivity,
         ItemStack result
 ) implements Recipe<CrystallizerRecipe.Input> {
     public CrystallizerRecipe {
@@ -135,24 +136,35 @@ public record CrystallizerRecipe(
                 Codec.intRange(1, 64).optionalFieldOf("input_count", 1).forGetter(CrystallizerRecipe::inputCount),
                 AcidStack.CODEC.optionalFieldOf("acid", AcidStack.EMPTY).forGetter(CrystallizerRecipe::acid),
                 Codec.intRange(1, 1_000_000).optionalFieldOf("duration", 600).forGetter(CrystallizerRecipe::duration),
+                Codec.floatRange(0.0F, 1.0F).optionalFieldOf("productivity", 0.05F).forGetter(CrystallizerRecipe::productivity),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(CrystallizerRecipe::result)
         ).apply(instance, CrystallizerRecipe::new));
 
-        private static final StreamCodec<RegistryFriendlyByteBuf, CrystallizerRecipe> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                CrystallizerRecipe::group,
-                Ingredient.CONTENTS_STREAM_CODEC,
-                CrystallizerRecipe::ingredient,
-                ByteBufCodecs.VAR_INT,
-                CrystallizerRecipe::inputCount,
-                AcidStack.STREAM_CODEC,
-                CrystallizerRecipe::acid,
-                ByteBufCodecs.VAR_INT,
-                CrystallizerRecipe::duration,
-                ItemStack.STREAM_CODEC,
-                CrystallizerRecipe::result,
-                CrystallizerRecipe::new
-        );
+        private static final StreamCodec<RegistryFriendlyByteBuf, CrystallizerRecipe> STREAM_CODEC = new StreamCodec<>() {
+            @Override
+            public CrystallizerRecipe decode(RegistryFriendlyByteBuf buffer) {
+                return new CrystallizerRecipe(
+                        ByteBufCodecs.STRING_UTF8.decode(buffer),
+                        Ingredient.CONTENTS_STREAM_CODEC.decode(buffer),
+                        ByteBufCodecs.VAR_INT.decode(buffer),
+                        AcidStack.STREAM_CODEC.decode(buffer),
+                        ByteBufCodecs.VAR_INT.decode(buffer),
+                        buffer.readFloat(),
+                        ItemStack.STREAM_CODEC.decode(buffer)
+                );
+            }
+
+            @Override
+            public void encode(RegistryFriendlyByteBuf buffer, CrystallizerRecipe recipe) {
+                ByteBufCodecs.STRING_UTF8.encode(buffer, recipe.group());
+                Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, recipe.ingredient());
+                ByteBufCodecs.VAR_INT.encode(buffer, recipe.inputCount());
+                AcidStack.STREAM_CODEC.encode(buffer, recipe.acid());
+                ByteBufCodecs.VAR_INT.encode(buffer, recipe.duration());
+                buffer.writeFloat(recipe.productivity());
+                ItemStack.STREAM_CODEC.encode(buffer, recipe.result());
+            }
+        };
 
         @Override
         public MapCodec<CrystallizerRecipe> codec() {

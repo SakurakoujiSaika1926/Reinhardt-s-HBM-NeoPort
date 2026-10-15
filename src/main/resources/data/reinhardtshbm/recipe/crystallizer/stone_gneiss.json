@@ -3,6 +3,7 @@
   "group": "crystallizer",
   "ingredient": { "item": "reinhardtshbm:stone_gneiss" },
   "acid": { "fluid": "peroxide", "amount": 500 },
-  "duration": 300,
+  "duration": 100,
+  "productivity": 0.25,
   "result": { "id": "reinhardtshbm:powder_lithium" }
 }

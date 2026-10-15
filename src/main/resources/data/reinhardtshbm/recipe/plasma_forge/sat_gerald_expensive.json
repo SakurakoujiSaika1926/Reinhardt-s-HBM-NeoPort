@@ -61,6 +61,12 @@
     },
     {
       "ingredient": {
+        "item": "reinhardtshbm:circuit_crystal"
+      },
+      "count": 64
+    },
+    {
+      "ingredient": {
         "item": "reinhardtshbm:item_expensive_computer"
       },
       "count": 64
@@ -70,12 +76,6 @@
         "item": "reinhardtshbm:drive_disk_orbitdata_processed"
       },
       "count": 64
-    },
-    {
-      "ingredient": {
-        "item": "reinhardtshbm:coin_ufo"
-      },
-      "count": 1
     }
   ],
   "result": {

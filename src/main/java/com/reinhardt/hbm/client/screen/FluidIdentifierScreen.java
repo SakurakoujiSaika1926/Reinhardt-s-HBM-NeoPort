@@ -6,6 +6,7 @@ import com.reinhardt.hbm.client.screen.widget.SearchEditBox;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.network.SetFluidIdentifierPayload;
+import com.reinhardt.hbm.network.SetFluidIdentifierBookmarksPayload;
 import com.reinhardt.hbm.registry.HbmFluids;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -26,11 +27,12 @@ import java.util.List;
 public class FluidIdentifierScreen extends Screen {
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/machine/gui_fluid.png");
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 54;
-    private static final int VISIBLE_FLUIDS = 9;
+    private static final int HEIGHT = 72;
+    private static final int VISIBLE_FLUIDS = 18;
 
     private final ItemStack stack;
     private final List<HbmFluidDefinition> fluids = new ArrayList<>();
+    private final List<HbmFluidDefinition> bookmarks;
     private SearchEditBox search;
     private int leftPos;
     private int topPos;
@@ -43,6 +45,7 @@ public class FluidIdentifierScreen extends Screen {
         this.stack = stack;
         this.primary = FluidIdentifierItem.primary(stack);
         this.secondary = FluidIdentifierItem.secondary(stack);
+        this.bookmarks = new ArrayList<>(FluidIdentifierItem.bookmarks(stack));
         regenerateFluids("");
     }
 
@@ -74,7 +77,7 @@ public class FluidIdentifierScreen extends Screen {
     private void renderWindow(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, WIDTH, HEIGHT);
         if (this.search.isFocused()) {
-            guiGraphics.blit(TEXTURE, this.leftPos + 43, this.topPos + 7, 166, 54, 90, 18);
+            guiGraphics.blit(TEXTURE, this.leftPos + 43, this.topPos + 7, 166, 72, 90, 18);
         }
         for (int i = 0; i < VISIBLE_FLUIDS; i++) {
             int fluidIndex = this.startIndex + i;
@@ -82,8 +85,8 @@ public class FluidIdentifierScreen extends Screen {
                 break;
             }
             HbmFluidDefinition fluid = this.fluids.get(fluidIndex);
-            int x = this.leftPos + 7 + i * 18;
-            int y = this.topPos + 29;
+            int x = this.leftPos + 7 + (i % 9) * 18;
+            int y = this.topPos + 29 + (i / 9) * 18;
             boolean hovered = x <= mouseX && x + 18 > mouseX && y <= mouseY && y + 18 > mouseY;
 
             if (hovered) {
@@ -95,7 +98,13 @@ public class FluidIdentifierScreen extends Screen {
             float g = ((color >> 8) & 0xFF) / 255.0F;
             float b = (color & 0xFF) / 255.0F;
             guiGraphics.setColor(r, g, b, 1.0F);
-            guiGraphics.blit(TEXTURE, this.leftPos + 12 + i * 18, this.topPos + 31, 12 + i * 18, 56, 8, 14);
+            guiGraphics.blit(TEXTURE,
+                    this.leftPos + 12 + (i % 9) * 18,
+                    this.topPos + 31 + (i / 9) * 18,
+                    12 + (i % 9) * 18,
+                    74,
+                    8,
+                    14);
             guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
             if (fluid == this.primary && fluid == this.secondary) {
@@ -153,6 +162,10 @@ public class FluidIdentifierScreen extends Screen {
                 setFluid(fluid, false);
                 return true;
             }
+            if (button == 2) {
+                toggleBookmark(fluid);
+                return true;
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
@@ -208,9 +221,32 @@ public class FluidIdentifierScreen extends Screen {
         }
     }
 
+    private void toggleBookmark(HbmFluidDefinition fluid) {
+        if (!this.bookmarks.remove(fluid)) {
+            if (this.bookmarks.size() >= FluidIdentifierItem.BOOKMARK_CAPACITY) {
+                this.bookmarks.removeFirst();
+            }
+            this.bookmarks.add(fluid);
+        }
+        FluidIdentifierItem.setBookmarks(this.stack, this.bookmarks);
+        PacketDistributor.sendToServer(new SetFluidIdentifierBookmarksPayload(
+                this.bookmarks.stream().map(HbmFluidDefinition::name).toList()));
+        if (this.search.getValue().isBlank()) {
+            regenerateFluids("");
+        }
+        if (this.minecraft != null) {
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        }
+    }
+
     private void regenerateFluids(String query) {
         this.fluids.clear();
         String normalized = JechSearchCompat.normalizeQuery(query);
+        if (normalized.isBlank() && !this.bookmarks.isEmpty()) {
+            this.fluids.addAll(this.bookmarks);
+            this.startIndex = 0;
+            return;
+        }
         for (HbmFluidDefinition fluid : HbmFluids.niceOrder()) {
             if (!fluid.allowsFluidIdentifier()) {
                 continue;
@@ -226,18 +262,14 @@ public class FluidIdentifierScreen extends Screen {
     }
 
     private int fluidAt(int mouseX, int mouseY) {
-        int y = this.topPos + 29;
-        if (mouseY < y || mouseY >= y + 18) {
+        int localX = mouseX - (this.leftPos + 7);
+        int localY = mouseY - (this.topPos + 29);
+        if (localX < 0 || localX >= 9 * 18 || localY < 0 || localY >= 2 * 18) {
             return -1;
         }
-        for (int i = 0; i < VISIBLE_FLUIDS; i++) {
-            int x = this.leftPos + 7 + i * 18;
-            if (mouseX >= x && mouseX < x + 18) {
-                int index = this.startIndex + i;
-                return index < this.fluids.size() ? index : -1;
-            }
-        }
-        return -1;
+        int visibleIndex = localY / 18 * 9 + localX / 18;
+        int index = this.startIndex + visibleIndex;
+        return index < this.fluids.size() ? index : -1;
     }
 
     private int maxStartIndex() {

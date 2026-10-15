@@ -121,7 +121,15 @@ public final class IcfControllerBlockEntity extends BlockEntity implements Power
         Set<BlockPos> emitters = new HashSet<>();
         Set<BlockPos> capacitors = new HashSet<>();
         Set<BlockPos> turbos = new HashSet<>();
+        // The controller is the deliberate terminus of the laser-component
+        // flood fill.  The latest 1.7.10 assembler seeded its scan with the
+        // controller position before entering the first cell, then removed it
+        // before replacing the discovered components.  Without that sentinel,
+        // a valid first cell immediately scans back into this controller and
+        // reports it as a non-laser block.
+        found.put(this.worldPosition.immutable(), IcfLaserComponentBlock.Part.CASING.ordinal());
         String error = floodFill(first, found, casing, foundPorts, cells, emitters, capacitors, turbos);
+        found.remove(this.worldPosition);
         if (error != null) {
             player.displayClientMessage(Component.literal(error), true);
             return;

@@ -23,6 +23,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -88,6 +91,8 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
     private List<RecipeHolder<SolderingStationRecipe>> cachedRecipeCatalog = List.of();
     @Nullable
     private RecipeHolder<SolderingStationRecipe> cachedRecipe;
+    /** Old RenderSolderingStation displayed the matched recipe result while the station was set up. */
+    private ItemStack displayStack = ItemStack.EMPTY;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -142,6 +147,11 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
         }
         PowerNetworkManager.tickFromEndpoint(level, blockEntity);
         blockEntity.tickWork(level);
+    }
+
+    /** Read-only renderer input; callers must not mutate the returned stack. */
+    public ItemStack renderDisplayStack() {
+        return this.displayStack;
     }
 
     @Override
@@ -393,6 +403,7 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
         tag.putInt("ProcessTime", this.processTime);
         tag.putInt("CompletedCycles", this.completedCycles);
         tag.put("Tank", this.tank.save());
+        tag.put("DisplayStack", this.displayStack.saveOptional(registries));
     }
 
     @Override
@@ -409,6 +420,7 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
         this.processTime = Math.max(1, tag.getInt("ProcessTime"));
         this.completedCycles = tag.getInt("CompletedCycles");
         this.tank.load(tag.getCompound("Tank"));
+        this.displayStack = ItemStack.parseOptional(registries, tag.getCompound("DisplayStack"));
         invalidateRecipeCatalog();
         this.identifierDirty = true;
         this.recipeStateInitialized = false;
@@ -526,6 +538,7 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
                 }
             }
             this.hasRecipe = this.cachedRecipe != null;
+            updateDisplayStack(this.cachedRecipe == null ? ItemStack.EMPTY : this.cachedRecipe.value().result());
             this.statsDirty = true;
         }
         if (!this.statsDirty) {
@@ -674,6 +687,31 @@ public class SolderingStationBlockEntity extends BlockEntity implements PowerEnd
         if (state.getBlock() instanceof SolderingStationBlock && state.getValue(SolderingStationBlock.LIT) != lit) {
             this.level.setBlock(this.worldPosition, state.setValue(SolderingStationBlock.LIT, lit), Block.UPDATE_CLIENTS);
         }
+    }
+
+    private void updateDisplayStack(ItemStack nextDisplay) {
+        ItemStack normalized = nextDisplay.isEmpty() ? ItemStack.EMPTY : nextDisplay.copyWithCount(1);
+        if (ItemStack.isSameItemSameComponents(this.displayStack, normalized)) {
+            return;
+        }
+        this.displayStack = normalized;
+        setChanged();
+        if (this.level != null && !this.level.isClientSide) {
+            BlockState state = getBlockState();
+            this.level.sendBlockUpdated(this.worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     private static boolean isRecipeSlot(int slot) {

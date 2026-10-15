@@ -25,6 +25,7 @@ import com.reinhardt.hbm.recipe.AmmoPressRecipe;
 import com.reinhardt.hbm.recipe.AssemblyMachineRecipe;
 import com.reinhardt.hbm.recipe.BlastFurnaceFuelRecipe;
 import com.reinhardt.hbm.recipe.BlastFurnaceRecipe;
+import com.reinhardt.hbm.recipe.BdclRecipe;
 import com.reinhardt.hbm.recipe.BreederReactorRecipe;
 import com.reinhardt.hbm.recipe.CentrifugeRecipe;
 import com.reinhardt.hbm.recipe.ChemicalPlantRecipe;
@@ -83,6 +84,7 @@ import com.reinhardt.hbm.item.WasteFuelItem;
 import com.reinhardt.hbm.item.WatzPelletItem;
 import com.reinhardt.hbm.integration.tacz.TaczAmmoAssemblyRecipes;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import com.reinhardt.hbm.registry.LegacyContentVisibility;
@@ -91,10 +93,13 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.helpers.IPlatformFluidHelper;
+import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -107,12 +112,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.List;
 
 @JeiPlugin
 public class HbmJeiPlugin implements IModPlugin {
     private static final String NO_SUBTYPE = "";
+    private IIngredientTypeWithSubtypes<Fluid, FluidStack> fluidIngredientType;
     private static final ISubtypeInterpreter<ItemStack> COMPONENT_SUBTYPE_INTERPRETER = new ISubtypeInterpreter<>() {
         @Override
         public Object getSubtypeData(ItemStack stack, UidContext context) {
@@ -280,6 +288,30 @@ public class HbmJeiPlugin implements IModPlugin {
                 VanillaTypes.ITEM_STACK,
                 hidden
         );
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> void registerFluidSubtypes(
+            ISubtypeRegistration registration,
+            IPlatformFluidHelper<T> fluidHelper
+    ) {
+        this.fluidIngredientType = (IIngredientTypeWithSubtypes<Fluid, FluidStack>) (IIngredientTypeWithSubtypes<?, ?>)
+                fluidHelper.getFluidIngredientType();
+    }
+
+    /** Adds HBM's actual NeoForge fluids to JEI rather than legacy icon items. */
+    @Override
+    public void registerExtraIngredients(IExtraIngredientRegistration registration) {
+        HbmFluids.bootstrap();
+        if (this.fluidIngredientType == null) {
+            throw new IllegalStateException("JEI fluid ingredient type was not registered");
+        }
+        registration.addExtraIngredients(this.fluidIngredientType, HbmFluids.niceOrder().stream()
+                .filter(definition -> definition.registersNeoForgeFluid())
+                .map(definition -> HbmFluids.toNeoStack(definition, 1_000))
+                .filter(stack -> !stack.isEmpty())
+                .toList());
     }
 
     @Override
@@ -463,6 +495,18 @@ public class HbmJeiPlugin implements IModPlugin {
         if (minecraft.level == null) {
             return;
         }
+
+        // CustomRecipe reports itself as special, so JEI correctly skips it during its vanilla
+        // recipe scan. BDCL is nevertheless a player-facing crafting recipe, not an opaque
+        // dynamic conversion; expose the exact loaded recipe explicitly.
+        List<RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> bdclRecipes = minecraft.level
+                .getRecipeManager()
+                .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
+                .stream()
+                .filter(holder -> holder.id().equals(ReinhardtsHBM.id("bdcl")))
+                .filter(holder -> holder.value() instanceof BdclRecipe)
+                .toList();
+        registration.addRecipes(RecipeTypes.CRAFTING, bdclRecipes);
 
         List<RecipeHolder<RockMillRecipe>> rockMillRecipes = minecraft.level.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.ROCK_MILL.get());

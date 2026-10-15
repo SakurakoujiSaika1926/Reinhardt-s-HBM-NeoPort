@@ -33,12 +33,6 @@
   ],
   "result": {
     "id": "reinhardtshbm:fusion_component",
-    "count": 2,
-    "components": {
-      "minecraft:custom_data": {
-        "variant": "bscco"
-      },
-      "minecraft:custom_model_data": 0
-    }
+    "count": 2
   }
 }

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "reinhardtshbm:ash_digamma" },
+  "result": { "id": "reinhardtshbm:glass_ash" },
+  "experience": 10.0,
+  "cookingtime": 200
+}

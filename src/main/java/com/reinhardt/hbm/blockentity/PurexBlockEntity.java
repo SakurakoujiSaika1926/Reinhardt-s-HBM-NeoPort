@@ -303,7 +303,7 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
             if (candidate.id().equals(current.id()) || !group.equals(recipe.group()) || recipe.inputItems().isEmpty()) {
                 continue;
             }
-            if (recipe.inputItems().getFirst().ingredient().test(firstInput)) {
+            if (recipe.acceptsInputItem(0, firstInput)) {
                 this.selectedRecipeId = candidate.id();
                 return true;
             }
@@ -535,8 +535,7 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
                 return false;
             }
             int inputIndex = slot - INPUT_START;
-            List<PurexRecipe.CountedIngredient> inputs = selected.get().value().inputItems();
-            if (inputIndex < inputs.size() && inputs.get(inputIndex).ingredient().test(stack)) {
+            if (selected.get().value().acceptsInputItem(inputIndex, stack)) {
                 return true;
             }
             if (inputIndex == 0 && !selected.get().value().group().isBlank()) {
@@ -544,7 +543,7 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
                 return availableRecipes(this.level).stream()
                         .map(RecipeHolder::value)
                         .filter(recipe -> group.equals(recipe.group()) && !recipe.inputItems().isEmpty())
-                        .anyMatch(recipe -> recipe.inputItems().getFirst().ingredient().test(stack));
+                        .anyMatch(recipe -> recipe.acceptsInputItem(0, stack));
             }
             return false;
         }

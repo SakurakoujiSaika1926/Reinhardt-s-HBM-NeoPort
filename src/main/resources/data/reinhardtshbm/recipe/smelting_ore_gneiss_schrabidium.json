@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_gneiss_schrabidium" },
   "result": { "id": "reinhardtshbm:ingot_schrabidium" },
-  "experience": 128,
+  "experience": 256.0,
   "cookingtime": 200
 }

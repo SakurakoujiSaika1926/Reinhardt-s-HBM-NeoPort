@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WWW", "WWW", "WWW"],
+  "key": { "W": { "tag": "c:wires/aluminium" } },
+  "result": { "id": "reinhardtshbm:ingot_aluminium" }
+}

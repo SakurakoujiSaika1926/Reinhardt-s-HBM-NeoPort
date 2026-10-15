@@ -1,9 +1,0 @@
-﻿{
-    "type":  "reinhardtshbm:shredder",
-    "ingredient":  {
-                       "tag":  "c:plates/euphemium"
-                   },
-    "result":  {
-                   "id":  "reinhardtshbm:powder_euphemium"
-               }
-}

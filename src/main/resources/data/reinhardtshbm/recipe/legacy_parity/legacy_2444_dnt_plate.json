@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA ",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_dineutronium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:dnt_plate",
+    "count": 1
+  }
+}

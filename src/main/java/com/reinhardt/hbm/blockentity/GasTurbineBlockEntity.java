@@ -285,7 +285,7 @@ public class GasTurbineBlockEntity extends BlockEntity implements PowerEndpoint,
                 connectorPort(corePos, facing, new BlockPos(-1, 0, 2), Direction.SOUTH, PortKind.FUEL_LUBE),
                 connectorPort(corePos, facing, new BlockPos(4, 0, -2), Direction.NORTH, PortKind.WATER),
                 connectorPort(corePos, facing, new BlockPos(4, 0, 2), Direction.SOUTH, PortKind.WATER),
-                connectorPort(corePos, facing, new BlockPos(6, 1, 0), Direction.EAST, PortKind.STEAM)
+                connectorPort(corePos, facing, new BlockPos(-4, 1, 0), Direction.EAST, PortKind.STEAM)
         );
     }
 
@@ -310,12 +310,12 @@ public class GasTurbineBlockEntity extends BlockEntity implements PowerEndpoint,
     public boolean canConnectPower(LevelAccessor level, BlockPos connectorPos, Direction machineSide) {
         Direction facing = facing(level);
         Direction face = mapGasTurbinePortFace(facing, Direction.WEST);
-        return connectorPos.equals(this.worldPosition.offset(mapGasTurbinePortOffset(facing, new BlockPos(-5, 1, 0))))
+        return connectorPos.equals(this.worldPosition.offset(mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))))
                 && machineSide == face;
     }
 
     public static List<BlockPos> powerConnectors(BlockPos corePos, Direction facing) {
-        return List.of(corePos.offset(mapGasTurbinePortOffset(facing, new BlockPos(-5, 1, 0))).immutable());
+        return List.of(corePos.offset(mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))).immutable());
     }
 
     private static BlockPos mapGasTurbinePortOffset(Direction facing, BlockPos offset) {

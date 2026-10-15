@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:orange_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_orange"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 14
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_cadmium"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored",
+    "count": 8,
+    "components": {
+      "minecraft:custom_model_data": 1,
+      "minecraft:custom_data": {
+        "meta": 1
+      }
+    }
+  }
+}

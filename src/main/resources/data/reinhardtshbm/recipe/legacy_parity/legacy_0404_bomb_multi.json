@@ -1,0 +1,52 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAB",
+    "CDE",
+    "AAB"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:wire_aluminium"
+    },
+    "B": [
+      {
+        "item": "minecraft:white_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_white"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 15
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:fluorite"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_paraffin"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:circuit_basic"
+    },
+    "D": {
+      "item": "reinhardtshbm:shell_aluminium"
+    },
+    "E": {
+      "item": "reinhardtshbm:fins_quad_titanium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:bomb_multi",
+    "count": 1
+  }
+}

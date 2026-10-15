@@ -1,7 +1,16 @@
-﻿{
-    "variants":  {
-                     "":  {
-                              "model":  "reinhardtshbm:block/gneiss_chiseled"
-                          }
-                 }
+{
+  "variants": {
+    "axis=x": {
+      "model": "reinhardtshbm:block/gneiss_chiseled",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "reinhardtshbm:block/gneiss_chiseled"
+    },
+    "axis=z": {
+      "model": "reinhardtshbm:block/gneiss_chiseled",
+      "x": 90
+    }
+  }
 }

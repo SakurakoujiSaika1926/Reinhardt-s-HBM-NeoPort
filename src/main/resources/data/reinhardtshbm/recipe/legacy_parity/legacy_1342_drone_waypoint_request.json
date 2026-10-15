@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:blue_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_blue"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 4
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_lapis"
+      }
+    ],
+    "B": {
+      "item": "minecraft:redstone_torch"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_basic"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:drone_waypoint_request",
+    "count": 4
+  }
+}

@@ -244,7 +244,8 @@ public final class RockMillMenu extends AbstractContainerMenu {
         if (this.container instanceof RockMillBlockEntity mill) {
             return mill.canAcceptRecipeInput(stack);
         }
-        return rockMillRecipes().stream().anyMatch(holder -> holder.value().input().ingredient().test(stack));
+        return rockMillRecipes().stream().anyMatch(holder -> holder.value().input()
+                .filter(required -> required.ingredient().test(stack)).isPresent());
     }
 
     private void addPlayerInventory(Inventory inventory, int left, int top) {

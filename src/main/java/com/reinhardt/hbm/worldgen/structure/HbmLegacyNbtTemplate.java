@@ -1320,7 +1320,10 @@ public final class HbmLegacyNbtTemplate {
                 && stand.kind() == com.reinhardt.hbm.block.LegacyDisplayStandBlock.Kind.SKELETON_HOLDER) {
             Direction facing = switch (meta & 7) {
                 case 2 -> Direction.WEST;
-                case 3 -> Direction.EAST;
+                // Legacy structure logic places an unrotated holder through the
+                // no-metadata overload, which stores metadata 0. The 1.7.10
+                // renderer applies the same zero-degree rotation to 0 and 3.
+                case 0, 3 -> Direction.EAST;
                 case 4 -> Direction.SOUTH;
                 case 5 -> Direction.NORTH;
                 default -> throw new IllegalStateException("Invalid legacy skeleton-holder metadata " + meta);

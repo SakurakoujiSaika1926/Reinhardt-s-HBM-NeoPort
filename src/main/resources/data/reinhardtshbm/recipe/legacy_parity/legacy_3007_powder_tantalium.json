@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:bedrock_ore_fragment_tantalium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:powder_tantalium",
+    "count": 1
+  }
+}

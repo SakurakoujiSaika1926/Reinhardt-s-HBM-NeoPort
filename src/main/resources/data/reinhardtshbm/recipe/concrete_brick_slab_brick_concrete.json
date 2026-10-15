@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"building","pattern":["BBB"],"key":{"B":{"item":"reinhardtshbm:brick_concrete"}},"result":{"id":"reinhardtshbm:concrete_brick_slab","count":6,"components":{"minecraft:custom_data":{"variant":"brick_concrete"},"minecraft:custom_model_data":0}}}

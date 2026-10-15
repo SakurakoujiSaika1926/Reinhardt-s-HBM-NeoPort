@@ -139,6 +139,7 @@ import com.reinhardt.hbm.item.LegacyCoordinateDesignatorItem;
 import com.reinhardt.hbm.item.LegacyManualDesignatorItem;
 import com.reinhardt.hbm.item.LegacyWrenchItem;
 import com.reinhardt.hbm.item.LegacySatelliteToolItem;
+import com.reinhardt.hbm.item.LegacySatelliteCoordinateItem;
 import com.reinhardt.hbm.item.LegacyJetpackItem;
 import com.reinhardt.hbm.item.LegacyWingsItem;
 import com.reinhardt.hbm.item.LegacyPeasItem;
@@ -353,11 +354,7 @@ public final class HbmItems {
             "warhead_volcano", "battery_spark", "battery_trixite", "egg_balefire", "gadget_wireing", "launch_code",
             "launch_code_piece", "launch_key", "man_igniter", "mike_cooling_unit", "mike_core", "missile_assembly",
             "reacher", "tsar_core", "syringe_empty", "syringe_metal_empty", "cell_antimatter", "cell_anti_schrabidium",
-            "cell_balefire", "cell_deuterium",
-            "cell_puf6", "cell_uf6", "mike_deut", "rod_zirnox_les_fuel_depleted", "rod_zirnox_mox_fuel_depleted",
-            "rod_zirnox_natural_uranium_fuel_depleted", "rod_zirnox_plutonium_fuel_depleted", "rod_zirnox_thorium_fuel_depleted",
-            "rod_zirnox_u233_fuel_depleted", "rod_zirnox_u235_fuel_depleted", "rod_zirnox_uranium_fuel_depleted",
-            "rod_zirnox_zfb_mox_depleted"
+            "cell_balefire", "cell_deuterium", "cell_puf6", "cell_uf6", "mike_deut"
     );
     /**
      * Components and launch-control items which belong to the 1.7.10
@@ -404,6 +401,20 @@ public final class HbmItems {
             "weapon_mod_caliber", "weapon_mod_generic", "weapon_mod_special", "weapon_mod_test",
             "weaponized_starblaster_cell", "weapon_bat", "weapon_bat_nail", "weapon_golf_club",
             "weapon_pipe_rusty", "weapon_saw", "wire_dense", "wire_fine"
+    );
+
+    /**
+     * These used to be nine independently registered 1.7.10 items.  The
+     * NeoForge port deliberately represents them as variants of the single
+     * {@code rod_zirnox_depleted} item, so registering the old ids as well
+     * creates duplicate JEI/creative entries and bypasses variant recipes.
+     */
+    private static final Set<String> FLATTENED_ZIRNOX_DEPLETED_ROD_ITEM_IDS = Set.of(
+            "rod_zirnox_les_fuel_depleted", "rod_zirnox_mox_fuel_depleted",
+            "rod_zirnox_natural_uranium_fuel_depleted", "rod_zirnox_plutonium_fuel_depleted",
+            "rod_zirnox_thorium_fuel_depleted", "rod_zirnox_u233_fuel_depleted",
+            "rod_zirnox_u235_fuel_depleted", "rod_zirnox_uranium_fuel_depleted",
+            "rod_zirnox_zfb_mox_depleted"
     );
 
     /** Fluid buckets are registered together with their NeoForge fluid entries. */
@@ -553,7 +564,7 @@ public final class HbmItems {
     public static final DeferredItem<Item> TANK_STEEL = material(
             MISC_MATERIALS,
             "tank_steel",
-            () -> new TankSteelItem(new Item.Properties().stacksTo(1))
+            () -> new TankSteelItem(new Item.Properties())
     );
     public static final DeferredItem<Item> BOLT_DURA_STEEL = material(MISC_MATERIALS, "bolt_dura_steel");
     public static final DeferredItem<Item> BOLT_TUNGSTEN = material(MISC_MATERIALS, "bolt_tungsten");
@@ -613,7 +624,6 @@ public final class HbmItems {
             (id, variant) -> material(MACHINE_COMPONENTS, id, () -> new CombustionPistonSetItem(new Item.Properties(), variant)),
             "steel", "dura", "desh", "starmetal"
     );
-    public static final DeferredItem<Item> CANISTER_LUBRICANT = material(MISC_MATERIALS, "canister_lubricant");
     public static final DeferredItem<Item> BIOMASS = material(MISC_MATERIALS, "biomass");
     public static final DeferredItem<Item> BIOMASS_COMPRESSED = material(MISC_MATERIALS, "biomass_compressed");
     public static final DeferredItem<Item> BIO_WAFER = material(MISC_MATERIALS, "bio_wafer");
@@ -888,7 +898,7 @@ public final class HbmItems {
     public static final Map<String, DeferredItem<Item>> PART_GENERIC_ITEMS = materialVariants(
             MACHINE_COMPONENTS,
             "part_generic",
-            "piston_pneumatic", "piston_hydraulic", "piston_electric", "lde", "hde", "glass_polarized",
+            "piston_pneumatic", "piston_electric", "lde", "hde", "glass_polarized",
             "alclad"
     );
     public static final DeferredItem<Item> PELLET_GAS = machineComponent(
@@ -3155,8 +3165,8 @@ public final class HbmItems {
     private static void registerPortedRemainingItems() {
         toolItem("wrench", () -> new LegacyWrenchItem(new Item.Properties()));
         rocketMissileItem("designator_manual", () -> new LegacyManualDesignatorItem(new Item.Properties()));
-        rocketMissileItem("sat_coord", () -> new LegacySatelliteToolItem(new Item.Properties(), LegacySatelliteToolItem.Mode.COORDINATE));
-        rocketMissileItem("sat_designator", () -> new LegacySatelliteToolItem(new Item.Properties(), LegacySatelliteToolItem.Mode.LASER));
+        rocketMissileItem("sat_coord", () -> new LegacySatelliteCoordinateItem(new Item.Properties()));
+        rocketMissileItem("sat_designator", () -> new LegacySatelliteToolItem(new Item.Properties(), LegacySatelliteToolItem.Mode.COORDINATE));
         rocketMissileItem("sat_interface", () -> new LegacySatelliteToolItem(new Item.Properties(), LegacySatelliteToolItem.Mode.INTERFACE));
         toolItem("peas", () -> new LegacyPeasItem(new Item.Properties()));
         toolItem("glitch", () -> new LegacyGlitchItem(new Item.Properties()));
@@ -3209,12 +3219,6 @@ public final class HbmItems {
                 // cell crafting remainder.
                 case "cell_balefire" -> legacyContainerItem(id, new Item.Properties(), () -> CELL_EMPTY.get());
                 case "mike_deut" -> legacyContainerItem(id, new Item.Properties().stacksTo(1), () -> TANK_STEEL.get());
-                case "rod_zirnox_les_fuel_depleted", "rod_zirnox_mox_fuel_depleted",
-                        "rod_zirnox_natural_uranium_fuel_depleted", "rod_zirnox_plutonium_fuel_depleted",
-                        "rod_zirnox_thorium_fuel_depleted", "rod_zirnox_u233_fuel_depleted",
-                        "rod_zirnox_u235_fuel_depleted", "rod_zirnox_uranium_fuel_depleted",
-                        "rod_zirnox_zfb_mox_depleted" ->
-                        legacyContainerItem(id, new Item.Properties(), () -> ROD_ZIRNOX_EMPTY.get());
                 default -> legacyPlainItem(id, new Item.Properties());
             }
         }
@@ -3482,7 +3486,9 @@ public final class HbmItems {
     private static boolean isFlattenedLegacyItemPort(String id) {
         return (id.equals("drillbit") && CORE_ITEM_IDS.containsAll(FLATTENED_DRILLBIT_ITEM_IDS))
                 || (id.equals("mold") && CORE_ITEM_IDS.containsAll(FLATTENED_FOUNDRY_MOLD_ITEM_IDS))
-                || (id.equals("scraps") && hasAllFlattenedScrapsItems());
+                || (id.equals("scraps") && hasAllFlattenedScrapsItems())
+                || (FLATTENED_ZIRNOX_DEPLETED_ROD_ITEM_IDS.contains(id)
+                        && CORE_ITEM_IDS.contains("rod_zirnox_depleted"));
     }
 
     private static boolean hasAllFlattenedScrapsItems() {

@@ -151,7 +151,11 @@ public class OreSlopperBlockEntityRenderer implements LongRangeBlockEntityRender
         poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.scale(1.75F, 1.75F, 1.75F);
-        Minecraft.getInstance().getItemRenderer().renderStatic(
+        Minecraft minecraft = Minecraft.getInstance();
+        net.minecraft.client.resources.model.BakedModel itemModel = minecraft.getItemRenderer()
+                .getModel(stack, null, null, 0);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
+        minecraft.getItemRenderer().renderStatic(
                 stack,
                 ItemDisplayContext.FIXED,
                 packedLight,

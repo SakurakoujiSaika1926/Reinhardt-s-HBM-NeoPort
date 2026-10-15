@@ -19,9 +19,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-/** Satellite remote/interface family from ItemSatInterface and ItemSatDesignator. */
+/** Direct-target designator and the port-specific satellite control interface. */
 public final class LegacySatelliteToolItem extends SatelliteChipItem {
-    public enum Mode { COORDINATE, LASER, INTERFACE }
+    public enum Mode { COORDINATE, INTERFACE }
 
     private final Mode mode;
 
@@ -53,23 +53,20 @@ public final class LegacySatelliteToolItem extends SatelliteChipItem {
             return InteractionResultHolder.pass(stack);
         }
         BlockPos target = blockHit.getBlockPos().relative(blockHit.getDirection());
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel
+                && player instanceof ServerPlayer serverPlayer) {
             SatelliteSavedData data = SatelliteSavedData.get(serverLevel);
             SatelliteSavedData.SatelliteRecord record = data.satellite(frequency(stack)).orElse(null);
             if (record == null) {
                 player.displayClientMessage(Component.translatable("message.reinhardtshbm.satellite.missing"), true);
             } else if (mode == Mode.COORDINATE) {
-                if (!data.performCoordinateAction(serverLevel, (ServerPlayer) player, record, target)) {
+                if (!data.supportsCoordinateAction(record)) {
                     player.displayClientMessage(Component.translatable("message.reinhardtshbm.satellite.no_coordinate_action"), true);
                 }
-            } else if (record.kind() == SatelliteSavedData.SatelliteKind.LASER) {
-                // The old satellite remains silent during its 60-tick charge
-                // stage. EntityDeathBlast owns the muke sound at detonation;
-                // do not play a fake click-time explosion (especially when
-                // the ten-second cooldown rejects this request).
-                data.performPanelAction(serverLevel, record, target);
-            } else {
-                player.displayClientMessage(Component.translatable("message.reinhardtshbm.satellite.panel_only"), true);
+                // The legacy designator intentionally stays silent when a
+                // supported satellite declines the request (for example, a
+                // spent Horizons payload or a laser still on cooldown).
+                else data.performCoordinateAction(serverLevel, serverPlayer, record, target);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

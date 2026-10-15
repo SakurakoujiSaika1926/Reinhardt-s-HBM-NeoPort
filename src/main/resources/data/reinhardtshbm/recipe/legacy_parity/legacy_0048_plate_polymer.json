@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_polymer"
+      },
+      {
+        "item": "reinhardtshbm:ingot_bakelite"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:plate_polymer",
+    "count": 8
+  }
+}

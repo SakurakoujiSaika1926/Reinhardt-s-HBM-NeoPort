@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:deco_pipe"
+    },
+    "B": [
+      {
+        "item": "minecraft:green_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_green"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 2
+          }
+        }
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:deco_pipe_green",
+    "count": 8
+  }
+}

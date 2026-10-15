@@ -195,8 +195,11 @@ public class GroundwaterPumpBlockEntity extends BlockEntity implements PowerEndp
         this.waterTank.load(tag.getCompound("WaterTank"));
         this.steamTank.load(tag.getCompound("SteamTank"));
         this.spentSteamTank.load(tag.getCompound("SpentSteamTank"));
-        this.power = tag.getLong("Power");
-        this.lastInput = tag.getLong("LastInput");
+        // Power is a small operating buffer, not an unchecked persistent
+        // source.  In particular, do not let a malformed/legacy block-entity
+        // tag turn an electric pump into a permanently powered water source.
+        this.power = Math.clamp(tag.getLong("Power"), 0L, ELECTRIC_MAX_POWER);
+        this.lastInput = Math.max(0L, tag.getLong("LastInput"));
         this.active = tag.getBoolean("Active");
         ensureTankTypes();
     }
@@ -217,6 +220,12 @@ public class GroundwaterPumpBlockEntity extends BlockEntity implements PowerEndp
     private void tickServer(Level level, BlockState state) {
         configureTankCapacities();
         ensureTankTypes();
+
+        // A network allocation writes this back later in the server tick.  It
+        // must describe this tick's transfer only: leaving the previous value
+        // around after a cable/source disappears makes an unpowered pump look
+        // as if it were still being supplied.
+        this.lastInput = 0L;
 
         if (kind() == GroundwaterPumpBlock.Kind.ELECTRIC) {
             PowerNetworkManager.tickFromEndpoint(level, this);

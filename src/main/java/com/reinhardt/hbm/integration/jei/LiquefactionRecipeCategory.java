@@ -22,19 +22,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class LiquefactionRecipeCategory implements IRecipeCategory<RecipeHolder<LiquefactionRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_liquefactor.png");
     private static final int TANK_CAPACITY = 1_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public LiquefactionRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_LIQUEFACTOR.get()));
-
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 192, 0, 42, 35);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -59,6 +54,8 @@ public class LiquefactionRecipeCategory implements IRecipeCategory<RecipeHolder<
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<LiquefactionRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         LiquefactionRecipe recipe = holder.value();
         builder.addSlot(RecipeIngredientRole.INPUT, 35, 54)
                 .addIngredients(recipe.ingredient());
@@ -66,14 +63,15 @@ public class LiquefactionRecipeCategory implements IRecipeCategory<RecipeHolder<
         Fluid fluid = HbmFluids.toNeoFluid(recipe.output().fluid());
         if (fluid != Fluids.EMPTY) {
             var slot = builder.addOutputSlot(71, 36)
-                    .setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+                .setFluidRenderer(Math.max(1, recipe.output().amount()), false, 16, 16)
                     .addFluidStack(fluid, recipe.output().amount());
             HbmJeiFluidTooltips.addTo(slot);
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_LIQUEFACTOR.get()));
     }
 
     @Override
     public void draw(RecipeHolder<LiquefactionRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.progress.draw(guiGraphics, 42, 17);
+        LegacyNeiPanel.drawUniversal(guiGraphics, 1, 1);
     }
 }

@@ -13,6 +13,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,11 +33,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.loading.FMLEnvironment;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public class FluidIdentifierItem extends Item {
     private static final String PRIMARY = "fluid1";
     private static final String SECONDARY = "fluid2";
+    private static final String BOOKMARKS = "bookmarks";
+    public static final int BOOKMARK_CAPACITY = 18;
 
     public FluidIdentifierItem(Properties properties) {
         super(properties);
@@ -126,6 +132,39 @@ public class FluidIdentifierItem extends Item {
         CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag tag = data.copyTag();
         tag.putString(primary ? PRIMARY : SECONDARY, definition == null ? "none" : definition.name());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    /**
+     * The current 1.7.10 UI stores numeric fluid ids. Stable names are used in
+     * the port so bookmarks remain valid when the modern registry order moves.
+     */
+    public static List<HbmFluidDefinition> bookmarks(ItemStack stack) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        ListTag saved = tag.getList(BOOKMARKS, Tag.TAG_STRING);
+        LinkedHashSet<HbmFluidDefinition> validated = new LinkedHashSet<>();
+        for (int index = 0; index < saved.size() && validated.size() < BOOKMARK_CAPACITY; index++) {
+            HbmFluids.byName(saved.getString(index))
+                    .filter(fluid -> !fluid.isNone() && fluid.allowsFluidIdentifier())
+                    .ifPresent(validated::add);
+        }
+        return List.copyOf(validated);
+    }
+
+    public static void setBookmarks(ItemStack stack, List<HbmFluidDefinition> bookmarks) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        ListTag saved = new ListTag();
+        LinkedHashSet<HbmFluidDefinition> validated = new LinkedHashSet<>();
+        for (HbmFluidDefinition fluid : bookmarks) {
+            if (validated.size() >= BOOKMARK_CAPACITY) {
+                break;
+            }
+            if (fluid == null || fluid.isNone() || !fluid.allowsFluidIdentifier() || !validated.add(fluid)) {
+                continue;
+            }
+            saved.add(StringTag.valueOf(fluid.name()));
+        }
+        tag.put(BOOKMARKS, saved);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 

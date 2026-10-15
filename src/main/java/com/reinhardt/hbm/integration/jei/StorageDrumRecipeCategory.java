@@ -14,13 +14,11 @@ import net.minecraft.world.item.ItemStack;
 
 /** NeoForge JEI counterpart of the 1.7.10 RBMKWasteDecayHandler. */
 public final class StorageDrumRecipeCategory implements IRecipeCategory<StorageDrumJeiRecipe> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/gui_utility.png");
-
     private final IDrawable background;
     private final IDrawable icon;
 
     public StorageDrumRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 43, 16, 90, 54);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_STORAGE_DRUM.get()));
     }
 
@@ -46,7 +44,16 @@ public final class StorageDrumRecipeCategory implements IRecipeCategory<StorageD
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, StorageDrumJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         builder.addInputSlot(1, 19).addItemStack(recipe.input().copy());
         builder.addOutputSlot(73, 19).addItemStack(recipe.output().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_STORAGE_DRUM.get()));
+    }
+
+    @Override
+    public void draw(StorageDrumJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
+                     net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        LegacyNeiPanel.drawUniversal(graphics, 1, 1);
     }
 }

@@ -49,8 +49,9 @@ final class ToolConversion {
     }
 
     private static Conversion conversion(BlockState state, Tool tool) {
-        if (tool == Tool.TORCH && state.is(HbmBlocks.FUSION_COMPONENT.get()) && variant(state) == 0) {
-            return new Conversion(state.setValue(LegacyVariantBlock.VARIANT, 1), List.of(STEEL_CAST_PLATE));
+        if (tool == Tool.TORCH && state.is(HbmBlocks.FUSION_COMPONENT.get())) {
+            return new Conversion(HbmBlocks.FUSION_COMPONENT_BSCCO_WELDED.get().defaultBlockState(),
+                    List.of(STEEL_CAST_PLATE));
         }
         if (tool == Tool.TORCH && state.is(HbmBlocks.ICF_COMPONENT.get()) && variant(state) == 1) {
             return new Conversion(state.setValue(LegacyVariantBlock.VARIANT, 2), List.of(BISMOID_BRONZE_CAST_PLATE));

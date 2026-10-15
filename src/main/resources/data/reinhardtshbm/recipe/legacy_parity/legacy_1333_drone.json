@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_welded_titanium"
+    },
+    "B": {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:fluid_tank_full"
+      ],
+      "components": {
+        "minecraft:custom_data": {
+          "fluid": "kerosene"
+        }
+      }
+    },
+    "C": {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:drone"
+      ],
+      "components": {
+        "reinhardtshbm:drone_type": 0
+      }
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:drone",
+    "components": {
+      "reinhardtshbm:drone_type": 2
+    },
+    "count": 1
+  }
+}

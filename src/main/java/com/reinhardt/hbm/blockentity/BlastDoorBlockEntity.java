@@ -77,19 +77,19 @@ public class BlastDoorBlockEntity extends BlockEntity implements LockableBlockEn
                 }
             } else {
                 if (door.timer >= 20) {
-                    door.placeDummy(door.localAbove(5));
+                    door.placeDummy(door.localAbove(5), true);
                 }
                 if (door.timer >= 40) {
-                    door.placeDummy(door.localAbove(4));
+                    door.placeDummy(door.localAbove(4), true);
                 }
                 if (door.timer >= 60) {
-                    door.placeDummy(door.localAbove(3));
+                    door.placeDummy(door.localAbove(3), true);
                 }
                 if (door.timer >= 80) {
-                    door.placeDummy(door.localAbove(2));
+                    door.placeDummy(door.localAbove(2), true);
                 }
                 if (door.timer >= 100) {
-                    door.placeDummy(door.localAbove(1));
+                    door.placeDummy(door.localAbove(1), true);
                 }
             }
             if (door.timer >= MOVE_TICKS) {
@@ -110,7 +110,7 @@ public class BlastDoorBlockEntity extends BlockEntity implements LockableBlockEn
     public boolean placeInitialDummies() {
         boolean placed = true;
         for (int y = 1; y <= 6; y++) {
-            placed &= placeDummy(localAbove(y));
+            placed &= placeDummy(localAbove(y), false);
         }
         return placed;
     }
@@ -305,12 +305,15 @@ public class BlastDoorBlockEntity extends BlockEntity implements LockableBlockEn
         return path.startsWith("padlock") || path.equals("key_kit");
     }
 
-    private boolean placeDummy(BlockPos pos) {
+    private boolean placeDummy(BlockPos pos, boolean force) {
         if (this.level == null) {
             return false;
         }
         BlockState present = this.level.getBlockState(pos);
         if (!present.isAir() && !present.is(HbmBlocks.DUMMY_BLOCK_BLAST.get())) {
+            if (!force) {
+                return false;
+            }
             this.level.destroyBlock(pos, false);
         }
         if (!this.level.setBlock(pos, HbmBlocks.DUMMY_BLOCK_BLAST.get().defaultBlockState(), Block.UPDATE_ALL)) {

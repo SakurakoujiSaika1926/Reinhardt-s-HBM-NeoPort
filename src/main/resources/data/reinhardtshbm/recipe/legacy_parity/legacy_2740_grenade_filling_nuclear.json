@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ball_tatb"
+    },
+    "B": {
+      "item": "reinhardtshbm:plate_weaponsteel"
+    },
+    "C": {
+      "item": "reinhardtshbm:nugget_pu239"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:grenade_filling_nuclear",
+    "count": 1
+  }
+}

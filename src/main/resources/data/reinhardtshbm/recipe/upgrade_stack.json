@@ -18,6 +18,12 @@
     }
   },
   "result": {
-    "id": "reinhardtshbm:upgrade_stack"
+    "id": "reinhardtshbm:upgrade_stack",
+    "components": {
+      "minecraft:custom_data": {
+        "tier": 1
+      },
+      "minecraft:custom_model_data": 0
+    }
   }
 }

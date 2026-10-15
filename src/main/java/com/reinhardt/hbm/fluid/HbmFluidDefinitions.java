@@ -16,7 +16,11 @@ public final class HbmFluidDefinitions {
             definition(3, 7, "HOTSTEAM", "hotsteam", 0xE7D6D6, 4, 0, 0, HbmFluidSymbol.NONE, 300, "GASEOUS|UNSIPHONABLE", "", ""),
             definition(4, 8, "SUPERHOTSTEAM", "superhotsteam", 0xE7B7B7, 4, 0, 0, HbmFluidSymbol.NONE, 450, "GASEOUS|UNSIPHONABLE", "", ""),
             definition(5, 9, "ULTRAHOTSTEAM", "ultrahotsteam", 0xE39393, 4, 0, 0, HbmFluidSymbol.NONE, 600, "GASEOUS|UNSIPHONABLE", "", ""),
-            definition(48, 10, "SPENTSTEAM", "spentsteam", 0x445772, 2, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS|NOCON", "", ""),
+            // 1.7.10 intentionally had no portable spent-steam container.  On modern NeoForge
+            // this left AE2 and other fluid-filter UIs with no FluidStack-bearing sample to
+            // configure.  Permit the existing gas tank only; this remains a gas and never gains
+            // a placeable bucket/fluid block.
+            definition(48, 10, "SPENTSTEAM", "spentsteam", 0x445772, 2, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS", "", "0x445772/0xB7C4D4"),
             definition(160, 10, "FLUE", "flue", 0x131313, 1, 4, 1, HbmFluidSymbol.NONE, 20, "GASEOUS|FLAMMABLE:25000", "", "0xFF4545/0xFFE97F"),
             definition(161, 10, "CORIUM_FLUID", "corium_fluid", 0xFF5A00, 4, 0, 4, HbmFluidSymbol.RADIATION, 1500, "LIQUID|VISCOUS|NOCON|RADIATION:5", "", ""),
             definition(162, 11, "VOLCANIC_LAVA_FLUID", "volcanic_lava_fluid", 0xFF3300, 4, 0, 0, HbmFluidSymbol.NOWATER, 1300, "LIQUID|VISCOUS|NOCON", "", ""),

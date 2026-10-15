@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_yellow"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 11
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:sulfur"
+      }
+    ],
+    {
+      "item": "reinhardtshbm:block_waste"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:block_waste_painted",
+    "count": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_u238"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_graphite"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:watz_pellet",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "watz_type": "du"
+      }
+    }
+  }
+}

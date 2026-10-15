@@ -20,12 +20,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class ElectrolyzerMetalRecipeCategory implements IRecipeCategory<RecipeHolder<ElectrolyzerMetalRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_electrolyser_metal.png");
     private final IDrawable background;
     private final IDrawable icon;
 
     public ElectrolyzerMetalRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 210, 96);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_ELECTROLYSER.get()));
     }
 
@@ -52,16 +51,34 @@ public class ElectrolyzerMetalRecipeCategory implements IRecipeCategory<RecipeHo
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ElectrolyzerMetalRecipe> holder, IFocusGroup focuses) {
         ElectrolyzerMetalRecipe recipe = holder.value();
+        int outputs = (recipe.output1Stack().isPresent() ? 1 : 0) + (recipe.output2Stack().isPresent() ? 1 : 0)
+                + recipe.byproducts().size();
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 2, outputs);
         builder.addSlot(RecipeIngredientRole.INPUT, 10, 22).addIngredients(recipe.ingredient());
         Fluid acid = HbmFluids.toNeoFluid(HbmFluids.byName("nitric_acid").orElse(HbmFluids.none()));
         if (acid != Fluids.EMPTY) {
-            var slot = builder.addSlot(RecipeIngredientRole.INPUT, 36, 18).setFluidRenderer(16_000, false, 16, 52).addFluidStack(acid, 100);
+            var slot = builder.addSlot(RecipeIngredientRole.INPUT, 36, 18).setFluidRenderer(100, false, 16, 16).addFluidStack(acid, 100);
             HbmJeiFluidTooltips.addTo(slot);
         }
-        recipe.output1Stack().ifPresent(stack -> builder.addSlot(RecipeIngredientRole.OUTPUT, 136, 18).addItemStack(ScrapsItem.create(stack, true)));
-        recipe.output2Stack().ifPresent(stack -> builder.addSlot(RecipeIngredientRole.OUTPUT, 154, 18).addItemStack(ScrapsItem.create(stack, true)));
+        if (recipe.output1Stack().isPresent()) {
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 136, 18).addItemStack(ScrapsItem.create(recipe.output1Stack().get(), true));
+        }
+        if (recipe.output2Stack().isPresent()) {
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 154, 18).addItemStack(ScrapsItem.create(recipe.output2Stack().get(), true));
+        }
         for (int i = 0; i < recipe.byproducts().size(); i++) {
             builder.addSlot(RecipeIngredientRole.OUTPUT, 136 + (i % 2) * 18, 36 + (i / 2) * 18).addItemStack(recipe.byproducts().get(i).copy());
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_ELECTROLYSER.get()));
+    }
+
+    @Override
+    public void draw(RecipeHolder<ElectrolyzerMetalRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
+                     net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        ElectrolyzerMetalRecipe recipe = holder.value();
+        LegacyNeiPanel.drawUniversal(graphics, 2,
+                (recipe.output1Stack().isPresent() ? 1 : 0) + (recipe.output2Stack().isPresent() ? 1 : 0)
+                        + recipe.byproducts().size());
     }
 }

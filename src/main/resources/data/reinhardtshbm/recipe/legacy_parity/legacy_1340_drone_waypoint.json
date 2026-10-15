@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:green_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_green"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 2
+          }
+        }
+      }
+    ],
+    "B": {
+      "item": "minecraft:redstone_torch"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_basic"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:drone_waypoint",
+    "count": 4
+  }
+}

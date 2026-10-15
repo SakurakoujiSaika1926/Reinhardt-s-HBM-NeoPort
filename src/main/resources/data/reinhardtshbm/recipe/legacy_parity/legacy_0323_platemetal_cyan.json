@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:platemetal"
+    },
+    "B": [
+      {
+        "item": "minecraft:cyan_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_cyan"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 6
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_wax"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:platemetal_cyan",
+    "count": 8
+  }
+}

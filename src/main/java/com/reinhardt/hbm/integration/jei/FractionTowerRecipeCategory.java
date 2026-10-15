@@ -19,14 +19,13 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public class FractionTowerRecipeCategory implements IRecipeCategory<RecipeHolder<FractionTowerRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_fraction_tower.png");
     private static final int TANK_CAPACITY = 100;
 
     private final IDrawable background;
     private final IDrawable icon;
 
     public FractionTowerRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_FRACTION_TOWER.get()));
     }
 
@@ -58,6 +57,12 @@ public class FractionTowerRecipeCategory implements IRecipeCategory<RecipeHolder
         addFluid(builder.addOutputSlot(120, 24), recipe.output2().fluid(), recipe.output2().amount());
         builder.addSlot(RecipeIngredientRole.CATALYST, 74, 31)
                 .addItemStack(new ItemStack(HbmBlocks.MACHINE_FRACTION_TOWER.get()));
+    }
+
+    @Override
+    public void draw(RecipeHolder<FractionTowerRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
+                     net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        LegacyNeiPanel.drawUniversal(graphics, 1, 2);
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {

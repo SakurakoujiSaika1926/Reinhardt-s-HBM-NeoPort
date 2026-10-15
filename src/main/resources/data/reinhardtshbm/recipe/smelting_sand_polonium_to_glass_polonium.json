@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "reinhardtshbm:sand_polonium" },
+  "result": { "id": "reinhardtshbm:glass_polonium" },
+  "experience": 0.75,
+  "cookingtime": 200
+}

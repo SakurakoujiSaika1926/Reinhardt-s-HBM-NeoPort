@@ -11,6 +11,7 @@
     "tom.StructureTemplateMixin"
   ],
   "client": [
+    "client.JeiFluidHelperMixin",
     "client.LevelRendererAccessor"
   ],
   "injectors": {

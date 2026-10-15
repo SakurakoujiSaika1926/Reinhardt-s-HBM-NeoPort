@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC"
+  ],
+  "key": {
+    "A": {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:ammo_standard"
+      ],
+      "components": {
+        "minecraft:custom_data": {
+          "variant": "nuke_high"
+        }
+      }
+    },
+    "B": {
+      "item": "reinhardtshbm:rangefinder"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_controller"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:bomb_caller",
+    "count": 1
+  }
+}

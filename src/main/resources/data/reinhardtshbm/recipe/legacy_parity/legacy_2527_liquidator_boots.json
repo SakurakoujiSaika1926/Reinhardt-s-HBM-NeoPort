@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "ACA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:cladding_lead"
+    },
+    "C": {
+      "item": "reinhardtshbm:hazmat_boots_grey"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:liquidator_boots",
+    "count": 1
+  }
+}

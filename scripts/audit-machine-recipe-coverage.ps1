@@ -210,7 +210,7 @@ foreach ($recipeFile in Get-ChildItem -LiteralPath $recipeRoot -Filter '*.json' 
 }
 
 $allowedKinds = [System.Collections.Generic.HashSet[string]]::new(
-    [string[]]@('ALIAS', 'ASSEMBLED', 'CREATIVE', 'DAMAGE_STATE', 'INTERNAL', 'WORLD_SOURCE', 'UPSTREAM_INCOMPLETE'))
+    [string[]]@('ALIAS', 'ASSEMBLED', 'CREATIVE', 'DAMAGE_STATE', 'INTERNAL', 'WORLD_SOURCE', 'UPSTREAM_INCOMPLETE', 'UPSTREAM_NO_RECIPE'))
 $manufacturingById = @{}
 foreach ($parts in Read-TabContracts $ManufacturingContracts 4) {
     $id = $parts[0].Trim()

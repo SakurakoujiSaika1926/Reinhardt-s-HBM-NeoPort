@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:wire_copper"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_polymer"
+      },
+      {
+        "item": "reinhardtshbm:ingot_bakelite"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:plate_polymer"
+    },
+    "D": {
+      "item": "reinhardtshbm:circuit_basic"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:upgrade_template",
+    "count": 1
+  }
+}

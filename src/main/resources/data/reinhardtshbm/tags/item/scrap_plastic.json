@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "reinhardtshbm:scrap_plastic_board_blank",
+    "reinhardtshbm:scrap_plastic_board_transistor",
+    "reinhardtshbm:scrap_plastic_board_converter",
+    "reinhardtshbm:scrap_plastic_bridge_north",
+    "reinhardtshbm:scrap_plastic_bridge_south",
+    "reinhardtshbm:scrap_plastic_bridge_io",
+    "reinhardtshbm:scrap_plastic_bridge_bus",
+    "reinhardtshbm:scrap_plastic_bridge_chipset",
+    "reinhardtshbm:scrap_plastic_bridge_cmos",
+    "reinhardtshbm:scrap_plastic_bridge_bios",
+    "reinhardtshbm:scrap_plastic_cpu_register",
+    "reinhardtshbm:scrap_plastic_cpu_clock",
+    "reinhardtshbm:scrap_plastic_cpu_logic",
+    "reinhardtshbm:scrap_plastic_cpu_cache",
+    "reinhardtshbm:scrap_plastic_cpu_ext",
+    "reinhardtshbm:scrap_plastic_cpu_socket",
+    "reinhardtshbm:scrap_plastic_mem_socket",
+    "reinhardtshbm:scrap_plastic_mem_16k_a",
+    "reinhardtshbm:scrap_plastic_mem_16k_b",
+    "reinhardtshbm:scrap_plastic_mem_16k_c",
+    "reinhardtshbm:scrap_plastic_mem_16k_d",
+    "reinhardtshbm:scrap_plastic_card_board",
+    "reinhardtshbm:scrap_plastic_card_processor"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC",
+    "DBD",
+    "DBD"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:radio_torch_sender"
+    },
+    "B": {
+      "item": "reinhardtshbm:circuit_analog"
+    },
+    "C": {
+      "item": "reinhardtshbm:radio_torch_receiver"
+    },
+    "D": {
+      "item": "reinhardtshbm:plate_cast_copper"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:radio_autocal",
+    "count": 1
+  }
+}

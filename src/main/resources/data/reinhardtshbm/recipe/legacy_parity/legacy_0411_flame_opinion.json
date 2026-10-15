@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:red_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_red"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 1
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:cinnabar"
+      }
+    ],
+    "B": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:flame_opinion",
+    "count": 1
+  }
+}

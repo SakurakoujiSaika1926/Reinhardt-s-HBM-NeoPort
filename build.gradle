@@ -5,7 +5,9 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.107'
 }
 
-version = mod_version
+// Keep the public artifact identifier exact (for example R26100601), while
+// neoforge.mods.toml receives the Maven-compatible metadata version below.
+version = release_version
 group = mod_group
 
 base {
@@ -239,6 +241,22 @@ if (createCompileOnlyFiles.isEmpty()) {
         include '*create-*.jar'
     }
 }
+def ponderCompileOnlyFiles = fileTree(localClientModsDir) {
+    include '*ponder*.jar'
+    include '*Ponder*.jar'
+}
+if (ponderCompileOnlyFiles.isEmpty()) {
+    ponderCompileOnlyFiles = fileTree(compileOnlyModsDir) {
+        include '*ponder*.jar'
+        include '*Ponder*.jar'
+    }
+}
+if (ponderCompileOnlyFiles.isEmpty()) {
+    ponderCompileOnlyFiles = fileTree('../../META-INF/jarjar') {
+        include '*ponder*.jar'
+        include '*Ponder*.jar'
+    }
+}
 def curiosCompileOnlyFiles = fileTree(localClientModsDir) {
     include '*curios*.jar'
 }
@@ -261,6 +279,9 @@ dependencies {
     compileOnly files(jeiCompileOnlyFiles)
     compileOnly files(jadeCompileOnlyFiles)
     compileOnly files(createCompileOnlyFiles)
+    // Create's public FluidTankBlockEntity API extends Ponder's
+    // VirtualBlockEntity. Keep this compile-only: Create supplies it at run time.
+    compileOnly files(ponderCompileOnlyFiles)
     compileOnly files(curiosCompileOnlyFiles)
 }
 
@@ -317,6 +338,9 @@ tasks.register('validateObjModels') {
     inputs.file file('src/main/resources/assets/reinhardtshbm/sounds.json')
     inputs.file file('src/main/resources/assets/minecraft/atlases/blocks.json')
     inputs.file file('src/main/java/com/reinhardt/hbm/client/render/HbmClientRenderers.java')
+    inputs.file file('src/main/java/com/reinhardt/hbm/client/render/AshpitBlockEntityRenderer.java')
+    inputs.file file('src/main/java/com/reinhardt/hbm/client/render/ChimneyBlockEntityRenderer.java')
+    inputs.file file('src/main/java/com/reinhardt/hbm/client/render/HeaterBlockEntityRenderer.java')
     inputs.file file('src/main/java/com/reinhardt/hbm/client/render/ParticleAcceleratorBlockEntityRenderer.java')
     inputs.file file('src/main/java/com/reinhardt/hbm/registry/HbmBlockEntities.java')
     inputs.file file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
@@ -844,6 +868,38 @@ tasks.register('validateObjModels') {
         def clientRenderersSource = clientRenderersFile.getText('UTF-8')
         def blockEntitiesSource = blockEntitiesFile.getText('UTF-8')
         def blocksSource = blocksFile.getText('UTF-8')
+
+        // These seven OBJ sources have the legacy vertex set translated by a
+        // uniform +0.5 on X/Z. Their render poses must remain owned
+        // by the affected renderer; reverting one to a raw or shared transform
+        // visibly shifts the model relative to its multiblock footprint.
+        def ashpitRendererFile = file('src/main/java/com/reinhardt/hbm/client/render/AshpitBlockEntityRenderer.java')
+        def chimneyRendererFile = file('src/main/java/com/reinhardt/hbm/client/render/ChimneyBlockEntityRenderer.java')
+        def heaterRendererFile = file('src/main/java/com/reinhardt/hbm/client/render/HeaterBlockEntityRenderer.java')
+        def ashpitRendererSource = ashpitRendererFile.getText('UTF-8')
+        def chimneyRendererSource = chimneyRendererFile.getText('UTF-8')
+        def heaterRendererSource = heaterRendererFile.getText('UTF-8')
+        if (!ashpitRendererSource.contains('private static void applyAshpitTransform(PoseStack poseStack, Direction facing)')
+                || !ashpitRendererSource.contains('poseStack.translate(-0.5F, 0.0F, -0.5F);')) {
+            problems << "${project.relativePath(ashpitRendererFile)} must restore heating_oven.obj's legacy local origin after its dedicated facing transform."
+        }
+        def chimneyOriginSequence = [
+                'private static void applyLegacyChimneyTransform(PoseStack poseStack)',
+                'poseStack.translate(0.5F, 0.0F, 0.5F);',
+                'Axis.YP.rotationDegrees(180.0F)',
+                'poseStack.translate(-0.5F, 0.0F, -0.5F);'
+        ]
+        if (!chimneyOriginSequence.every { chimneyRendererSource.contains(it) }) {
+            problems << "${project.relativePath(chimneyRendererFile)} must preserve both chimney meshes' explicit legacy 180-degree core pivot."
+        }
+        ['applyFireboxTransform', 'applyOvenTransform', 'applyElectricHeaterTransform', 'applyHeatExchangerTransform'].each { method ->
+            int methodStart = heaterRendererSource.indexOf("private static void ${method}(")
+            int methodEnd = methodStart < 0 ? -1 : heaterRendererSource.indexOf('\n    }', methodStart)
+            if (methodStart < 0 || methodEnd < 0
+                    || !heaterRendererSource.substring(methodStart, methodEnd).contains('poseStack.translate(-0.5F, 0.0F, -0.5F);')) {
+                problems << "${project.relativePath(heaterRendererFile)} ${method} must retain its source-specific local-origin compensation."
+            }
+        }
         def paRendererFile = file('src/main/java/com/reinhardt/hbm/client/render/ParticleAcceleratorBlockEntityRenderer.java')
         if (!paRendererFile.isFile()) {
             problems << "Missing particle accelerator renderer ${project.relativePath(paRendererFile)}"
@@ -3122,7 +3178,13 @@ tasks.register('validatePortRegressionFixes') {
              file('src/main/java/com/reinhardt/hbm/block/LaunchPadBlock.java'),
              file('src/main/java/com/reinhardt/hbm/block/MachineDummyBlock.java'),
              file('src/main/java/com/reinhardt/hbm/block/OreSlopperBlock.java'),
-             file('src/main/java/com/reinhardt/hbm/blockentity/OreSlopperBlockEntity.java')
+             file('src/main/java/com/reinhardt/hbm/blockentity/OreSlopperBlockEntity.java'),
+             file('src/main/java/com/reinhardt/hbm/blockentity/LogicBlockEntity.java'),
+             file('src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyNbtTemplate.java'),
+             file('src/main/java/com/reinhardt/hbm/client/curios/PortableCrateCuriosClientEvents.java'),
+             file('src/main/java/com/reinhardt/hbm/integration/curios/PortableCrateCuriosIntegration.java'),
+             file('src/main/java/com/reinhardt/hbm/network/HbmNetwork.java'),
+             file('src/main/resources/data/reinhardtshbm/curios/slots/hbm_crate.json')
     )
     outputs.upToDateWhen { false }
 
@@ -3191,6 +3253,12 @@ tasks.register('validatePortRegressionFixes') {
         def sounds = source('src/main/resources/assets/reinhardtshbm/sounds.json')
         def zhCn = source('src/main/resources/assets/reinhardtshbm/lang/zh_cn.json')
         def enUs = source('src/main/resources/assets/reinhardtshbm/lang/en_us.json')
+        def logicBlockEntity = source('src/main/java/com/reinhardt/hbm/blockentity/LogicBlockEntity.java')
+        def legacyNbtTemplate = source('src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyNbtTemplate.java')
+        def portableCrateClient = source('src/main/java/com/reinhardt/hbm/client/curios/PortableCrateCuriosClientEvents.java')
+        def portableCrateIntegration = source('src/main/java/com/reinhardt/hbm/integration/curios/PortableCrateCuriosIntegration.java')
+        def hbmNetwork = source('src/main/java/com/reinhardt/hbm/network/HbmNetwork.java')
+        def portableCrateSlot = source('src/main/resources/data/reinhardtshbm/curios/slots/hbm_crate.json')
 
         if (file('src/main/java/com/reinhardt/hbm/client/model/ObjItemAutoFitModel.java').exists()) {
             problems << 'Generic OBJ item auto-fit must not be restored; every item owns exact dedicated geometry.'
@@ -3936,6 +4004,21 @@ tasks.register('validatePortRegressionFixes') {
         if (!mixinConfig.contains('sable.SubLevelAssemblyHelperMixin')
                 || !modsToml.contains('config="reinhardtshbm.mixins.json"')) {
             problems << 'The optional Sable assembly mixin is not packaged and declared.'
+        }
+        if (logicBlockEntity.count('setLegacyBlock(level, pos, "skeleton_holder", 0);') != 2
+                || !legacyNbtTemplate.contains('case 0, 3 -> Direction.EAST;')
+                || !legacyNbtTemplate.contains('default -> throw new IllegalStateException("Invalid legacy skeleton-holder metadata " + meta);')) {
+            problems << 'Legacy dead-guy structure actions must accept their authored skeleton-holder metadata 0 as zero rotation while rejecting unknown metadata.'
+        }
+        if (!portableCrateSlot.contains('"use_native_gui": true')
+                || !portableCrateClient.contains('event.getScreen() instanceof ICuriosScreen')
+                || !portableCrateClient.contains('new PortableCrateOpenPayload()')
+                || portableCrateClient.contains('MappedCrateSlot')
+                || portableCrateClient.contains('PortableCrateSlotClickPayload')
+                || portableCrateIntegration.contains('clickMappedSlot')
+                || hbmNetwork.contains('PortableCrateSlotClickPayload')
+                || file('src/main/java/com/reinhardt/hbm/network/PortableCrateSlotClickPayload.java').exists()) {
+            problems << 'Portable crate equipment must use the visible native Curios slot; only its open control may be added to the Curios screen, never a mapped vanilla-inventory slot.'
         }
 
         if (!problems.isEmpty()) {
@@ -6952,7 +7035,8 @@ tasks.register('validateEntityRendererCullingBounds') {
         def legacyAlwaysDistanceVisible = [
                 'CogEntity.java', 'SawbladeEntity.java', 'NukeTorexEntity.java', 'MeteorEntity.java',
                 'LegacyLauncherMissileEntity.java', 'LegacyHimarsRocketEntity.java',
-                'LegacyBomberEntity.java', 'LegacyArtilleryShellEntity.java'
+                'LegacyBomberEntity.java', 'LegacyArtilleryShellEntity.java',
+                'LegacyTomCloudEntity.java'
         ] as Set
         fileTree('src/main/java/com/reinhardt/hbm/entity') { include '**/*.java' }.each { File sourceFile ->
             String source = sourceFile.getText('UTF-8')
@@ -7981,13 +8065,13 @@ tasks.register('validateChicagoPileMk2Parity') {
 
         def anvilSource = anvilRecipes.getText('UTF-8').replaceAll(/\s+/, ' ')
         def anvilContracts = [
-                'Ra226Be rod': 'List.of(ingredient("billet_ra226be", 3)), item("pile_rod_ra226be", 1), 2',
-                'Po210Be rod': 'List.of(ingredient("billet_po210be", 3)), item("pile_rod_po210be", 1), 2',
-                'zirconium rod': 'List.of(tagIngredient(commonTag("billets/zirconium"), 3, hbm("billet_zirconium"))), item("pile_rod_zr", 1), 2',
-                'natural-uranium rod': 'List.of(tagIngredient(commonTag("billets/uranium"), 3, hbm("billet_uranium"))), item("pile_rod_nu", 1), 2'
+                'Ra226Be rod': 'addSingleInputRecipe(ingredient("billet_ra226be", 3), item("pile_rod_ra226be", 1), 2, AnvilConstructionRecipe.OverlayType.RECYCLING)',
+                'Po210Be rod': 'addSingleInputRecipe(ingredient("billet_po210be", 3), item("pile_rod_po210be", 1), 2, AnvilConstructionRecipe.OverlayType.RECYCLING)',
+                'zirconium rod': 'addSingleInputRecipe(tagIngredient(commonTag("billets/zirconium"), 3, hbm("billet_zirconium")), item("pile_rod_zr", 1), 2, AnvilConstructionRecipe.OverlayType.RECYCLING)',
+                'natural-uranium rod': 'addSingleInputRecipe(tagIngredient(commonTag("billets/uranium"), 3, hbm("billet_uranium")), item("pile_rod_nu", 1), 2, AnvilConstructionRecipe.OverlayType.RECYCLING)'
         ]
         anvilContracts.each { name, fragment ->
-            if (!anvilSource.contains(fragment)) problems << "Missing exact tier-2 anvil construction recipe for ${name}."
+            if (!anvilSource.contains(fragment)) problems << "Missing exact tier-2 upstream anvil recipe for ${name}."
         }
 
         def itemSource = itemRegistry.getText('UTF-8')
@@ -8368,6 +8452,12 @@ tasks.register('validateRecipeJsonSchemas') {
         ] as Set
         def producedOutputs = [] as Set
         def exactRecipes = [:].withDefault { [] }
+        // Unit-codec recipes carry their fixed result in the serializer, so
+        // their minimal JSON intentionally has no synthetic `result` field.
+        def implicitOutputsByType = [
+                (project.mod_id + ':mass_storage_desh'): project.mod_id + ':mass_storage_desh',
+                (project.mod_id + ':mass_storage_resistant'): project.mod_id + ':mass_storage'
+        ]
         def normalizeJson
         normalizeJson = { value ->
             if (value instanceof Map) {
@@ -8465,6 +8555,9 @@ tasks.register('validateRecipeJsonSchemas') {
             if (recipe.outputs instanceof List) {
                 recipe.outputs.each(collectOutput)
             }
+            if (recipe.type instanceof String && implicitOutputsByType.containsKey(String.valueOf(recipe.type))) {
+                producedOutputs << implicitOutputsByType[String.valueOf(recipe.type)]
+            }
             def canonical = groovy.json.JsonOutput.toJson(normalizeJson(recipe))
             exactRecipes[canonical] << relative
         }
@@ -8535,7 +8628,7 @@ tasks.register('validateBlueprintParity') {
                 '528.chip_bismoid'  : 1,
                 '528.chip_quantum'  : 13,
                 '528.chlorophyte'   : 38,
-                '528.controller'    : 17,
+                '528.controller'    : 18,
                 '528.ferrouranium'  : 4,
                 '528.gascent'       : 1,
                 '528.hardplastic'   : 6,
@@ -8800,6 +8893,151 @@ tasks.register('validateRecipeBaseline') {
             )
         }
         logger.lifecycle("Strict recipe baseline passed (${actual.size()} recipes)")
+    }
+}
+
+tasks.register('validatePolymerRecyclingParity') {
+    group = 'verification'
+    description = 'Guards the reviewed 1.7.10 polymer shredding routes and rejects insulator-to-polymer progression shortcuts.'
+    def recipeRoot = file("src/main/resources/data/${project.mod_id}/recipe")
+    inputs.dir recipeRoot
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def shredderRoot = new File(recipeRoot, 'shredder')
+        def expected = [
+                'block_polymer_to_powder_polymer.json': [
+                        ingredient: [tag: 'c:storage_blocks/polymer'],
+                        result: [id: 'reinhardtshbm:powder_polymer', count: 9]
+                ],
+                'drive_disk_broken_to_powder_polymer.json': [
+                        ingredient: [item: 'reinhardtshbm:drive_disk_broken'],
+                        result: [id: 'reinhardtshbm:powder_polymer', count: 4]
+                ],
+                'drive_flash_broken_to_powder_polymer.json': [
+                        ingredient: [item: 'reinhardtshbm:drive_flash_broken'],
+                        result: [id: 'reinhardtshbm:powder_polymer', count: 2]
+                ],
+                'ingot_polymer_to_powder_polymer.json': [
+                        ingredient: [tag: 'c:ingots/polymer'],
+                        result: [id: 'reinhardtshbm:powder_polymer']
+                ]
+        ]
+        def problems = []
+        def actual = [:]
+
+        fileTree(shredderRoot) {
+            include '*.json'
+        }.files.each { File recipeFile ->
+            def recipe = parser.parseText(recipeFile.getText('UTF-8').replaceFirst('^\\uFEFF', ''))
+            if (recipe.result instanceof Map && recipe.result.id == 'reinhardtshbm:powder_polymer') {
+                actual[recipeFile.name] = recipe
+            }
+        }
+
+        (expected.keySet() - actual.keySet()).sort().each {
+            problems << "missing reviewed 1.7.10 polymer shredding route ${it}"
+        }
+        (actual.keySet() - expected.keySet()).sort().each {
+            problems << "unreviewed polymer-powder shredding route ${it}; insulators must not recycle into polymer powder"
+        }
+        expected.each { String name, Map expectedRecipe ->
+            def recipe = actual[name]
+            if (recipe != null) {
+                if (recipe.type != 'reinhardtshbm:shredder') {
+                    problems << "${name} has type ${recipe.type}, expected reinhardtshbm:shredder"
+                }
+                if (recipe.ingredient != expectedRecipe.ingredient) {
+                    problems << "${name} ingredient differs from the reviewed 1.7.10 route"
+                }
+                if (recipe.result != expectedRecipe.result) {
+                    problems << "${name} output differs from the reviewed 1.7.10 route"
+                }
+            }
+        }
+
+        File forbiddenRecipe = new File(shredderRoot, 'plate_polymer_to_powder_polymer.json')
+        if (forbiddenRecipe.exists()) {
+            problems << 'plate_polymer_to_powder_polymer.json restores the invalid insulator-to-polymer shortcut'
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException('Polymer recycling parity validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Polymer recycling parity passed (four reviewed 1.7.10 shredder routes; no insulator shortcut).')
+    }
+}
+
+tasks.register('validateShredderPlateParity') {
+    group = 'verification'
+    description = 'Restricts plate shredding to materials whose plate form and dust form are both registered by latest HBM 1.7.10.'
+    def shredderRoot = file("src/main/resources/data/${project.mod_id}/recipe/shredder")
+    inputs.dir shredderRoot
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def expectedMaterials = [
+                'aluminium', 'combine_steel', 'copper', 'dura_steel', 'gold',
+                'iron', 'lead', 'schrabidium', 'steel', 'titanium'
+        ] as Set
+        def plateEntries = []
+        fileTree(shredderRoot) {
+            include '*.json'
+        }.files.each { File recipeFile ->
+            def recipe = parser.parseText(recipeFile.getText('UTF-8').replaceFirst('^\\uFEFF', ''))
+            def materials = []
+            Closure collectPlateMaterials
+            collectPlateMaterials = { value ->
+                if (value instanceof Map) {
+                    if (value.tag instanceof String && value.tag.startsWith('c:plates/')) {
+                        materials << value.tag.substring('c:plates/'.length())
+                    }
+                    if (value.item instanceof String && value.item.startsWith('reinhardtshbm:plate_')) {
+                        materials << value.item.substring('reinhardtshbm:plate_'.length())
+                    }
+                    value.values().each(collectPlateMaterials)
+                } else if (value instanceof Collection) {
+                    value.each(collectPlateMaterials)
+                }
+            }
+            collectPlateMaterials(recipe.ingredient)
+            materials.unique().each { material ->
+                plateEntries << [file: recipeFile, recipe: recipe, material: material]
+            }
+        }
+        def actualMaterials = plateEntries.collect { it.material } as Set
+        def problems = []
+
+        (expectedMaterials - actualMaterials).sort().each {
+            problems << "missing latest-1.7.10 plate shredding route for ${it}"
+        }
+        (actualMaterials - expectedMaterials).sort().each {
+            problems << "unregistered plate shredding route for ${it}; latest 1.7.10 does not expose this plate through OreDict post-processing"
+        }
+        expectedMaterials.sort().each { String material ->
+            def entries = plateEntries.findAll { it.material == material }
+            if (entries.size() != 1) {
+                problems << "expected exactly one latest-1.7.10 plate shredding route for ${material}, found ${entries.size()}"
+            } else {
+                def entry = entries[0]
+                def expectedRecipe = [
+                        type: 'reinhardtshbm:shredder',
+                        ingredient: [tag: "c:plates/${material}"],
+                        result: [id: "reinhardtshbm:powder_${material}"]
+                ]
+                if (entry.file.name != "plate_${material}_to_powder_${material}.json"
+                        || entry.recipe != expectedRecipe) {
+                    problems << "${entry.file.name} differs from the reviewed latest-1.7.10 plate-to-dust route"
+                }
+            }
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException('Shredder plate parity validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Shredder plate parity passed (10 latest-1.7.10 OreDict-backed plate routes; no synthetic plate recycling).')
     }
 }
 
@@ -9660,6 +9898,483 @@ tasks.register('validateModernOreGeology') {
             throw new GradleException("Modern ore geology validation failed:\n - " + problems.join('\n - '))
         }
         logger.lifecycle('Modern ore geology validation passed (unique stone/deepslate/nether blocks, generation, drops, tags, resources, and complete depth-system retirement)')
+    }
+}
+
+tasks.register('validateLegacyNoiseParity', JavaExec) {
+    group = 'verification'
+    description = 'Runs fixed Minecraft 1.7.10 NoiseGeneratorPerlin reference vectors used by legacy HBM geology.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('com.reinhardt.hbm.util.LegacyNoiseGeneratorPerlinVerification')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlin.java'),
+            file('src/test/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlinVerification.java')
+    )
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('validateLegacyStructureHeights', JavaExec) {
+    group = 'verification'
+    description = 'Guards explicit legacy depth clamps while allowing surface structures to follow modern terrain above Y=128.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('com.reinhardt.hbm.worldgen.structure.LegacyStructureHeightVerification')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyNbtStructure.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/structure/LegacyStructureHeightResolver.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyStructureSelection.java'),
+            file('src/test/java/com/reinhardt/hbm/worldgen/structure/LegacyStructureHeightVerification.java')
+    )
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('validateLegacyResourceStoneWorldgen') {
+    group = 'verification'
+    description = 'Guards all six latest-1.7.10 resource-stone variants and their exact legacy generation contracts.'
+    dependsOn tasks.named('validateLegacyNoiseParity')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/config/HbmConfig.java'),
+            file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java'),
+            file('src/main/java/com/reinhardt/hbm/registry/HbmWorldgenFeatures.java'),
+            file('src/main/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlin.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/ResourceOreLayer3DFeature.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/OreCaveFeature.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java'),
+            file('src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java'),
+            fileTree('src/main/resources/assets/reinhardtshbm') { include '**/stone_resource*' },
+            fileTree('src/main/resources/data/reinhardtshbm') {
+                include '**/*resource_layer*', '**/*stone_resource*', '**/*sulfur_cave*', '**/*asbestos_cave*'
+            }
+    )
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def problems = []
+        def readJson = { String path ->
+            File source = file(path)
+            if (!source.isFile()) {
+                problems << "Missing resource-stone file ${path}"
+                return null
+            }
+            parser.parseText(source.getText('UTF-8').replaceFirst('^\\uFEFF', ''))
+        }
+        def source = { String path -> file(path).getText('UTF-8').replaceFirst('^\\uFEFF', '') }
+
+        def variants = ['sulfur', 'asbestos', 'hematite', 'malachite', 'limestone', 'bauxite']
+        def blocksSource = source('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
+        variants.each { variant ->
+            String constant = "STONE_RESOURCE_${variant.toUpperCase(java.util.Locale.ROOT)}"
+            if (!blocksSource.contains("${constant} = registerBlock(\"stone_resource_${variant}\"")) {
+                problems << "Missing flattened ${variant} resource-stone block registration."
+            }
+            [
+                    "src/main/resources/assets/reinhardtshbm/blockstates/stone_resource_${variant}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/block/stone_resource_${variant}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/item/stone_resource_${variant}.json",
+                    "src/main/resources/assets/reinhardtshbm/textures/block/stone_resource.${variant}.png",
+                    "src/main/resources/data/reinhardtshbm/loot_table/blocks/stone_resource_${variant}.json"
+            ].findAll { !file(it).isFile() }.each {
+                problems << "Missing ${variant} resource-stone asset ${it}"
+            }
+        }
+
+        def customFeatures = [
+                sulfur   : 'sulfur_cave',
+                asbestos : 'asbestos_cave',
+                hematite : 'resource_layer_hematite',
+                malachite: 'resource_layer_malachite',
+                bauxite  : 'resource_layer_bauxite'
+        ]
+        customFeatures.each { variant, feature ->
+            def configured = readJson("src/main/resources/data/reinhardtshbm/worldgen/configured_feature/${feature}.json")
+            def placed = readJson("src/main/resources/data/reinhardtshbm/worldgen/placed_feature/${feature}.json")
+            def modifier = readJson("src/main/resources/data/reinhardtshbm/neoforge/biome_modifier/add_${feature}.json")
+            if (configured != null && (configured.type != "reinhardtshbm:${feature}" || configured.config != [:])) {
+                problems << "${variant} must use its dedicated empty-config feature ${feature}."
+            }
+            if (placed != null && (placed.feature != "reinhardtshbm:${feature}"
+                    || placed.placement != [[type: 'minecraft:biome']])) {
+                problems << "${variant} must invoke ${feature} exactly once per decorated Overworld chunk."
+            }
+            if (modifier != null && (modifier.type != 'neoforge:add_features'
+                    || modifier.biomes != '#minecraft:is_overworld'
+                    || modifier.features != "reinhardtshbm:${feature}"
+                    || modifier.step != 'underground_ores')) {
+                problems << "${variant} biome modifier is not wired to Overworld underground ores."
+            }
+        }
+
+        def limestoneConfigured = readJson('src/main/resources/data/reinhardtshbm/worldgen/configured_feature/stone_resource_limestone.json')
+        def limestoneTargets = limestoneConfigured?.config?.targets instanceof Collection
+                ? limestoneConfigured.config.targets.collectEntries { target ->
+                    [(String.valueOf(target?.target?.tag)): String.valueOf(target?.state?.Name)]
+                }
+                : [:]
+        if (limestoneConfigured != null && (limestoneConfigured.type != 'minecraft:ore'
+                || (limestoneConfigured.config?.size as Integer) != 16
+                || (limestoneConfigured.config?.discard_chance_on_air_exposure as Number).doubleValue() != 0.0D
+                || limestoneTargets != ['minecraft:stone_ore_replaceables': 'reinhardtshbm:stone_resource_limestone'])) {
+            problems << 'Limestone must remain one size-16 stone vein, matching latest 1.7.10.'
+        }
+        def limestonePlaced = readJson('src/main/resources/data/reinhardtshbm/worldgen/placed_feature/stone_resource_limestone.json')
+        def limestonePlacements = limestonePlaced?.placement instanceof Collection ? limestonePlaced.placement : []
+        def limestoneCount = limestonePlacements.find { it?.type == 'minecraft:count' }
+        def limestoneHeight = limestonePlacements.find { it?.type == 'minecraft:height_range' }
+        if (limestonePlaced != null && (limestonePlaced.feature != 'reinhardtshbm:stone_resource_limestone'
+                || (limestoneCount?.count as Integer) != 1
+                || limestoneHeight?.height?.type != 'minecraft:uniform'
+                || (limestoneHeight?.height?.min_inclusive?.absolute as Integer) != 25
+                || (limestoneHeight?.height?.max_inclusive?.absolute as Integer) != 54
+                || !limestonePlacements.any { it?.type == 'minecraft:in_square' }
+                || !limestonePlacements.any { it?.type == 'minecraft:biome' })) {
+            problems << 'Limestone placement must preserve one vein at Y=25..54 (old min 25 plus nextInt(30)).'
+        }
+        def limestoneModifier = readJson('src/main/resources/data/reinhardtshbm/neoforge/biome_modifier/add_stone_resource_limestone.json')
+        if (limestoneModifier != null && (limestoneModifier.biomes != '#minecraft:is_overworld'
+                || limestoneModifier.features != 'reinhardtshbm:stone_resource_limestone'
+                || limestoneModifier.step != 'underground_ores')) {
+            problems << 'Limestone biome modifier is not wired to Overworld underground ores.'
+        }
+
+        def layerSource = source('src/main/java/com/reinhardt/hbm/worldgen/ResourceOreLayer3DFeature.java')
+        [
+                '0.04D,', '0.25D,', '230.0D,',
+                '0.03D,', '0.15D,', '300.0D,',
+                '0.1D,', '275.0D,',
+                'new Random(worldSeed + 101L + id)',
+                'new Random(worldSeed + 102L + id)',
+                'new Random(worldSeed + 103L + id)',
+                'double nz = cacheX[ox][y];'
+        ].findAll { !layerSource.contains(it) }.each {
+            problems << "3D resource-layer parity contract is missing '${it}'."
+        }
+        def caveSource = source('src/main/java/com/reinhardt/hbm/worldgen/OreCaveFeature.java')
+        [
+                'HbmBlocks.STONE_RESOURCE_SULFUR, 0, 1.5D, 20, 30, 20',
+                'HbmBlocks.STONE_RESOURCE_ASBESTOS, 1, 1.75D, 20, 25, 20',
+                'level.getSeed() + (this.spikeMaterial * 31L) + this.yLevel'
+        ].findAll { !caveSource.contains(it) }.each {
+            problems << "Sulfur/asbestos cave parity contract is missing '${it}'."
+        }
+
+        def featureRegistry = source('src/main/java/com/reinhardt/hbm/registry/HbmWorldgenFeatures.java')
+        ['RESOURCE_LAYER_HEMATITE', 'RESOURCE_LAYER_BAUXITE', 'RESOURCE_LAYER_MALACHITE',
+         'SULFUR_CAVE', 'ASBESTOS_CAVE'].findAll { !featureRegistry.contains(it) }.each {
+            problems << "Missing resource-stone feature registration ${it}."
+        }
+        def configSource = source('src/main/java/com/reinhardt/hbm/config/HbmConfig.java')
+        ['ENABLE_SULFUR_CAVES', 'ENABLE_ASBESTOS_CAVES', 'ENABLE_HEMATITE_DEPOSITS',
+         'ENABLE_MALACHITE_DEPOSITS', 'ENABLE_BAUXITE_DEPOSITS'].findAll { !configSource.contains(it) }.each {
+            problems << "Missing resource-stone generation config ${it}."
+        }
+
+        def sharedNoiseConsumers = [
+                'src/main/java/com/reinhardt/hbm/worldgen/ResourceOreLayer3DFeature.java',
+                'src/main/java/com/reinhardt/hbm/worldgen/OreCaveFeature.java',
+                'src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java',
+                'src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java'
+        ]
+        sharedNoiseConsumers.findAll { !source(it).contains('LegacyNoiseGeneratorPerlin') }.each {
+            problems << "Legacy noise consumer does not use the exact shared 1.7.10 implementation: ${it}"
+        }
+        fileTree('src/main/java/com/reinhardt/hbm') { include '**/*.java' }.each { javaFile ->
+            String text = javaFile.getText('UTF-8')
+            if (text.contains('class LegacyImprovedNoise') || text.contains('class LegacyPerlin')) {
+                problems << "Incorrect duplicate legacy-noise implementation remains in ${project.relativePath(javaFile)}"
+            }
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException('Legacy resource-stone worldgen validation failed:\n - ' + problems.unique().join('\n - '))
+        }
+        logger.lifecycle('Legacy resource-stone worldgen validation passed (six variants, exact simplex noise, old seeds/scales/thresholds and complete biome wiring)')
+    }
+}
+
+tasks.register('validateLegacySchistParity') {
+    group = 'verification'
+    description = 'Guards the complete latest-1.7.10 graphitic-schist family, generation, processing and gas-shale behavior.'
+    dependsOn tasks.named('validateLegacyNoiseParity')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java'),
+            file('src/main/java/com/reinhardt/hbm/registry/HbmCapabilities.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java'),
+            file('src/main/java/com/reinhardt/hbm/item/GasShaleBlockItem.java'),
+            file('src/main/java/com/reinhardt/hbm/recipe/CrystallizerRecipe.java'),
+            file('src/main/java/com/reinhardt/hbm/blockentity/CrystallizerBlockEntity.java'),
+            file('src/main/java/com/reinhardt/hbm/integration/jei/LegacyFluidContainerJeiRecipe.java'),
+            file('src/main/resources/legacy/reinhardtshbm/blocks.txt'),
+            file('src/main/resources/legacy/reinhardtshbm/block_catalog.txt'),
+            fileTree('src/main/resources/assets/reinhardtshbm') { include '**/*gneiss*' },
+            fileTree('src/main/resources/data') { include '**/*gneiss*', '**/ores/*.json', '**/mineable/pickaxe.json', '**/needs_iron_tool.json' }
+    )
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def problems = []
+        def source = { String path -> file(path).getText('UTF-8').replaceFirst('^\\uFEFF', '') }
+        def readJson = { String path ->
+            File input = file(path)
+            if (!input.isFile()) {
+                problems << "Missing schist file ${path}"
+                return null
+            }
+            parser.parseText(input.getText('UTF-8').replaceFirst('^\\uFEFF', ''))
+        }
+        def requireFile = { String path ->
+            if (!file(path).isFile()) {
+                problems << "Missing schist asset ${path}"
+            }
+        }
+        def requireTagValue = { String path, String id ->
+            def tag = readJson(path)
+            if (tag != null && !(tag.values instanceof Collection && tag.values.contains(id))) {
+                problems << "${path} does not contain ${id}"
+            }
+        }
+
+        def blockIds = [
+                'stone_gneiss',
+                'ore_gneiss_iron',
+                'ore_gneiss_gold',
+                'ore_gneiss_uranium',
+                'ore_gneiss_uranium_scorched',
+                'ore_gneiss_copper',
+                'ore_gneiss_asbestos',
+                'ore_gneiss_lithium',
+                'ore_gneiss_schrabidium',
+                'ore_gneiss_rare',
+                'ore_gneiss_gas',
+                'gneiss_brick',
+                'gneiss_tile',
+                'gneiss_chiseled'
+        ]
+        blockIds.each { id ->
+            [
+                    "src/main/resources/assets/reinhardtshbm/blockstates/${id}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/block/${id}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/item/${id}.json",
+                    "src/main/resources/assets/reinhardtshbm/textures/block/${id}.png",
+                    "src/main/resources/data/reinhardtshbm/loot_table/blocks/${id}.json"
+            ].each(requireFile)
+        }
+
+        def blocksSource = source('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
+        blockIds.each { id ->
+            def quotedId = java.util.regex.Pattern.quote(id)
+            def flatRegistration = java.util.regex.Pattern.compile(
+                    "(?s)public\\s+static\\s+final\\s+DeferredBlock<Block>\\s+[A-Z0-9_]+\\s*=\\s*(?:registerBlock|ore|gasShale)\\(\\\"${quotedId}\\\""
+            ).matcher(blocksSource)
+            int registrations = 0
+            while (flatRegistration.find()) {
+                registrations++
+            }
+            if (registrations != 1) {
+                problems << "Schist id ${id} must have exactly one independent DeferredBlock registration, found ${registrations}."
+            }
+
+            def blockstate = readJson("src/main/resources/assets/reinhardtshbm/blockstates/${id}.json")
+            if (blockstate?.variants instanceof Map
+                    && blockstate.variants.keySet().any { key -> key == 'variant' || key.startsWith('variant=') }) {
+                problems << "Schist id ${id} still uses a metadata-style variant blockstate instead of a flattened id."
+            }
+            def itemModel = readJson("src/main/resources/assets/reinhardtshbm/models/item/${id}.json")
+            if (itemModel != null && itemModel.parent != "reinhardtshbm:block/${id}") {
+                problems << "Schist id ${id} does not own an independent item-model parent."
+            }
+        }
+        [
+                'STONE_GNEISS = registerBlock("stone_gneiss"',
+                'ORE_GNEISS_IRON = ore("ore_gneiss_iron"',
+                'ORE_GNEISS_GOLD = ore("ore_gneiss_gold"',
+                'ORE_GNEISS_URANIUM = ore("ore_gneiss_uranium"',
+                'ORE_GNEISS_URANIUM_SCORCHED = ore("ore_gneiss_uranium_scorched"',
+                'ORE_GNEISS_COPPER = ore("ore_gneiss_copper"',
+                'ORE_GNEISS_ASBESTOS = registerBlock("ore_gneiss_asbestos"',
+                'ORE_GNEISS_LITHIUM = ore("ore_gneiss_lithium"',
+                'ORE_GNEISS_SCHRABIDIUM = ore("ore_gneiss_schrabidium"',
+                'ORE_GNEISS_RARE = ore("ore_gneiss_rare"',
+                'ORE_GNEISS_GAS = gasShale("ore_gneiss_gas"',
+                'GNEISS_BRICK = registerBlock("gneiss_brick"',
+                'GNEISS_TILE = registerBlock("gneiss_tile"',
+                'GNEISS_CHISELED = registerBlock("gneiss_chiseled"'
+        ].findAll { !blocksSource.contains(it) }.each {
+            problems << "Missing schist block registration contract '${it}'."
+        }
+        def schistListStart = blocksSource.indexOf('public static final List<DeferredBlock<Block>> SCHIST_ORES = List.of(')
+        def schistListEnd = schistListStart >= 0 ? blocksSource.indexOf(');', schistListStart) : -1
+        def schistListSource = schistListStart >= 0 && schistListEnd > schistListStart
+                ? blocksSource.substring(schistListStart, schistListEnd)
+                : ''
+        ['ORE_GNEISS_IRON', 'ORE_GNEISS_GOLD', 'ORE_GNEISS_URANIUM', 'ORE_GNEISS_URANIUM_SCORCHED',
+         'ORE_GNEISS_COPPER', 'ORE_GNEISS_ASBESTOS', 'ORE_GNEISS_LITHIUM', 'ORE_GNEISS_SCHRABIDIUM',
+         'ORE_GNEISS_RARE', 'ORE_GNEISS_GAS'].findAll { !schistListSource.contains(it) }.each {
+            problems << "SCHIST_ORES is missing ${it}."
+        }
+
+        def worldgen = source('src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java')
+        [
+                'new OreEntry(25, 6, HbmBlocks.ORE_GNEISS_IRON)',
+                'new OreEntry(10, 6, HbmBlocks.ORE_GNEISS_GOLD)',
+                'new OreEntry(21, 6, HbmBlocks.ORE_GNEISS_URANIUM)',
+                'new OreEntry(36, 6, HbmBlocks.ORE_GNEISS_COPPER)',
+                'new OreEntry(6, 6, HbmBlocks.ORE_GNEISS_ASBESTOS)',
+                'new OreEntry(6, 6, HbmBlocks.ORE_GNEISS_LITHIUM)',
+                'new OreEntry(6, 6, HbmBlocks.ORE_GNEISS_RARE)',
+                'new OreEntry(15, 10, HbmBlocks.ORE_GNEISS_GAS)',
+                'target.is(BlockTags.STONE_ORE_REPLACEABLES)',
+                'new CachedNoise(worldSeed, new LegacyNoiseGeneratorPerlin(new Random(worldSeed), 4))'
+        ].findAll { !worldgen.contains(it) }.each {
+            problems << "Schist generation contract is missing '${it}'."
+        }
+        if (worldgen.count('new OreEntry(') != 8) {
+            problems << 'Schist generation must contain exactly eight naturally generated ore entries.'
+        }
+
+        def configured = readJson('src/main/resources/data/reinhardtshbm/worldgen/configured_feature/schist_stratum.json')
+        def placed = readJson('src/main/resources/data/reinhardtshbm/worldgen/placed_feature/schist_stratum.json')
+        def modifier = readJson('src/main/resources/data/reinhardtshbm/neoforge/biome_modifier/add_schist_stratum.json')
+        if (configured != null && (configured.type != 'reinhardtshbm:schist_stratum' || configured.config != [:])) {
+            problems << 'Schist configured feature is not the dedicated empty-config feature.'
+        }
+        if (placed != null && (placed.feature != 'reinhardtshbm:schist_stratum'
+                || placed.placement != [[type: 'minecraft:biome']])) {
+            problems << 'Schist stratum must run once per decorated biome chunk.'
+        }
+        if (modifier != null && (modifier.biomes != '#minecraft:is_overworld'
+                || modifier.features != 'reinhardtshbm:schist_stratum'
+                || modifier.step != 'underground_ores')) {
+            problems << 'Schist biome modifier is not wired to Overworld underground ores.'
+        }
+
+        [
+                'src/main/resources/data/c/tags/block/ores/copper.json'      : 'reinhardtshbm:ore_gneiss_copper',
+                'src/main/resources/data/c/tags/item/ores/copper.json'       : 'reinhardtshbm:ore_gneiss_copper',
+                'src/main/resources/data/c/tags/block/ores/asbestos.json'    : 'reinhardtshbm:ore_gneiss_asbestos',
+                'src/main/resources/data/c/tags/item/ores/asbestos.json'     : 'reinhardtshbm:ore_gneiss_asbestos',
+                'src/main/resources/data/c/tags/block/ores/rare_earths.json' : 'reinhardtshbm:ore_gneiss_rare',
+                'src/main/resources/data/c/tags/item/ores/rare_earths.json'  : 'reinhardtshbm:ore_gneiss_rare'
+        ].each(requireTagValue)
+        requireTagValue('src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json', 'reinhardtshbm:ore_gneiss_copper')
+        requireTagValue('src/main/resources/data/minecraft/tags/block/needs_iron_tool.json', 'reinhardtshbm:ore_gneiss_copper')
+
+        def smelting = [
+                iron             : ['minecraft:iron_ingot', 5.0D],
+                gold             : ['minecraft:gold_ingot', 5.0D],
+                uranium          : ['reinhardtshbm:ingot_uranium', 12.0D],
+                uranium_scorched : ['reinhardtshbm:ingot_uranium', 12.0D],
+                copper           : ['minecraft:copper_ingot', 5.0D],
+                lithium          : ['reinhardtshbm:lithium', 10.0D],
+                schrabidium      : ['reinhardtshbm:ingot_schrabidium', 256.0D]
+        ]
+        smelting.each { variant, expected ->
+            ['smelting', 'blasting'].each { method ->
+                def recipe = readJson("src/main/resources/data/reinhardtshbm/recipe/${method}_ore_gneiss_${variant}.json")
+                int expectedTime = method == 'smelting' ? 200 : 100
+                if (recipe != null && (recipe.type != "minecraft:${method}"
+                        || recipe.ingredient?.item != "reinhardtshbm:ore_gneiss_${variant}"
+                        || recipe.result?.id != expected[0]
+                        || (recipe.experience as Number).doubleValue() != expected[1]
+                        || (recipe.cookingtime as Integer) != expectedTime)) {
+                    problems << "${method} ore_gneiss_${variant} does not preserve the latest 1.7.10 output/XP contract."
+                }
+            }
+        }
+
+        def crystallizer = readJson('src/main/resources/data/reinhardtshbm/recipe/crystallizer/stone_gneiss.json')
+        if (crystallizer != null && (crystallizer.ingredient?.item != 'reinhardtshbm:stone_gneiss'
+                || crystallizer.acid?.fluid != 'peroxide'
+                || (crystallizer.acid?.amount as Integer) != 500
+                || (crystallizer.duration as Integer) != 100
+                || (crystallizer.productivity as Number).doubleValue() != 0.25D
+                || crystallizer.result?.id != 'reinhardtshbm:powder_lithium')) {
+            problems << 'Graphitic-schist crystallizer recipe must use 500 mB peroxide, 100 ticks and 0.25 productivity.'
+        }
+        def rockMill = readJson('src/main/resources/data/reinhardtshbm/recipe/rock_mill/gneiss.json')
+        def rockOutputs = rockMill?.outputs instanceof Collection
+                ? rockMill.outputs.collectEntries { [(String.valueOf(it?.stack?.id)): (it?.weight as Integer)] }
+                : [:]
+        if (rockMill != null && (rockMill.input?.ingredient?.item != 'reinhardtshbm:stone_gneiss'
+                || rockMill.input_fluid != [fluid: 'water', amount: 250]
+                || rockMill.output_fluid != [fluid: 'colloid', amount: 250]
+                || (rockMill.duration as Integer) != 200
+                || (rockMill.power as Integer) != 25
+                || rockOutputs != [
+                    'minecraft:gravel': 50,
+                    'minecraft:sand': 10,
+                    'reinhardtshbm:powder_lithium': 25,
+                    'reinhardtshbm:powder_niobium': 5,
+                    'reinhardtshbm:powder_uranium': 5,
+                    'reinhardtshbm:powder_gold': 5
+                ])) {
+            problems << 'Graphitic-schist rock-mill recipe no longer matches latest 1.7.10.'
+        }
+        def shredder = readJson('src/main/resources/data/reinhardtshbm/recipe/shredder/stone_gneiss_to_powder_lithium_tiny.json')
+        if (shredder != null && (shredder.ingredient?.item != 'reinhardtshbm:stone_gneiss'
+                || shredder.result?.id != 'reinhardtshbm:powder_lithium_tiny'
+                || (shredder.result?.count as Integer) != 1)) {
+            problems << 'Graphitic-schist shredder recipe no longer matches latest 1.7.10.'
+        }
+
+        def chiseledState = readJson('src/main/resources/assets/reinhardtshbm/blockstates/gneiss_chiseled.json')
+        def chiseledModel = readJson('src/main/resources/assets/reinhardtshbm/models/block/gneiss_chiseled.json')
+        if (chiseledState != null && (chiseledState.variants?.keySet() as Set) != (['axis=x', 'axis=y', 'axis=z'] as Set)) {
+            problems << 'Chiseled schist must preserve all three RotatedPillarBlock axes.'
+        }
+        if (chiseledModel != null && (chiseledModel.parent != 'minecraft:block/cube_column'
+                || chiseledModel.textures?.side != 'reinhardtshbm:block/gneiss_chiseled'
+                || chiseledModel.textures?.end != 'reinhardtshbm:block/gneiss_tile')) {
+            problems << 'Chiseled schist must use the old chiseled side and tile end textures.'
+        }
+
+        def gasShale = source('src/main/java/com/reinhardt/hbm/item/GasShaleBlockItem.java')
+        ['NORMAL_AMOUNT = 250', 'MODE_528_AMOUNT = 50', '"petroleum"', 'this.container.shrink(1)'].findAll {
+            !gasShale.contains(it)
+        }.each {
+            problems << "Gas-shale container contract is missing '${it}'."
+        }
+        if (!source('src/main/java/com/reinhardt/hbm/registry/HbmCapabilities.java').contains('HbmBlocks.ORE_GNEISS_GAS.get()')) {
+            problems << 'Gas shale is not registered as a NeoForge fluid-container capability.'
+        }
+        def fluidJei = source('src/main/java/com/reinhardt/hbm/integration/jei/LegacyFluidContainerJeiRecipe.java')
+        if (!fluidJei.contains('HbmBlocks.ORE_GNEISS_GAS.get().asItem()') || !fluidJei.contains('"petroleum"')) {
+            problems << 'Gas-shale petroleum extraction is absent from JEI.'
+        }
+
+        def crystallizerRecipeSource = source('src/main/java/com/reinhardt/hbm/recipe/CrystallizerRecipe.java')
+        def crystallizerMachineSource = source('src/main/java/com/reinhardt/hbm/blockentity/CrystallizerBlockEntity.java')
+        if (!crystallizerRecipeSource.contains('float productivity')
+                || !crystallizerRecipeSource.contains('optionalFieldOf("productivity", 0.05F)')
+                || !crystallizerMachineSource.contains('recipe.productivity()')) {
+            problems << 'Crystallizer recipes cannot preserve the old per-recipe productivity coefficient.'
+        }
+
+        def zh = readJson('src/main/resources/assets/reinhardtshbm/lang/zh_cn.json')
+        def en = readJson('src/main/resources/assets/reinhardtshbm/lang/en_us.json')
+        if (zh != null && zh['block.reinhardtshbm.stone_gneiss'] != '石墨页岩') {
+            problems << 'stone_gneiss Chinese name must remain 石墨页岩.'
+        }
+        if (zh != null && zh['block.reinhardtshbm.ore_gneiss_copper'] != '铜矿页岩') {
+            problems << 'Copper schist Chinese localization is missing.'
+        }
+        if (en != null && en['block.reinhardtshbm.stone_gneiss'] != 'Graphitic Schist') {
+            problems << 'stone_gneiss English name must remain Graphitic Schist.'
+        }
+
+        ['src/main/resources/legacy/reinhardtshbm/blocks.txt',
+         'src/main/resources/legacy/reinhardtshbm/block_catalog.txt'].each { catalog ->
+            if (!source(catalog).readLines().contains('ore_gneiss_copper')) {
+                problems << "${catalog} is missing ore_gneiss_copper."
+            }
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException('Legacy graphitic-schist validation failed:\n - ' + problems.unique().join('\n - '))
+        }
+        logger.lifecycle('Legacy graphitic-schist parity passed (14 flattened blocks, 8 generated ores, processing, tags, pillar model and gas-shale fluid behavior)')
     }
 }
 
@@ -10596,7 +11311,7 @@ tasks.register('validateLatestUpstreamRecipeExports', Exec) {
 
 tasks.register('validateLatestUpstreamMachineRecipes', Exec) {
     group = 'verification'
-    description = 'Guards every reviewed machine crafting/work-recipe delta from HBM 1.7.10 commit e674541d85f47fd267d6d99b7dc1f0595e031c05.'
+    description = 'Guards every reviewed machine crafting/work-recipe delta from HBM 1.7.10 commit 608fec4a83a1846864f0d7871f26408aabd3b5fc.'
     dependsOn tasks.named('validateMachineRecipeCoverage')
     dependsOn tasks.named('validateLatestUpstreamRecipeExports')
     workingDir project.projectDir
@@ -10627,7 +11342,7 @@ tasks.register('validateLatestUpstreamContent', Exec) {
 
 tasks.register('validateLatestUpstreamBehaviorParity') {
     group = 'verification'
-    description = 'Guards reviewed behavior deltas from HBM 1.7.10 commit e674541d85f47fd267d6d99b7dc1f0595e031c05.'
+    description = 'Guards reviewed behavior deltas from HBM 1.7.10 commit 608fec4a83a1846864f0d7871f26408aabd3b5fc.'
 
     def contracts = [
             'src/main/java/com/reinhardt/hbm/fluid/HbmThermalConversions.java': [
@@ -10712,10 +11427,67 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
                     'HbmItems.PILE_ROD_RGP',
                     'HbmItems.PILE_ROD_WASTE',
                     'HbmItems.PILE_ROD_THORIUM_FUEL'
+            ],
+            'src/main/java/com/reinhardt/hbm/item/HbmToolBehavior.java': [
+                    'FluidPipeBlockEntity originPipe = level.getBlockEntity(origin) instanceof FluidPipeBlockEntity pipe',
+                    'nextPipe.type() != originPipe.type()'
+            ],
+            'src/main/java/com/reinhardt/hbm/blockentity/BlastDoorBlockEntity.java': [
+                    'placed &= placeDummy(localAbove(y), false);',
+                    'door.placeDummy(door.localAbove(5), true);',
+                    'private boolean placeDummy(BlockPos pos, boolean force)',
+                    'if (!force) {'
+            ],
+            'src/main/java/com/reinhardt/hbm/item/FluidIdentifierItem.java': [
+                    'public static final int BOOKMARK_CAPACITY = 18;',
+                    'tag.getList(BOOKMARKS, Tag.TAG_STRING)',
+                    'saved.add(StringTag.valueOf(fluid.name()));'
+            ],
+            'src/main/java/com/reinhardt/hbm/client/screen/FluidIdentifierScreen.java': [
+                    'private static final int HEIGHT = 72;',
+                    'private static final int VISIBLE_FLUIDS = 18;',
+                    'if (button == 2)',
+                    'this.bookmarks.stream().map(HbmFluidDefinition::name).toList()'
+            ],
+            'src/main/java/com/reinhardt/hbm/network/SetFluidIdentifierBookmarksPayload.java': [
+                    'count > FluidIdentifierItem.BOOKMARK_CAPACITY',
+                    'HbmFluids.byName(name)',
+                    'FluidIdentifierItem.setBookmarks(stack, List.copyOf(validated));'
+            ],
+            'src/main/java/com/reinhardt/hbm/network/HbmNetwork.java': [
+                    'registrar.playToServer(SetFluidIdentifierBookmarksPayload.TYPE, SetFluidIdentifierBookmarksPayload.STREAM_CODEC, SetFluidIdentifierBookmarksPayload::handle);'
+            ],
+            'src/main/java/com/reinhardt/hbm/recipe/RockMillRecipe.java': [
+                    'Optional<CountedIngredient> input,',
+                    'CountedIngredient.CODEC.optionalFieldOf("input")',
+                    'if (input.isEmpty() && inputFluid.isEmpty())'
+            ],
+            'src/main/java/com/reinhardt/hbm/config/HbmConfig.java': [
+                    'HBM_STRUCTURE_SUBMARINE_WEIGHT = weight(builder, "submarineSpawnWeight"',
+                    'public static boolean lbsmFullSchrab()',
+                    'return lessBullshitMode();'
+            ],
+            'src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyStructureSelection.java': [
+                    'add(candidates, "submarine", "submarine", -10, 1, 128, false, oceanWeight(HbmConfig.HBM_STRUCTURE_SUBMARINE_WEIGHT), HbmLegacyStructureSelection::isOcean);'
+            ],
+            'src/main/java/com/reinhardt/hbm/client/sound/LambdaLaunchpadClientEffects.java': [
+                    '<= 100.0D * 100.0D)'
+            ],
+            'src/main/java/com/reinhardt/hbm/client/sound/SoyuzLaunchpadClientEffects.java': [
+                    'boolean particleRange = client.player != null',
+                    'if (venting && particleRange)'
             ]
     ]
 
+    def latestAssetHashes = [
+            'src/main/resources/assets/reinhardtshbm/models/obj/machines/fel.obj': '31C8F81DCFA031A10AB7FCC236126BA79C2E79494118A3C0A83D731488368886',
+            'src/main/resources/assets/reinhardtshbm/textures/models/machines/fel.png': '4C7E3EB12AF412B3C2BC7526EB0354918B23B6266763ABC501E94735F882DE19',
+            'src/main/resources/assets/reinhardtshbm/textures/gui/machine/gui_fluid.png': 'D8643689790A909AFDFE0A75A399FE7700368F99F61411CF81845F8FCEFF4A70',
+            'src/main/resources/data/reinhardtshbm/structure/submarine.nbt': '359156E82737288B7597FFB2D94EE93094C659E1B81DDFE859B737D2D6306252'
+    ]
+
     inputs.files contracts.keySet().collect { file(it) }
+    inputs.files latestAssetHashes.keySet().collect { file(it) }
     inputs.file file('src/main/java/com/reinhardt/hbm/registry/HbmItems.java')
 
     doLast {
@@ -10739,10 +11511,23 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
             problems << 'OpenComputers-only rtty_card must remain excluded from the in-scope NeoForge registry'
         }
 
+        def sha256 = { File input ->
+            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes)
+                    .collect { String.format('%02X', it & 0xff) }.join()
+        }
+        latestAssetHashes.each { relativePath, expectedHash ->
+            File asset = file(relativePath)
+            if (!asset.isFile()) {
+                problems << "missing latest-upstream asset: ${relativePath}"
+            } else if (sha256(asset) != expectedHash) {
+                problems << "${relativePath} no longer matches the audited 608fec4a upstream asset"
+            }
+        }
+
         if (!problems.isEmpty()) {
             throw new GradleException("Latest-upstream behavior parity validation failed:\n - " + problems.join('\n - '))
         }
-        logger.lifecycle('Latest-upstream behavior parity validation passed (PWR/RBMK/Zirnox, satellites, pile, elevator and native RTTY/RoR)')
+        logger.lifecycle('Latest-upstream behavior parity validation passed (608fec4a behavior, structures, assets and reviewed exclusions)')
     }
 }
 
@@ -10818,6 +11603,8 @@ tasks.register('validateLatestMachineCapabilityPorts') {
             network             : file('src/main/java/com/reinhardt/hbm/network/HbmNetwork.java'),
             lambdaLaunchpadBlock: file('src/main/java/com/reinhardt/hbm/block/LambdaLaunchpadBlock.java'),
             lambdaLaunchpad     : file('src/main/java/com/reinhardt/hbm/blockentity/LambdaLaunchpadBlockEntity.java'),
+            chemicalFactory     : file('src/main/java/com/reinhardt/hbm/blockentity/ChemicalFactoryBlockEntity.java'),
+            gasTurbine          : file('src/main/java/com/reinhardt/hbm/blockentity/GasTurbineBlockEntity.java'),
             rockMill            : file('src/main/java/com/reinhardt/hbm/blockentity/RockMillBlockEntity.java'),
             supercomputerBlock  : file('src/main/java/com/reinhardt/hbm/block/SupercomputerBlock.java'),
             supercomputer       : file('src/main/java/com/reinhardt/hbm/blockentity/SupercomputerBlockEntity.java'),
@@ -10934,15 +11721,41 @@ tasks.register('validateLatestMachineCapabilityPorts') {
 
         requireFragments('soyuzLaunchpad', [
                 'private static final List<AuthoredPort> AUTHORED_SERVICE_PORTS = authoredServicePorts();',
-                'for (int z = 3; z <= 7; z++)',
-                'new BlockPos(2, 0, z), Direction.WEST',
-                'new BlockPos(3, 0, z), Direction.EAST',
-                'for (int x = 2; x <= 3; x++)',
-                'new BlockPos(x, 0, 3), Direction.NORTH',
-                'new BlockPos(x, 0, 7), Direction.SOUTH',
+                'new AuthoredPort(new BlockPos(2, 1, 1), Direction.EAST)',
+                'new AuthoredPort(new BlockPos(2, 1, -1), Direction.EAST)',
+                'new AuthoredPort(new BlockPos(2, 1, -7), Direction.EAST)',
+                'new AuthoredPort(new BlockPos(2, 1, -9), Direction.EAST)',
+                'new AuthoredPort(new BlockPos(-10, 1, 1), Direction.WEST)',
+                'new AuthoredPort(new BlockPos(-10, 1, -1), Direction.WEST)',
+                'new AuthoredPort(new BlockPos(-10, 1, -7), Direction.WEST)',
+                'new AuthoredPort(new BlockPos(-10, 1, -9), Direction.WEST)',
+                'new AuthoredPort(new BlockPos(1, 1, -10), Direction.NORTH)',
+                'new AuthoredPort(new BlockPos(-1, 1, -10), Direction.NORTH)',
+                'new AuthoredPort(new BlockPos(-7, 1, -10), Direction.NORTH)',
+                'new AuthoredPort(new BlockPos(-9, 1, -10), Direction.NORTH)',
                 'SoyuzLaunchpadBlock.mapAuthoredOffset(facing, authored.offset())',
                 'private static Direction mapAuthoredPortFace(Direction facing, Direction authoredFace)'
         ])
+        if (text.soyuzLaunchpad.count('new AuthoredPort(') != 12) {
+            problems << 'Soyuz launchpad must expose exactly the 12 service ports from current TileEntityLaunchpadSoyuz#getPorts.'
+        }
+        requireFragments('gasTurbine', [
+                'connectorPort(corePos, facing, new BlockPos(-4, 1, 0), Direction.EAST, PortKind.STEAM)',
+                'mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))',
+                'mapGasTurbinePortFace(facing, Direction.WEST)'
+        ])
+        requireFragments('chemicalFactory', [
+                'private List<Port> powerPorts()',
+                'ArrayList<Port> ports = new ArrayList<>(26);',
+                'ports.addAll(coolantConnectorPorts());'
+        ])
+        int chemicalPowerStart = text.chemicalFactory.indexOf('private List<Port> powerPorts()')
+        int chemicalPowerEnd = text.chemicalFactory.indexOf('private List<Port> ioConnectorPorts()', chemicalPowerStart)
+        if (chemicalPowerStart < 0 || chemicalPowerEnd < 0) {
+            problems << 'Chemical factory power-port method boundaries are missing.'
+        } else if (text.chemicalFactory.substring(chemicalPowerStart, chemicalPowerEnd).contains('ioConnectorPorts()')) {
+            problems << 'Chemical factory process I/O faces must not be exposed as power connectors.'
+        }
         requireFragments('rockMill', [
                 'new AuthoredPort(new BlockPos(2, 0, 1), Direction.EAST)',
                 'new AuthoredPort(new BlockPos(2, 0, -1), Direction.EAST)',
@@ -11009,17 +11822,33 @@ tasks.register('validateLatestMachineCapabilityPorts') {
         if (!problems.isEmpty()) {
             throw new GradleException("Latest machine capability-port validation failed:\n - " + problems.join('\n - '))
         }
-        logger.lifecycle('Latest machine capability-port validation passed (deprecated Soyuz build/projection removed; direct-place Launchpad Soyuz 2,181-cell footprint; exact machine ports)')
+        logger.lifecycle('Latest machine capability-port validation passed (direct-place Soyuz footprint; 608fec4a Soyuz, gas-turbine and chemical-factory ports)')
     }
 }
 
 tasks.register('validateNuclearBlastParity') {
     group = 'verification'
-    description = 'Guards MK5 damage parity, true-damage semantics, bounded async work, and save-scoped blast task lifecycle.'
+    description = 'Guards latest-1.7.10 nuclear damage, special-warhead, fallout, GUI, configuration, and persistent-task parity.'
     def managerSource = file('src/main/java/com/reinhardt/hbm/explosion/NukeExplosionManager.java')
+    def specialExplosionSource = file('src/main/java/com/reinhardt/hbm/explosion/LegacySpecialNukeExplosionData.java')
+    def balefireManagerSource = file('src/main/java/com/reinhardt/hbm/explosion/BalefireExplosionManager.java')
     def legacyNukeSource = file('src/main/java/com/reinhardt/hbm/blockentity/LegacyNukeBlockEntity.java')
+    def legacyNukeBlockSource = file('src/main/java/com/reinhardt/hbm/block/LegacyNukeBlock.java')
+    def legacyNukeDefinitionSource = file('src/main/java/com/reinhardt/hbm/block/LegacyNukeDefinition.java')
+    def legacyNukeMenuSource = file('src/main/java/com/reinhardt/hbm/menu/LegacyNukeMenu.java')
+    def legacyNukeScreenSource = file('src/main/java/com/reinhardt/hbm/client/screen/LegacyNukeScreen.java')
+    def prototypeItemSource = file('src/main/java/com/reinhardt/hbm/item/PrototypeNukeBlockItem.java')
+    def falloutSource = file('src/main/java/com/reinhardt/hbm/worldgen/NuclearFalloutTerrainEffects.java')
+    def craterBiomeSource = file('src/main/java/com/reinhardt/hbm/worldgen/CraterBiomeEffects.java')
+    def configSource = file('src/main/java/com/reinhardt/hbm/config/HbmConfig.java')
     def trueDamageEventsSource = file('src/main/java/com/reinhardt/hbm/event/NuclearTrueDamageEvents.java')
     def radiationEventsSource = file('src/main/java/com/reinhardt/hbm/radiation/RadiationEvents.java')
+    def littleBoyRecipe = file('src/main/resources/data/reinhardtshbm/recipe/assembly_machine/nuke_boy.json')
+    def craterBiomeFiles = [
+            crater      : file('src/main/resources/data/reinhardtshbm/worldgen/biome/crater.json'),
+            crater_inner: file('src/main/resources/data/reinhardtshbm/worldgen/biome/crater_inner.json'),
+            crater_outer: file('src/main/resources/data/reinhardtshbm/worldgen/biome/crater_outer.json')
+    ]
     def trueDamageTags = [
             'bypasses_armor',
             'bypasses_cooldown',
@@ -11030,14 +11859,29 @@ tasks.register('validateNuclearBlastParity') {
             'bypasses_wolf_armor'
     ]
     inputs.file managerSource
+    inputs.files specialExplosionSource, balefireManagerSource
     inputs.file legacyNukeSource
+    inputs.files legacyNukeBlockSource, legacyNukeDefinitionSource, legacyNukeMenuSource,
+            legacyNukeScreenSource, prototypeItemSource, falloutSource, craterBiomeSource, configSource
     inputs.file trueDamageEventsSource
     inputs.file radiationEventsSource
+    inputs.file littleBoyRecipe
+    inputs.files craterBiomeFiles.values()
     inputs.files trueDamageTags.collect { file("src/main/resources/data/minecraft/tags/damage_type/${it}.json") }
 
     doLast {
         String source = managerSource.getText('UTF-8')
+        String specialSource = specialExplosionSource.getText('UTF-8')
+        String balefireSource = balefireManagerSource.getText('UTF-8')
         String nukeSource = legacyNukeSource.getText('UTF-8')
+        String nukeBlockSource = legacyNukeBlockSource.getText('UTF-8')
+        String nukeDefinitionSource = legacyNukeDefinitionSource.getText('UTF-8')
+        String nukeMenuSource = legacyNukeMenuSource.getText('UTF-8')
+        String nukeScreenSource = legacyNukeScreenSource.getText('UTF-8')
+        String prototypeSource = prototypeItemSource.getText('UTF-8')
+        String falloutTerrainSource = falloutSource.getText('UTF-8')
+        String craterSource = craterBiomeSource.getText('UTF-8')
+        String hbmConfigSource = configSource.getText('UTF-8')
         String trueDamageSource = trueDamageEventsSource.getText('UTF-8')
         String radiationSource = radiationEventsSource.getText('UTF-8')
         def parser = new groovy.json.JsonSlurper()
@@ -11061,10 +11905,35 @@ tasks.register('validateNuclearBlastParity') {
         if (source.contains('pendingDamagePulses')) {
             problems << 'per-tick MK5 damage snapshots must not accumulate in an unbounded backlog'
         }
-        if (!source.contains('private static final Map<ServerLevel, Queue<NukeTask>> TASKS = new IdentityHashMap<>();')
-                || !source.contains('public static void onLevelUnload(LevelEvent.Unload event)')
-                || !source.contains('tasks.forEach(NukeTask::cancel);')) {
-            problems << 'MK5 tasks must be scoped to a concrete level and cancelled when that level unloads'
+        if (!source.contains('private static final class PersistentTasks extends SavedData')
+                || !source.contains('level.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME)')
+                || !source.contains('ListTag list = tag.getList("tasks", Tag.TAG_COMPOUND);')
+                || !source.contains('list.add(task.save());')
+                || source.contains('private static final Map<ServerLevel, Queue<NukeTask>> TASKS')) {
+            problems << 'MK5 task ownership must remain per-dimension SavedData instead of a JVM-global level map'
+        }
+        if (!source.contains('PersistentTasks.get(level).suspendRuntimeWork();')
+                || !source.contains('this.tasks.forEach(NukeTask::suspend);')) {
+            problems << 'level unload must suspend transient MK5 futures without deleting persisted logical progress'
+        }
+        [
+                'tag.putInt("rayDirectionsConsumed", this.rayDirectionsConsumed);',
+                'tag.put("activeRay", this.activeRay.save());',
+                'tag.putLongArray("pendingDestroy", toLongArray(this.pendingDestroy));',
+                'tag.putLongArray("sortingBatch", toLongArray(this.sortingBatch));',
+                'tag.put("destroyedBlockMasks", masks);',
+                'addAll(task.pendingDestroy, tag.getLongArray("sortingBatch"));',
+                'task.activeRay = task.new RayScan(tag.getCompound("activeRay"));'
+        ].each { required ->
+            if (!source.contains(required)) {
+                problems << "MK5 save/reload continuation lost '${required}'"
+            }
+        }
+        if (!source.contains('LevelChunk chunk = chunkForSample(level,')
+                || !source.contains('return level.getChunk(chunkX, chunkZ);')
+                || !source.contains('if (sample == null) {')
+                || !source.contains('return -1;')) {
+            problems << 'an unloaded MK5 ray target must load at a bounded rate and pause the same ray coordinate instead of becoming air'
         }
         if (!source.contains('this.directionBatches.offer(batch, 100L, TimeUnit.MILLISECONDS)')
                 || !source.contains('while (!this.cancelled)')) {
@@ -11101,6 +11970,155 @@ tasks.register('validateNuclearBlastParity') {
                 || !nukeSource.contains('scheduleSoliniumNuke')
                 || !nukeSource.contains('scheduleMk5NoRadiation')) {
             problems << 'special stationary nukes must use their dedicated legacy entity-effect branches'
+        }
+        if (!source.contains('spawnTorex(level, x, y + 0.5D, z, 1.5F, 0);')) {
+            problems << 'Little Boy must retain its exact fixed 1.5 Torex scale'
+        }
+        [
+                'scheduleFleijaNuke(level, x, y, z, 150, false, true);',
+                'scheduleFleijaNuke(level, x + 0.5D, y + 0.5D, z + 0.5D,',
+                'dirty *= 0.25F;',
+                'Math.max(1, Math.min(150, (int) tnt)), 0, false',
+                'new Vec3(x + 0.5D, y + 5.0D, z + 0.5D)'
+        ].each { required ->
+            if (!source.contains(required)) {
+                problems << "custom-nuke stage priority/offset parity lost '${required}'"
+            }
+        }
+        if (!source.contains('private static boolean suppressFleija')
+                || !source.contains('distSqr(explosionCenter) < 90_000.0D')
+                || !source.contains('emitFieldSuppression(level, explosionCenter.getCenter());')
+                || !source.contains('emitFieldSuppression(level, field.getCenter());')) {
+            problems << 'Fleija, Prototype, Solinium, and custom Schrabidium must keep the 300-block field-disturber suppression path at both endpoints'
+        }
+        [
+                'public final class LegacySpecialNukeExplosionData extends SavedData',
+                'case FLEIJA -> breakFleijaColumn(level, x, z);',
+                'case SOLINIUM -> breakSoliniumColumn(level, x, z);',
+                'case BALEFIRE -> breakBalefireColumn(level, x, z);',
+                '!state.is(HbmBlocks.STATUE_ELB_F.get())',
+                'state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM)',
+                'state.is(HbmBlocks.BLOCK_SCHRABIDIUM_CLUSTER.get())',
+                'HbmBlocks.BLOCK_EUPHEMIUM_CLUSTER.get().defaultBlockState()',
+                'tag.putDouble("effectX", effectCenter.x);',
+                'ListTag list = tag.getList("tasks", Tag.TAG_COMPOUND);'
+        ].each { required ->
+            if (!specialSource.contains(required)) {
+                problems << "persistent dedicated Fleija/Solinium/Balefire parity lost '${required}'"
+            }
+        }
+        if (!balefireSource.contains('NukeExplosionManager.beginBalefireDetonation')
+                || !balefireSource.contains('LegacySpecialNukeExplosionData.Mode.BALEFIRE')) {
+            problems << 'Balefire must use its dedicated persistent terrain/damage task and green Torex setup'
+        }
+        [
+                'private boolean balefireStarted;',
+                'private int balefireTimer = 18_000;',
+                'public boolean startBalefireTimer()',
+                'balefireTimer = Math.max(1, Math.min(999, seconds)) * 20;',
+                'tag.putBoolean("balefireStarted", balefireStarted);',
+                'tag.putInt("balefireTimer", balefireTimer);'
+        ].each { required ->
+            if (!nukeSource.contains(required)) {
+                problems << "Balefire countdown persistence lost '${required}'"
+            }
+        }
+        if (!nukeMenuSource.contains('id >= 1_001 && id <= 1_999')
+                || !nukeMenuSource.contains('return nuke.startBalefireTimer();')
+                || !nukeMenuSource.contains('return new SimpleContainerData(17);')
+                || !nukeMenuSource.contains('(data.get(lowWordIndex) & 0xFFFF)')
+                || !nukeMenuSource.contains('Float.floatToRawIntBits(value)')
+                || !nukeScreenSource.contains('new EditBox')
+                || !nukeScreenSource.contains('handleInventoryButtonClick(menu.containerId, 1_000 + seconds)')) {
+            problems << 'nuke GUI sync must preserve full custom-payload floats and expose the Balefire 1..999-second timer/start action'
+        }
+        if (!nukeBlockSource.contains('definition != LegacyNukeDefinition.PROTOTYPE')
+                || !nukeBlockSource.contains('getPath().equals("igniter")')
+                || !prototypeSource.contains('tooltip.reinhardtshbm.nuke_prototype.1')
+                || !prototypeSource.contains('tooltip.reinhardtshbm.nuke_prototype.2')) {
+            problems << 'Prototype must retain manual igniter activation and its explanatory item lore'
+        }
+        if (!falloutTerrainSource.contains('public final class NuclearFalloutTerrainEffects extends SavedData')
+                || !falloutTerrainSource.contains('LevelChunk chunk = level.getChunk(chunkX, chunkZ);')
+                || !falloutTerrainSource.contains('FallingBlockEntity.fall(level, fallingPos, fallingState)')
+                || !falloutTerrainSource.contains('falling.dropItem = false;')
+                || !falloutTerrainSource.contains('state.is(HbmBlocks.VOLCANO_CORE.get())')
+                || !falloutTerrainSource.contains('HbmBlocks.VOLCANO_RAD_CORE.get().defaultBlockState()')
+                || !falloutTerrainSource.contains('!state.getFluidState().isEmpty()')
+                || !falloutTerrainSource.contains('innerChunks.removeFirst()')
+                || !falloutTerrainSource.contains('tickDelay = Math.max(0, configuredTickDelay - 1);')
+                || !falloutTerrainSource.contains('CraterBiomeEffects.applyToChunk(level, chunk, task.center, task.scale, outer);')) {
+            problems << 'fallout terrain work must persist, load center-out queued chunks, preserve legacy delay/fluid/core semantics, restore non-dropping falls, and convert crater biomes'
+        }
+        [
+                'scale >= 150 && percent < 15.0D',
+                'scale >= 100 && percent < 55.0D',
+                'level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(chunk));',
+                'living.isInWaterRainOrBubble()',
+                'HbmConfig.CRATER_INNER_BIOME_RADIATION',
+                'HbmConfig.CRATER_BIOME_RADIATION',
+                'HbmConfig.CRATER_OUTER_BIOME_RADIATION'
+        ].each { required ->
+            if (!craterSource.contains(required)) {
+                problems << "crater-biome conversion/radiation parity lost '${required}'"
+            }
+        }
+        if (!radiationSource.contains('chunkRadiation += CraterBiomeEffects.radiationPerSecond(living);')) {
+            problems << 'living entities must receive persistent crater-biome radiation every tick'
+        }
+        [
+                '.define("enableCraterBiomes", true)',
+                '.defineInRange("craterBiomeRadiation", 5.0D, 0.0D, Double.MAX_VALUE)',
+                '.defineInRange("craterInnerBiomeRadiation", 25.0D, 0.0D, Double.MAX_VALUE)',
+                '.defineInRange("craterOuterBiomeRadiation", 0.5D, 0.0D, Double.MAX_VALUE)',
+                '.defineInRange("craterBiomeWaterMultiplier", 5.0D, 0.0D, Double.MAX_VALUE)',
+                'nukeRadius(builder, "boyRadius", "Little Boy", 120)',
+                'nukeRadius(builder, "tsarRadius", "Tsar Bomba", 500)',
+                '.defineInRange("blastSpeed", 1_024, 1, 1_000_000)',
+                '.defineInRange("falloutRangePercent", 100, 0, 1_000)',
+                '.defineInRange("falloutDelay", 4, 0, 200)'
+        ].each { required ->
+            if (!hbmConfigSource.contains(required)) {
+                problems << "latest-1.7.10 nuclear configuration default lost '${required}'"
+            }
+        }
+        def boyRecipeDefinition
+        try {
+            boyRecipeDefinition = parser.parse(littleBoyRecipe)
+        } catch (Exception ex) {
+            problems << "${project.relativePath(littleBoyRecipe)} is not valid JSON: ${ex.message}"
+        }
+        if (boyRecipeDefinition != null
+                && (!(boyRecipeDefinition.blueprint_pools instanceof Collection)
+                || !boyRecipeDefinition.blueprint_pools.contains('528.controller'))) {
+            problems << 'Little Boy assembly must be visible in the 528 controller blueprint pool'
+        }
+        def expectedCraterColors = [
+                crater      : [grass: 5263440, foliage: 6975545, sky: 5397074],
+                crater_inner: [grass: 3158064, foliage: 6975545, sky: 4344386],
+                crater_outer: [grass: 7300946, foliage: 6975545, sky: 7049609]
+        ]
+        craterBiomeFiles.each { name, biomeFile ->
+            def biome
+            try {
+                biome = parser.parse(biomeFile)
+            } catch (Exception ex) {
+                problems << "${project.relativePath(biomeFile)} is not valid JSON: ${ex.message}"
+                return
+            }
+            def colors = expectedCraterColors[name]
+            if (biome.has_precipitation != false
+                    || biome.effects?.water_color != 5263392
+                    || biome.effects?.grass_color != colors.grass
+                    || biome.effects?.foliage_color != colors.foliage
+                    || biome.effects?.sky_color != colors.sky) {
+                problems << "${name} lost the audited dry-crater water/grass/foliage/sky colors"
+            }
+            if (!(biome.spawners?.creature instanceof Collection) || !biome.spawners.creature.isEmpty()
+                    || !(biome.spawners?.ambient instanceof Collection) || !biome.spawners.ambient.isEmpty()
+                    || !(biome.spawners?.water_creature instanceof Collection) || !biome.spawners.water_creature.isEmpty()) {
+                problems << "${name} must retain the legacy cleared passive/ambient/water spawn lists"
+            }
         }
         trueDamageTags.each { tagName ->
             File tagFile = file("src/main/resources/data/minecraft/tags/damage_type/${tagName}.json")
@@ -11153,7 +12171,7 @@ tasks.register('validateNuclearBlastParity') {
         if (!problems.isEmpty()) {
             throw new GradleException("Nuclear blast parity validation failed:\n - " + problems.join('\n - '))
         }
-        logger.lifecycle('Nuclear blast validation passed (5,000 max true damage, legacy range/falloff, save-scoped cancellable async work, staged yields, special branches)')
+        logger.lifecycle('Nuclear blast validation passed (true damage, persisted MK5/special/fallout tasks, unloaded-chunk continuation, custom branches, Balefire/Prototype UI, crater biomes/radiation, config and 528 recipe)')
     }
 }
 
@@ -11980,6 +12998,8 @@ tasks.register('deployClientMod') {
     dependsOn tasks.named('validateCinnabarProcessingParity')
     dependsOn tasks.named('validateModernOreGeology')
     dependsOn tasks.named('validateRecipeBaseline')
+    dependsOn tasks.named('validatePolymerRecyclingParity')
+    dependsOn tasks.named('validateShredderPlateParity')
     dependsOn tasks.named('validateCraneRecipeParity')
     dependsOn tasks.named('validateCapacitorParity')
     dependsOn tasks.named('validateNuclearBlastParity')
@@ -12253,8 +13273,14 @@ tasks.named('build') {
     dependsOn tasks.named('validateRecipeSemantics')
     dependsOn tasks.named('validateCinnabarProcessingParity')
     dependsOn tasks.named('validateModernOreGeology')
+    dependsOn tasks.named('validateLegacyNoiseParity')
+    dependsOn tasks.named('validateLegacyStructureHeights')
+    dependsOn tasks.named('validateLegacyResourceStoneWorldgen')
+    dependsOn tasks.named('validateLegacySchistParity')
     dependsOn tasks.named('validateChunkSlicedOilWorldgen')
     dependsOn tasks.named('validateRecipeBaseline')
+    dependsOn tasks.named('validatePolymerRecyclingParity')
+    dependsOn tasks.named('validateShredderPlateParity')
     dependsOn tasks.named('validateCraneRecipeParity')
     dependsOn tasks.named('validateCapacitorParity')
     dependsOn tasks.named('validateNuclearBlastParity')
@@ -12292,7 +13318,13 @@ tasks.named('check') {
     dependsOn tasks.named('validateLangFiles')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateMachineRecipeModeMatrix')
+    dependsOn tasks.named('validatePolymerRecyclingParity')
+    dependsOn tasks.named('validateShredderPlateParity')
     dependsOn tasks.named('validateModernOreGeology')
+    dependsOn tasks.named('validateLegacyNoiseParity')
+    dependsOn tasks.named('validateLegacyStructureHeights')
+    dependsOn tasks.named('validateLegacyResourceStoneWorldgen')
+    dependsOn tasks.named('validateLegacySchistParity')
     dependsOn tasks.named('validateChunkSlicedOilWorldgen')
     dependsOn tasks.named('validateMixerFluidTankRouting')
     dependsOn tasks.named('validateLatestModeRadarLootAndTrainParity')

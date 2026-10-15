@@ -1,26 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [
-    "HHH",
-    "SIS",
-    "WWW"
-  ],
+  "pattern": ["HHH", "SIS", "WWW"],
   "key": {
-    "H": {
-      "tag": "c:ingots/hard_plastic"
-    },
-    "S": {
-      "item": "reinhardtshbm:wire_dense_bscco"
-    },
-    "I": {
-      "item": "reinhardtshbm:pellet_charged"
-    },
-    "W": {
-      "item": "reinhardtshbm:wire_red_copper"
-    }
+    "H": { "tag": "c:ingots/hard_plastic" },
+    "S": { "item": "reinhardtshbm:wire_dense_bscco" },
+    "I": { "item": "reinhardtshbm:pellet_charged" },
+    "W": { "item": "reinhardtshbm:wire_red_copper" }
   },
-  "result": {
-    "id": "reinhardtshbm:circuit_chip_quantum"
-  }
+  "result": { "id": "reinhardtshbm:circuit_chip_quantum" }
 }

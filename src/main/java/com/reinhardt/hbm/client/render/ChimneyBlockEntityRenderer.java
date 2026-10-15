@@ -42,7 +42,7 @@ public class ChimneyBlockEntityRenderer implements LongRangeBlockEntityRenderer<
 
     @Override
     public AABB getRenderBoundingBox(ChimneyBlockEntity blockEntity) {
-        // Exact face-used OBJ extrema; the renderer applies no local transform.
+        // Exact face-used OBJ extrema after the legacy 180-degree core pivot.
         if (blockEntity.getBlockState().is(HbmBlocks.CHIMNEY_INDUSTRIAL.get())) {
             return industrialChimneyRenderBounds(blockEntity.getBlockPos());
         }
@@ -52,6 +52,7 @@ public class ChimneyBlockEntityRenderer implements LongRangeBlockEntityRenderer<
     private static void renderBrickChimney(BlockState state, PoseStack poseStack,
                                            MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
+        applyLegacyChimneyTransform(poseStack);
         STATIC_MESHES.renderCutoutNoCull(BRICK, poseStack, state, packedLight, packedOverlay);
         poseStack.popPose();
     }
@@ -59,8 +60,21 @@ public class ChimneyBlockEntityRenderer implements LongRangeBlockEntityRenderer<
     private static void renderIndustrialChimney(BlockState state, PoseStack poseStack,
                                                 MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
+        applyLegacyChimneyTransform(poseStack);
         STATIC_MESHES.renderCutoutNoCull(INDUSTRIAL, poseStack, state, packedLight, packedOverlay);
         poseStack.popPose();
+    }
+
+    /**
+     * Direct equivalent of the legacy TESR's {@code translate(0.5, 0, 0.5)}
+     * followed by a 180-degree Y rotation.  The ported OBJ coordinates are
+     * half a block positive on X/Z, so the final local translation restores
+     * the original mesh origin rather than rotating around the wrong corner.
+     */
+    private static void applyLegacyChimneyTransform(PoseStack poseStack) {
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+        poseStack.translate(-0.5F, 0.0F, -0.5F);
     }
 
     private static AABB brickChimneyRenderBounds(BlockPos pos) {

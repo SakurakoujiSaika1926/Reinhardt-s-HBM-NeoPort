@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:nitra_small"
+    },
+    {
+      "item": "reinhardtshbm:nitra_small"
+    },
+    {
+      "item": "reinhardtshbm:nitra_small"
+    },
+    {
+      "item": "reinhardtshbm:syringe_metal_empty"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:syringe_metal_stimpak",
+    "count": 1
+  }
+}

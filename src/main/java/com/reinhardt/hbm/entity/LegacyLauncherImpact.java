@@ -43,10 +43,8 @@ public final class LegacyLauncherImpact {
             case "missile_anti_ballistic" -> antiBallisticImpact(server, missile, pos);
             case "missile_test" -> missileTest(server, pos);
             case "missile_micro" -> NukeExplosionManager.scheduleMicroNuke(server, pos.x, pos.y + .5D, pos.z, 35);
-            case "missile_schrabidium" -> {
-                if (!NukeExplosionManager.isFleijaSuppressed(server, BlockPos.containing(pos)))
+            case "missile_schrabidium" ->
                     NukeExplosionManager.scheduleFleijaNuke(server, pos.x, pos.y, pos.z, 20);
-            }
             case "missile_bhole" -> {
                 LegacyProjectileUtil.standardExplosion(missile, pos, 1.5F, true);
                 LegacyBlackHoleEntity.spawn(level, pos, 1.5F, false);

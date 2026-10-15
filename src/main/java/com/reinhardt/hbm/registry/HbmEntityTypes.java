@@ -38,6 +38,7 @@ import com.reinhardt.hbm.entity.LegacyVortexEntity;
 import com.reinhardt.hbm.entity.LegacyBlackHoleEntity;
 import com.reinhardt.hbm.entity.LegacyEmpEntity;
 import com.reinhardt.hbm.entity.LegacyTomEntity;
+import com.reinhardt.hbm.entity.LegacyTomCloudEntity;
 import com.reinhardt.hbm.entity.LegacyFallingNukeEntity;
 import com.reinhardt.hbm.entity.LegacyBurningFoeqEntity;
 import com.reinhardt.hbm.entity.MeteorEntity;
@@ -652,6 +653,12 @@ public final class HbmEntityTypes {
                     .<LegacyTomEntity>of(LegacyTomEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(63).updateInterval(1)
                     .build("entity_tom"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyTomCloudEntity>> LEGACY_TOM_CLOUD =
+            ENTITY_TYPES.register("entity_tom_cloud", () -> EntityType.Builder
+                    .<LegacyTomCloudEntity>of(LegacyTomCloudEntity::new, MobCategory.MISC)
+                    .sized(20.0F, 40.0F).fireImmune().clientTrackingRange(63).updateInterval(1)
+                    .build("entity_tom_cloud"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<LegacyFallingNukeEntity>> LEGACY_FALLING_NUKE =
             ENTITY_TYPES.register("entity_falling_bomb", () -> EntityType.Builder

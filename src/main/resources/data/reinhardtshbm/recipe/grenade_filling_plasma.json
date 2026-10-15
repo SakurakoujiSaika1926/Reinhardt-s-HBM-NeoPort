@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" C ","KWK"],"key":{"C":{"item":"reinhardtshbm:circuit_capacitor_board"},"K":{"item":"reinhardtshbm:cell_tritium"},"W":{"item":"reinhardtshbm:plate_cast_weaponsteel"}},"result":{"id":"reinhardtshbm:grenade_filling_plasma","count":4}}

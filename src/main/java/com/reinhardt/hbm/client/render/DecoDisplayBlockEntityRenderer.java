@@ -116,6 +116,10 @@ public final class DecoDisplayBlockEntityRenderer implements BlockEntityRenderer
         applyWatchPose(poseStack);
         Item watch = BuiltInRegistries.ITEM.get(ReinhardtsHBM.id("watch"));
         if (watch != Items.AIR) {
+            // The watch is minecraft:item/generated.  RenderDecoBlockAlt used
+            // the old in-frame flat-item scale, not a unit-sized item model.
+            poseStack.scale(LegacyItemFrameScale.FLAT_ITEM_SCALE,
+                    LegacyItemFrameScale.FLAT_ITEM_SCALE, LegacyItemFrameScale.FLAT_ITEM_SCALE);
             Minecraft.getInstance().getItemRenderer().renderStatic(
                     new ItemStack(watch), ItemDisplayContext.FIXED,
                     packedLight, packedOverlay, poseStack, bufferSource, null, 0
@@ -204,8 +208,12 @@ public final class DecoDisplayBlockEntityRenderer implements BlockEntityRenderer
 
             poseStack.pushPose();
             applyWatchPose(poseStack);
-            // The generated watch item occupies the canonical fixed-item unit cube.
-            builder.includeBox(poseStack, -0.5F, -0.5F, -0.0625F, 0.5F, 0.5F, 0.0625F);
+            // RenderDecoBlockAlt used RenderItem.renderInFrame for this
+            // minecraft:item/generated watch; retain its 20/39 flat-item size.
+            float watchScale = LegacyItemFrameScale.FLAT_ITEM_SCALE;
+            builder.includeBox(poseStack,
+                    -0.5F * watchScale, -0.5F * watchScale, -0.0625F * watchScale,
+                    0.5F * watchScale, 0.5F * watchScale, 0.0625F * watchScale);
             poseStack.popPose();
 
             poseStack.pushPose();

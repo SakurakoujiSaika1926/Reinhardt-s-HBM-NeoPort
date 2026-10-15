@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_polymer"
+    },
+    "B": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "reinhardtshbm:wire_red_copper"
+    },
+    "D": {
+      "item": "reinhardtshbm:coil_tungsten"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:machine_detector",
+    "count": 1
+  }
+}

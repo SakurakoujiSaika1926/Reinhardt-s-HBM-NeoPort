@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["P", "S"],
+  "key": {
+    "P": { "tag": "c:dusts/phosphorus" },
+    "S": { "tag": "c:rods/wooden" }
+  },
+  "result": { "id": "reinhardtshbm:matchstick", "count": 24 }
+}

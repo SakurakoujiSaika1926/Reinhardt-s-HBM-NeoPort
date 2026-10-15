@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_purple"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 5
+          }
+        }
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored",
+    "count": 8,
+    "components": {
+      "minecraft:custom_model_data": 10,
+      "minecraft:custom_data": {
+        "meta": 10
+      }
+    }
+  }
+}

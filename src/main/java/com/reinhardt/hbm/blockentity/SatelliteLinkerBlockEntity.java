@@ -30,9 +30,9 @@ public final class SatelliteLinkerBlockEntity extends BlockEntity implements Mac
     public static final int SLOT_RANDOMIZE = 2;
     public static final int SLOT_COUNT = 3;
 
-    private static final int[] SLOTS_TOP = {SLOT_SOURCE};
-    private static final int[] SLOTS_BOTTOM = {SLOT_TARGET};
-    private static final int[] SLOTS_SIDE = {SLOT_RANDOMIZE};
+    // TileEntityMachineSatLinker exposed only its copy-output slot to sided
+    // inventory access.  The source and randomizer remain manual-only.
+    private static final int[] SLOTS_ACCESSIBLE = {SLOT_TARGET};
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 
@@ -94,17 +94,24 @@ public final class SatelliteLinkerBlockEntity extends BlockEntity implements Mac
         setChanged();
     }
 
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return isSatelliteChip(stack); }
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        if (side == Direction.UP) return SLOTS_TOP;
-        if (side == Direction.DOWN) return SLOTS_BOTTOM;
-        return SLOTS_SIDE;
+        return SLOTS_ACCESSIBLE;
     }
 
-    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot >= 0 && slot < SLOT_COUNT; }
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return slot == SLOT_TARGET && isSatelliteChip(stack);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot == SLOT_TARGET
+                && SatelliteChipItem.frequency(this.items.get(SLOT_SOURCE))
+                == SatelliteChipItem.frequency(this.items.get(SLOT_TARGET));
+    }
     @Override public boolean stillValid(Player player) { return MachineDummyMenuAccess.stillValid(this, player); }
 
     @Override

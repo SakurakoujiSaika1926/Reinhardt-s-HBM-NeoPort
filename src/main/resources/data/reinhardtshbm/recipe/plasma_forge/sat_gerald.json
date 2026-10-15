@@ -75,15 +75,15 @@
     },
     {
       "ingredient": {
-        "item": "reinhardtshbm:drive_disk_orbitdata_processed"
+        "item": "reinhardtshbm:circuit_crystal"
       },
-      "count": 16
+      "count": 12
     },
     {
       "ingredient": {
-        "item": "reinhardtshbm:coin_ufo"
+        "item": "reinhardtshbm:drive_disk_orbitdata_processed"
       },
-      "count": 1
+      "count": 16
     }
   ],
   "result": {

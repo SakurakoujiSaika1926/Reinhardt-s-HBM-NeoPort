@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.FusionMachineBlock;
-import com.reinhardt.hbm.block.LegacyVariantBlock;
 import com.reinhardt.hbm.block.LargeMachineBlock;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
@@ -173,10 +172,16 @@ public class FusionTorusStructBlockEntity extends BlockEntity {
     }
 
     private static boolean matchesComponent(Level level, BlockPos pos, int variant) {
-        BlockState state = level.getBlockState(pos);
-        return state.is(HbmBlocks.FUSION_COMPONENT.get())
-                && state.hasProperty(LegacyVariantBlock.VARIANT)
-                && state.getValue(LegacyVariantBlock.VARIANT) == variant;
+        return level.getBlockState(pos).is(componentFor(variant));
+    }
+
+    private static Block componentFor(int variant) {
+        return switch (variant) {
+            case 1 -> HbmBlocks.FUSION_COMPONENT_BSCCO_WELDED.get();
+            case 2 -> HbmBlocks.FUSION_COMPONENT_BLANKET.get();
+            case 3 -> HbmBlocks.FUSION_COMPONENT_MOTOR.get();
+            default -> HbmBlocks.FUSION_COMPONENT.get();
+        };
     }
 
     private static void buildTorus(Level level, BlockPos corePos) {

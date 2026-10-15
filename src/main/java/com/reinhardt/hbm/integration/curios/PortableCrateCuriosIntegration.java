@@ -53,43 +53,6 @@ public final class PortableCrateCuriosIntegration {
         player.openMenu(provider, buffer -> buffer.writeByte(kind.ordinal()));
     }
 
-    /**
-     * Maps the extra slot drawn beside the vanilla inventory to Curios' real slot.
-     * The server owns both the carried stack and the Curios mutation so a stale
-     * client cannot duplicate or overwrite a crate.
-     */
-    public static void clickMappedSlot(ServerPlayer player) {
-        if (player.containerMenu != player.inventoryMenu) {
-            return;
-        }
-
-        IDynamicStackHandler handler = findHandler(player).orElse(null);
-        if (handler == null || handler.getSlots() <= 0) {
-            return;
-        }
-
-        ItemStack equipped = handler.getStackInSlot(0);
-        ItemStack carried = player.containerMenu.getCarried();
-        if (equipped.isEmpty()) {
-            if (!PortableCrateStorage.isCrate(carried)) {
-                return;
-            }
-            handler.setStackInSlot(0, carried.copyWithCount(1));
-            carried.shrink(1);
-            player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
-        } else if (carried.isEmpty()) {
-            handler.setStackInSlot(0, ItemStack.EMPTY);
-            player.containerMenu.setCarried(equipped.copy());
-        } else if (PortableCrateStorage.isCrate(carried) && carried.getCount() == 1) {
-            handler.setStackInSlot(0, carried.copy());
-            player.containerMenu.setCarried(equipped.copy());
-        } else {
-            return;
-        }
-
-        player.containerMenu.broadcastChanges();
-    }
-
     private static void onItemPickupPre(ItemEntityPickupEvent.Pre event) {
         Player player = event.getPlayer();
         ItemEntity entity = event.getItemEntity();

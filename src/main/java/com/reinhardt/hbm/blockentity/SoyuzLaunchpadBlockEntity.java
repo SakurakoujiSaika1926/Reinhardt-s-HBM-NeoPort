@@ -89,13 +89,9 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
     };
 
     /*
-     * LaunchpadSoyuz gained a power/fluid/inventory proxy in upstream commit
-     * 36ef9ea303 at the same time that this exact 2 x 8 x 5 service annex was
-     * added to fillSpace.  The old implementation omitted every makeExtra
-     * call, leaving the proxy factory unreachable.  Keep the authored
-     * structure unchanged and expose only the ground-level exterior of that
-     * already-authored annex.  Coordinates are in the model's EAST-authored
-     * basis; rotation below remains machine-specific.
+     * Exact service ports from the current 1.7.10 TileEntityLaunchpadSoyuz.
+     * Coordinates are resolved once in the model's EAST-authored basis; the
+     * dedicated launch-pad transform below handles the other three facings.
      */
     private static final List<AuthoredPort> AUTHORED_SERVICE_PORTS = authoredServicePorts();
 
@@ -796,16 +792,20 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
     }
 
     private static List<AuthoredPort> authoredServicePorts() {
-        ArrayList<AuthoredPort> ports = new ArrayList<>(18);
-        for (int z = 3; z <= 7; z++) {
-            ports.add(new AuthoredPort(new BlockPos(2, 0, z), Direction.WEST));
-            ports.add(new AuthoredPort(new BlockPos(3, 0, z), Direction.EAST));
-        }
-        for (int x = 2; x <= 3; x++) {
-            ports.add(new AuthoredPort(new BlockPos(x, 0, 3), Direction.NORTH));
-            ports.add(new AuthoredPort(new BlockPos(x, 0, 7), Direction.SOUTH));
-        }
-        return List.copyOf(ports);
+        return List.of(
+                new AuthoredPort(new BlockPos(2, 1, 1), Direction.EAST),
+                new AuthoredPort(new BlockPos(2, 1, -1), Direction.EAST),
+                new AuthoredPort(new BlockPos(2, 1, -7), Direction.EAST),
+                new AuthoredPort(new BlockPos(2, 1, -9), Direction.EAST),
+                new AuthoredPort(new BlockPos(-10, 1, 1), Direction.WEST),
+                new AuthoredPort(new BlockPos(-10, 1, -1), Direction.WEST),
+                new AuthoredPort(new BlockPos(-10, 1, -7), Direction.WEST),
+                new AuthoredPort(new BlockPos(-10, 1, -9), Direction.WEST),
+                new AuthoredPort(new BlockPos(1, 1, -10), Direction.NORTH),
+                new AuthoredPort(new BlockPos(-1, 1, -10), Direction.NORTH),
+                new AuthoredPort(new BlockPos(-7, 1, -10), Direction.NORTH),
+                new AuthoredPort(new BlockPos(-9, 1, -10), Direction.NORTH)
+        );
     }
 
     /** Dedicated face transform paired with SoyuzLaunchpadBlock#mapAuthoredOffset. */

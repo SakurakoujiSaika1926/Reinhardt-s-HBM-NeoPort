@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$referenceCommit = "e674541d85f47fd267d6d99b7dc1f0595e031c05"
+$referenceCommit = "608fec4a83a1846864f0d7871f26408aabd3b5fc"
 $problems = [System.Collections.Generic.List[string]]::new()
 $checks = 0
 
@@ -253,7 +253,7 @@ Assert-ShapedRecipe 'rtty_designator.json' @('R', 'C', 'T') @{
 # New latest-upstream recipe families are exact sets, not merely non-empty directories.
 Assert-FileSet 'rock_mill' @(
     'bauxite.json', 'clay.json', 'cobblestone.json', 'gneiss.json', 'gravel.json',
-    'hematite.json', 'netherrack.json', 'sand.json', 'soul_sand.json'
+    'hematite.json', 'netherrack.json', 'sand.json', 'soul_sand.json', 'colloid.json'
 )
 Assert-FileSet 'supercomputer' @(
     'beigeprints.json', 'blueprints.json', 'copyflightcalc.json', 'copyfligthdata.json',
@@ -288,6 +288,7 @@ $assemblyRoutes = @(
     @('launchpad_soyuz_expensive.json', 'ass.launchpadsoyuz', 1200, 5000, 'reinhardtshbm:launchpad_soyuzx1'),
     @('launchpad_lambda.json', 'ass.launchpadlambda', 1200, 5000, 'reinhardtshbm:launchpad_lambdax1'),
     @('launchpad_lambda_expensive.json', 'ass.launchpadlambda', 1200, 5000, 'reinhardtshbm:launchpad_lambdax1'),
+    @('sat_dock.json', 'ass.satdock', 100, 5000, 'reinhardtshbm:sat_dockx1'),
     @('part_generic_alclad.json', 'ass.alclad', 200, 50000, 'reinhardtshbm:part_generic_alcladx1'),
     @('part_generic_alclad_titanium.json', 'ass.titaniumconstruction', 600, 1000, 'reinhardtshbm:part_generic_alcladx1'),
     @('missile_soyuz.json', 'ass.soyuz', 6000, 25000, 'reinhardtshbm:missile_soyuzx1'),
@@ -398,6 +399,113 @@ $paExpensive = @{
 foreach ($file in $paExpensive.Keys) {
     $recipe = Read-Recipe "assembly_machine/$file"
     if ($null -ne $recipe) { Assert-Sequence "assembly_machine/$file ingredients" (Ingredient-Keys $recipe.ingredients) $paExpensive[$file] }
+}
+
+# Recipe corrections introduced after the previous e674541 parity baseline.
+$latestAssemblyIngredientChanges = @{
+    'machine_vacuum_distill_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_bronze_tubesx2', 'item:reinhardtshbm:item_expensive_ferro_platingx2',
+        'item:reinhardtshbm:pipe_dura_steelx16', 'item:reinhardtshbm:motor_bismuthx3',
+        'item:reinhardtshbm:circuit_chip_bismoidx16', 'item:reinhardtshbm:item_expensive_computerx1'
+    )
+    'machine_catalytic_reformer_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_bronze_tubesx2', 'tag:c:ingots/niobiumx8',
+        'tag:c:ingots/resistant_alloyx4', 'item:reinhardtshbm:pipe_dura_steelx16',
+        'item:reinhardtshbm:motor_bismuthx8', 'item:reinhardtshbm:circuit_bismoidx4',
+        'item:reinhardtshbm:item_expensive_computerx1'
+    )
+    'machine_hydrotreater_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_bronze_tubesx2', 'tag:c:ingots/niobiumx8',
+        'tag:c:ingots/resistant_alloyx4', 'item:reinhardtshbm:pipe_dura_steelx16',
+        'item:reinhardtshbm:motor_bismuthx8', 'item:reinhardtshbm:circuit_bismoidx4',
+        'item:reinhardtshbm:item_expensive_computerx1'
+    )
+    'machine_strand_caster_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_steel_platingx8', 'tag:c:ingots/firebrickx16',
+        'item:reinhardtshbm:shell_steelx4', 'tag:c:concretesx8'
+    )
+    'machine_hephaestus_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_heavy_framex4', 'tag:c:ingots/niobiumx16',
+        'tag:c:ingots/rubberx16', 'tag:c:glass_blocks/quartzx16'
+    )
+    'fusion_core_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_bronze_tubesx4', 'item:reinhardtshbm:item_expensive_plasticx8',
+        'item:reinhardtshbm:item_expensive_computerx1', 'item:reinhardtshbm:circuit_bismoidx8',
+        'item:reinhardtshbm:drive_flash_particlesimx16'
+    )
+    'watz_element_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_ferro_platingx3', 'item:reinhardtshbm:item_expensive_plasticx8',
+        'item:reinhardtshbm:plate_cast_saturnitex3', 'item:reinhardtshbm:plate_cast_zirconiumx3'
+    )
+    'watz_cooler_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_ferro_platingx3', 'item:reinhardtshbm:item_expensive_plasticx4'
+    )
+    'watz_casing_tcalloy_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_ferro_platingx6', 'item:reinhardtshbm:plate_welded_tcalloyx1',
+        'item:reinhardtshbm:plate_welded_steelx2'
+    )
+    'watz_casing_cdalloy_expensive.json' = @(
+        'item:reinhardtshbm:item_expensive_ferro_platingx6', 'item:reinhardtshbm:plate_welded_cdalloyx1',
+        'item:reinhardtshbm:plate_welded_steelx2'
+    )
+    'launchpad_soyuz.json' = @(
+        'item:reinhardtshbm:concrete_rebarx64', 'item:reinhardtshbm:plate_welded_steelx48',
+        'tag:c:plates/welded_resistant_alloyx12', 'tag:c:ingots/hard_plasticx24',
+        'item:reinhardtshbm:motorx24', 'item:reinhardtshbm:circuit_controller_advancedx1'
+    )
+    'launchpad_lambda.json' = @(
+        'item:reinhardtshbm:concrete_rebarx64', 'item:reinhardtshbm:plate_welded_steelx24',
+        'item:reinhardtshbm:motor_bismuthx4', 'item:reinhardtshbm:circuit_controller_advancedx1',
+        'item:reinhardtshbm:drive_disk_flightdata_processedx1'
+    )
+    'missile_lambda.json' = @(
+        'item:reinhardtshbm:part_generic_alcladx32', 'item:reinhardtshbm:ingot_tungsten_carbidex12',
+        'item:reinhardtshbm:rocket_fuelx64', 'item:reinhardtshbm:circuit_basicx24',
+        'item:reinhardtshbm:drive_disk_flightdata_processedx1'
+    )
+    'sat_dock.json' = @(
+        'tag:c:ingots/resistant_alloyx2', 'tag:c:ingots/hard_plasticx8',
+        'item:reinhardtshbm:circuit_controllerx1'
+    )
+}
+foreach ($file in $latestAssemblyIngredientChanges.Keys) {
+    $recipe = Read-Recipe "assembly_machine/$file"
+    if ($null -ne $recipe) {
+        Assert-Sequence "assembly_machine/$file latest ingredients" (Ingredient-Keys $recipe.ingredients) $latestAssemblyIngredientChanges[$file]
+    }
+}
+
+$rockColloid = Read-Recipe 'rock_mill/colloid.json'
+if ($null -ne $rockColloid) {
+    Assert-Equal 'rock_mill/colloid.json type' $rockColloid.type 'reinhardtshbm:rock_mill'
+    Assert-Equal 'rock_mill/colloid.json item input absent' ($null -eq $rockColloid.PSObject.Properties['input']) $true
+    Assert-Equal 'rock_mill/colloid.json fluid input' (Fluid-Key $rockColloid.input_fluid) 'colloidx1000@p0'
+    Assert-Equal 'rock_mill/colloid.json duration' $rockColloid.duration 100
+    Assert-Equal 'rock_mill/colloid.json power' $rockColloid.power 25
+    Assert-Sequence 'rock_mill/colloid.json outputs' @($rockColloid.outputs | ForEach-Object { "$(Stack-Key $_.stack)@$([int]$_.weight)" }) @('minecraft:sandx1@1')
+}
+
+$geraldNormal = Read-Recipe 'plasma_forge/sat_gerald.json'
+if ($null -ne $geraldNormal) {
+    Assert-Sequence 'plasma_forge/sat_gerald.json latest inputs' (Ingredient-Keys $geraldNormal.input_items) @(
+        'item:reinhardtshbm:plate_cast_schrabidatex64', 'item:reinhardtshbm:plate_cast_schrabidatex64',
+        'item:reinhardtshbm:wire_dense_bsccox64', 'item:reinhardtshbm:wire_dense_bsccox64',
+        'item:reinhardtshbm:det_nukex64', 'item:reinhardtshbm:part_generic_hdex64',
+        'item:reinhardtshbm:part_generic_hdex64', 'item:reinhardtshbm:part_generic_hdex64',
+        'item:reinhardtshbm:part_generic_hdex64', 'item:reinhardtshbm:circuit_controller_quantumx64',
+        'item:reinhardtshbm:circuit_crystalx12', 'item:reinhardtshbm:drive_disk_orbitdata_processedx16'
+    )
+}
+$geraldExpensive = Read-Recipe 'plasma_forge/sat_gerald_expensive.json'
+if ($null -ne $geraldExpensive) {
+    Assert-Sequence 'plasma_forge/sat_gerald_expensive.json latest inputs' (Ingredient-Keys $geraldExpensive.input_items) @(
+        'item:reinhardtshbm:plate_cast_schrabidatex64', 'item:reinhardtshbm:wire_dense_bsccox64',
+        'item:reinhardtshbm:det_nukex64', 'item:reinhardtshbm:item_expensive_cmb_tubesx64',
+        'item:reinhardtshbm:item_expensive_cmb_tubesx64', 'item:reinhardtshbm:part_generic_hdex64',
+        'item:reinhardtshbm:part_generic_hdex64', 'item:reinhardtshbm:part_generic_hdex64',
+        'item:reinhardtshbm:circuit_controller_quantumx64', 'item:reinhardtshbm:circuit_crystalx64',
+        'item:reinhardtshbm:item_expensive_computerx64', 'item:reinhardtshbm:drive_disk_orbitdata_processedx64'
+    )
 }
 
 # Weighted nitra output: one roll at completion with the exact upstream pool.
@@ -743,7 +851,9 @@ if (-not (Test-Path -LiteralPath $assemblyDirectory -PathType Container)) {
     # The latest upstream's projection-built struct_soyuz_core route belongs to
     # the explicitly deprecated Soyuz implementation; the direct-place
     # launchpad_soyuz replacement remains covered above.
-    Assert-Equal 'assembly unconditional recipe files' $unconditional 554
+    # Low-pressure steam is now intentionally container-compatible, which adds
+    # its unconditional fill and drain pair alongside the other fluid packs.
+    Assert-Equal 'assembly unconditional recipe files' $unconditional 557
 }
 
 $lines = [System.Collections.Generic.List[string]]::new()

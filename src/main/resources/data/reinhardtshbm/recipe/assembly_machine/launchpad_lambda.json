@@ -11,7 +11,7 @@
   "power": 5000,
   "ingredients": [
     { "ingredient": { "item": "reinhardtshbm:concrete_rebar" }, "count": 64 },
-    { "ingredient": { "item": "reinhardtshbm:plate_welded_steel" }, "count": 12 },
+    { "ingredient": { "item": "reinhardtshbm:plate_welded_steel" }, "count": 24 },
     { "ingredient": { "item": "reinhardtshbm:motor_bismuth" }, "count": 4 },
     { "ingredient": { "item": "reinhardtshbm:circuit_controller_advanced" }, "count": 1 },
     { "ingredient": { "item": "reinhardtshbm:drive_disk_flightdata_processed" }, "count": 1 }

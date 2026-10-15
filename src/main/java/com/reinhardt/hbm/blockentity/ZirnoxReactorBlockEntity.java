@@ -93,6 +93,13 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
     private boolean active;
     private boolean redstonePowered;
     private int rttySlot;
+    /**
+     * Bit mask for fuel positions that must not accept new fuel rods.
+     *
+     * <p>This is deliberately not consulted by the core simulation, so protecting
+     * an empty position can never disable an installed rod or alter reactor physics.</p>
+     */
+    private int disabledRodLoadingSlots;
     private final MachineFoundationState foundation = new MachineFoundationState();
 
     private final ContainerData menuData = new ContainerData() {
@@ -186,6 +193,25 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
 
     public boolean redstonePowered() {
         return this.redstonePowered;
+    }
+
+    public boolean isRodSlotLoadingEnabled(int slot) {
+        return slot >= 0
+                && slot < ROD_SLOT_COUNT
+                && (this.disabledRodLoadingSlots & (1 << slot)) == 0;
+    }
+
+    /**
+     * Toggles whether a fuel rod may be inserted into an empty core position.
+     * Installed rods are unaffected.
+     */
+    public boolean toggleRodSlotLoading(int slot) {
+        if (slot < 0 || slot >= ROD_SLOT_COUNT || !this.items.get(slot).isEmpty()) {
+            return false;
+        }
+        this.disabledRodLoadingSlots ^= 1 << slot;
+        sync();
+        return true;
     }
 
     public void toggleActive() {
@@ -360,7 +386,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot >= 0 && slot < ROD_SLOT_COUNT) {
-            return stack.getItem() instanceof ZirnoxRodItem;
+            return isRodSlotLoadingEnabled(slot) && stack.getItem() instanceof ZirnoxRodItem;
         }
         if (slot == CO2_INPUT_SLOT) {
             return canDrainFluid(stack, carbonDioxide());
@@ -434,6 +460,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
         tag.putInt("Output", this.output);
         tag.putBoolean("Active", this.active);
         tag.putBoolean("RedstonePowered", this.redstonePowered);
+        tag.putInt("DisabledRodLoadingSlots", this.disabledRodLoadingSlots);
         tag.put("Steam", this.steam.save());
         tag.put("CarbonDioxide", this.carbonDioxide.save());
         tag.put("Water", this.water.save());
@@ -452,6 +479,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
         this.output = tag.getInt("Output");
         this.active = tag.getBoolean("Active");
         this.redstonePowered = tag.getBoolean("RedstonePowered");
+        this.disabledRodLoadingSlots = tag.getInt("DisabledRodLoadingSlots") & ((1 << ROD_SLOT_COUNT) - 1);
         this.steam.load(tag.getCompound("Steam"));
         this.carbonDioxide.load(tag.getCompound("CarbonDioxide"));
         this.water.load(tag.getCompound("Water"));

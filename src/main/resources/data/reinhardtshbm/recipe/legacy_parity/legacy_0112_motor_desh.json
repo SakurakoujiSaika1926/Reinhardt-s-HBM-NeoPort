@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_polymer"
+      },
+      {
+        "item": "reinhardtshbm:ingot_bakelite"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:wire_dense_gold"
+    },
+    "C": {
+      "item": "reinhardtshbm:ingot_desh"
+    },
+    "D": {
+      "item": "reinhardtshbm:motor"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:motor_desh",
+    "count": 1
+  }
+}

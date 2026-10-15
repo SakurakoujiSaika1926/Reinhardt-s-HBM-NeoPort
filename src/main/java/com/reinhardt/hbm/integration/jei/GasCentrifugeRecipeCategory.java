@@ -27,19 +27,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.Optional;
 
 public class GasCentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder<GasCentrifugeRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_centrifuge_gas.png");
+    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_centrifuge_gas.png");
     private static final int TANK_CAPACITY = 8_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated progress;
 
     public GasCentrifugeRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 100);
+        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_GASCENT.get()));
-
-        IDrawableStatic progressStatic = helper.createDrawable(TEXTURE, 206, 52, 36, 13);
-        this.progress = helper.createAnimatedDrawable(progressStatic, 80, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -65,31 +61,30 @@ public class GasCentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<GasCentrifugeRecipe> holder, IFocusGroup focuses) {
         GasCentrifugeRecipe recipe = holder.value();
-        addFluid(builder.addInputSlot(15, 16), recipe.input().fluid(), recipe.input().amount());
+        addFluid(builder.addInputSlot(47, 24), recipe.input().fluid(), recipe.input().amount());
+        int outputIndex = 0;
         if (recipe.hasFluidOutput()) {
-            addFluid(builder.addOutputSlot(137, 16), recipe.output().fluid(), recipe.output().amount());
+            addFluid(builder.addOutputSlot(outputPosition(outputIndex)[0], outputPosition(outputIndex)[1]), recipe.output().fluid(), recipe.output().amount());
+            outputIndex++;
         }
 
         for (int index = 0; index < recipe.results().size(); index++) {
-            int x = 71 + index % 2 * 18;
-            int y = 53 + index / 2 * 18;
+            int[] position = outputPosition(outputIndex++);
+            int x = position[0];
+            int y = position[1];
             builder.addOutputSlot(x, y)
                     .addItemStack(recipe.results().get(index).copy());
         }
 
         if (recipe.highSpeed()) {
-            upgradeStack().ifPresent(stack -> builder.addSlot(RecipeIngredientRole.CATALYST, 69, 15).addItemStack(stack));
+            upgradeStack().ifPresent(stack -> builder.addSlot(RecipeIngredientRole.CATALYST, 3, 42).addItemStack(stack));
         }
     }
 
     @Override
     public void draw(RecipeHolder<GasCentrifugeRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         GasCentrifugeRecipe recipe = holder.value();
-        this.progress.draw(guiGraphics, 70, 35);
-        guiGraphics.drawString(Minecraft.getInstance().font, fluidName(recipe.input().fluid()), 14, 75, 0x404040, false);
-        if (recipe.hasFluidOutput()) {
-            guiGraphics.drawString(Minecraft.getInstance().font, fluidName(recipe.output().fluid()), 136, 75, 0x404040, false);
-        }
+        // The legacy gas-centrifuge sheet contains the fixed processing diagram.
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, com.reinhardt.hbm.fluid.HbmFluidDefinition definition, int amount) {
@@ -97,13 +92,18 @@ public class GasCentrifugeRecipeCategory implements IRecipeCategory<RecipeHolder
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 52)
+        slot.setFluidRenderer(TANK_CAPACITY, false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }
 
-    private static String fluidName(com.reinhardt.hbm.fluid.HbmFluidDefinition definition) {
-        return Component.translatable(definition.translationKey()).getString();
+    private static int[] outputPosition(int index) {
+        return switch (index) {
+            case 0 -> new int[]{129, 15};
+            case 1 -> new int[]{147, 15};
+            case 2 -> new int[]{129, 33};
+            default -> new int[]{147, 33};
+        };
     }
 
     private static Optional<ItemStack> upgradeStack() {

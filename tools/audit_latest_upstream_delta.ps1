@@ -215,7 +215,8 @@ function Get-BlockStatus(
     [hashtable]$English,
     [hashtable]$Chinese,
     [System.Collections.Generic.HashSet[string]]$ProducedRecipeIds,
-    [string]$Id
+    [string]$Id,
+    [bool]$RequiresRecipe = $true
 ) {
     $registered = Test-SourceLiteral $BlockSource $Id
     if (-not $registered) {
@@ -278,7 +279,12 @@ function Get-BlockStatus(
     $en = $English.ContainsKey("block.reinhardtshbm.$Id")
     $zh = $Chinese.ContainsKey("block.reinhardtshbm.$Id")
     $recipe = $ProducedRecipeIds.Contains("reinhardtshbm:$Id")
-    $complete = $registered -and $blockstate -and $blockModel -and $itemModel -and $loot -and $en -and $zh -and $recipe
+    # A missing recipe is only a port gap when the upstream content actually
+    # has a survival crafting route.  The two pneumatic storage endpoints were
+    # registered by current upstream but deliberately have no recipe result in
+    # its complete source tree; fabricating one here would be a behavior change,
+    # not a parity fix.
+    $complete = $registered -and $blockstate -and $blockModel -and $itemModel -and $loot -and $en -and $zh -and (-not $RequiresRecipe -or $recipe)
     return [pscustomobject]@{
         Registered = $registered
         Blockstate = $blockstate
@@ -288,6 +294,7 @@ function Get-BlockStatus(
         English = $en
         Chinese = $zh
         Recipe = $recipe
+        RequiresRecipe = $RequiresRecipe
         Complete = $complete
     }
 }
@@ -405,6 +412,15 @@ $blockTargets = [ordered]@{
     pneumatic_storage_importer = @('pneumatic_storage_importer')
     red_pylon_steel = @('red_pylon_steel')
 }
+
+# These endpoints exist in current upstream (608fec4a) but there is no
+# reference to either one as a crafting result anywhere in that upstream tree.
+# Keep this list narrowly scoped and audited: it documents upstream's explicit
+# creative-only state rather than granting a blanket recipe exemption.
+$upstreamRecipeExemptBlocks = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+    'pneumatic_storage_exporter',
+    'pneumatic_storage_importer'
+))
 
 $dependencyGroups = @{
     coal_eternal = 'Forgotten-room acquisition and fuel behavior'
@@ -553,11 +569,18 @@ $lines.Add('|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
 
 foreach ($sourceId in $blockTargets.Keys) {
     foreach ($target in $blockTargets[$sourceId]) {
-        $status = Get-BlockStatus $ProjectRoot $blockSource $english $chinese $producedRecipeIds $target
-        $lines.Add("| ``$sourceId`` | ``$target`` | $($dependencyGroups[$sourceId]) | $(Mark $status.Registered) | $(Mark $status.Blockstate) | $(Mark $status.BlockModel) | $(Mark $status.ItemModel) | $(Mark $status.Loot) | $(Mark $status.English) | $(Mark $status.Chinese) | $(Mark $status.Recipe) | $(Mark $status.Complete) |")
+        $requiresRecipe = -not $upstreamRecipeExemptBlocks.Contains($target)
+        $status = Get-BlockStatus $ProjectRoot $blockSource $english $chinese $producedRecipeIds $target $requiresRecipe
+        $recipeStatus = if ($status.Recipe) { 'yes' } elseif (-not $status.RequiresRecipe) { 'upstream: none' } else { 'no' }
+        $lines.Add("| ``$sourceId`` | ``$target`` | $($dependencyGroups[$sourceId]) | $(Mark $status.Registered) | $(Mark $status.Blockstate) | $(Mark $status.BlockModel) | $(Mark $status.ItemModel) | $(Mark $status.Loot) | $(Mark $status.English) | $(Mark $status.Chinese) | $recipeStatus | $(Mark $status.Complete) |")
         if (-not $status.Complete) { $incompleteTargets.Add("block:$target") }
     }
 }
+
+$lines.Add('')
+$lines.Add('### Upstream no-recipe endpoints')
+$lines.Add('')
+$lines.Add('- ``pneumatic_storage_importer`` and ``pneumatic_storage_exporter`` are registered in current upstream but have no upstream crafting output. They remain creative-only here; no synthetic survival recipe has been introduced.')
 
 $lines.Add('')
 $lines.Add('## Removed upstream registry ids (review only)')

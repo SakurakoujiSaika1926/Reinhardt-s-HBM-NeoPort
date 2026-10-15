@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$referenceCommit = 'e674541d85f47fd267d6d99b7dc1f0595e031c05'
+$referenceCommit = '608fec4a83a1846864f0d7871f26408aabd3b5fc'
 $knownHandling = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
     'CODE_TABLE', 'DYNAMIC_FOUNDRY', 'FILTERED_DEPRECATED_CHAIN', 'FILTERED_SYSTEM',
     'RETIRED', 'SHARED_FUSION_TABLE', 'STATIC', 'STATIC_PLUS_DYNAMIC',
@@ -174,7 +174,7 @@ $missingOldPacks = @(Compare-Object @($oldPack | Where-Object { $_ -ne 'custom_d
 if ($missingOldPacks.Count -gt 0) {
     $problems.Add("Latest-upstream built-in fluid packs missing from modern port: $($missingOldPacks -join ', ')")
 }
-$expectedModernPackAdditions = @('acid_fluid', 'heuf6', 'hydrazine', 'leuf6', 'meuf6', 'mud_fluid', 'toxic_fluid', 'watz_heavy')
+$expectedModernPackAdditions = @('acid_fluid', 'heuf6', 'hydrazine', 'leuf6', 'meuf6', 'mud_fluid', 'spentsteam', 'toxic_fluid', 'watz_heavy')
 $actualModernPackAdditions = @(Compare-Object $oldPack $currentPack |
         Where-Object SideIndicator -eq '=>' | ForEach-Object InputObject | Sort-Object)
 if (($actualModernPackAdditions -join '|') -cne (($expectedModernPackAdditions | Sort-Object) -join '|')) {

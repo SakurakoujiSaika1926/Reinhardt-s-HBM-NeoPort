@@ -15,12 +15,10 @@ import net.minecraft.world.item.ItemStack;
 public final class WatzConstructionRecipeCategory implements IRecipeCategory<WatzConstructionJeiRecipe> {
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawable arrow;
 
     public WatzConstructionRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createBlankDrawable(166, 62);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.STRUCT_WATZ_CORE.get()));
-        this.arrow = helper.getRecipeArrow();
     }
 
     @Override
@@ -45,19 +43,21 @@ public final class WatzConstructionRecipeCategory implements IRecipeCategory<Wat
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, WatzConstructionJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, recipe.materials().size() + 1, 1);
         for (int i = 0; i < recipe.materials().size(); i++) {
             int x = 4 + i % 3 * 18;
             int y = 8 + i / 3 * 18;
             builder.addInputSlot(x, y).addItemStack(recipe.materials().get(i).copy());
         }
-        builder.addSlot(RecipeIngredientRole.CATALYST, 74, 17).addItemStack(recipe.tool().copy());
-        builder.addSlot(RecipeIngredientRole.CATALYST, 98, 17).addItemStack(recipe.core().copy());
+        builder.addInputSlot(74, 17).addItemStack(recipe.tool().copy());
         builder.addOutputSlot(147, 17).addItemStack(recipe.result().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, recipe.core().copy());
     }
 
     @Override
     public void draw(WatzConstructionJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.arrow.draw(guiGraphics, 121, 18);
+        LegacyNeiPanel.drawUniversal(guiGraphics, recipe.materials().size() + 1, 1);
     }
 }

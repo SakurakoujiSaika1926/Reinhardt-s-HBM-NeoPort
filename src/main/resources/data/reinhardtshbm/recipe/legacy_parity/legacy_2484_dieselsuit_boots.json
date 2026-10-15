@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "B B"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:red_wool"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_steel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:dieselsuit_boots",
+    "count": 1
+  }
+}

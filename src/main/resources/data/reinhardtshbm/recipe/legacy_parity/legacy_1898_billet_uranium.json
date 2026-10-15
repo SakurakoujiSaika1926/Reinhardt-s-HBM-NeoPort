@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:billet_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u238"
+    },
+    {
+      "item": "reinhardtshbm:nugget_u235"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:billet_uranium",
+    "count": 2
+  }
+}

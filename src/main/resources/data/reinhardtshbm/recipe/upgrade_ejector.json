@@ -1,1 +1,17 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" C ","PUP"," C "],"key":{"C":{"tag":"c:plates/copper"},"P":{"item":"reinhardtshbm:motor"},"U":{"item":"reinhardtshbm:upgrade_template"}},"result":{"id":"reinhardtshbm:upgrade_ejector"}}
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" C ", "PUP", " C "],
+  "key": {
+    "C": {"tag": "c:plates/copper"},
+    "P": {"item": "reinhardtshbm:motor"},
+    "U": {"item": "reinhardtshbm:upgrade_template"}
+  },
+  "result": {
+    "id": "reinhardtshbm:upgrade_ejector",
+    "components": {
+      "minecraft:custom_data": {"tier": 1},
+      "minecraft:custom_model_data": 0
+    }
+  }
+}

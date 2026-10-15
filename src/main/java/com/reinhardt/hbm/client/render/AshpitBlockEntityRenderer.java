@@ -86,6 +86,10 @@ public final class AshpitBlockEntityRenderer implements LongRangeBlockEntityRend
             case EAST -> { }
             case UP, DOWN -> throw new IllegalArgumentException("Ashpit facing must be horizontal: " + facing);
         }
+        // heating_oven.obj is authored a half block positive on X/Z relative to
+        // the 1.7.10 mesh.  Keep the legacy pivot at the core block's centre
+        // before applying the model, otherwise every facing is displaced.
+        poseStack.translate(-0.5F, 0.0F, -0.5F);
     }
 
     private static Direction ashpitFacing(BlockState state) {

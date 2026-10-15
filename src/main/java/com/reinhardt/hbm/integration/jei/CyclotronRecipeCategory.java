@@ -21,20 +21,14 @@ import java.util.Arrays;
 import java.util.List;
 
 public class CyclotronRecipeCategory implements IRecipeCategory<RecipeHolder<CyclotronRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/machine/gui_cyclotron.png");
+    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/jei/gui_nei_cyclotron.png");
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progress;
 
     public CyclotronRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 190, 133);
+        this.background = helper.createDrawable(TEXTURE, 5, 11, 166, 65);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_CYCLOTRON.get()));
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 190, 0, 16, 63);
-        this.powerBar = helper.createAnimatedDrawable(power, 100, IDrawableAnimated.StartDirection.TOP, true);
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 206, 0, 34, 34);
-        this.progress = helper.createAnimatedDrawable(progress, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -60,15 +54,14 @@ public class CyclotronRecipeCategory implements IRecipeCategory<RecipeHolder<Cyc
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CyclotronRecipe> holder, IFocusGroup focuses) {
         CyclotronRecipe recipe = holder.value();
-        builder.addInputSlot(11, 18).addItemStacks(stacks(recipe.particle().getItems()));
-        builder.addInputSlot(101, 18).addItemStacks(stacks(recipe.input().getItems()));
-        builder.addOutputSlot(131, 18).addItemStack(recipe.output().copy());
+        builder.addInputSlot(21, 24).addItemStacks(stacks(recipe.particle().getItems()));
+        builder.addInputSlot(75, 24).addItemStacks(stacks(recipe.input().getItems()));
+        builder.addOutputSlot(129, 24).addItemStack(recipe.output().copy());
     }
 
     @Override
     public void draw(RecipeHolder<CyclotronRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 168, 18);
-        this.progress.draw(guiGraphics, 48, 27);
+        // The legacy cyclotron NEI sheet contains the static process display.
     }
 
     private static List<ItemStack> stacks(ItemStack[] stacks) {

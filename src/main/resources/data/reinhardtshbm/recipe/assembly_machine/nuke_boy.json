@@ -1,6 +1,9 @@
 {
   "type": "reinhardtshbm:assembly_machine",
   "group": "ass.littleboy",
+  "blueprint_pools": [
+    "528.controller"
+  ],
   "duration": 300,
   "power": 100,
   "ingredients": [

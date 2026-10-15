@@ -274,7 +274,7 @@ public class PressBlockEntityRenderer implements LongRangeBlockEntityRenderer<Pr
         applyElectricPressInputPose(poseStack, facing);
         poseStack.translate(0.0F, 0.125F, 0.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        poseStack.scale(0.5F, 0.5F, 0.5F);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
         Minecraft.getInstance().getItemRenderer().render(
                 stack, ItemDisplayContext.FIXED, false, poseStack, bufferSource,
                 packedLight, packedOverlay, itemModel);
@@ -297,7 +297,7 @@ public class PressBlockEntityRenderer implements LongRangeBlockEntityRenderer<Pr
         poseStack.pushPose();
         applyFirePressInputPose(poseStack);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        poseStack.scale(0.5F, 0.5F, 0.5F);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
         Minecraft.getInstance().getItemRenderer().render(
                 stack, ItemDisplayContext.FIXED, false, poseStack, bufferSource,
                 packedLight, packedOverlay, itemModel);

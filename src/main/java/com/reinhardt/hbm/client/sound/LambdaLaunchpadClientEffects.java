@@ -33,7 +33,10 @@ public final class LambdaLaunchpadClientEffects {
             client.getSoundManager().play(sound);
         }
 
-        if (launchpad.erected() && launchpad.hasOxidizer()) {
+        if (launchpad.erected() && launchpad.hasOxidizer()
+                && client.player != null
+                && client.player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 2.0D, pos.getZ() + 0.5D)
+                <= 100.0D * 100.0D) {
             for (int i = 0; i < 3; i++) {
                 client.level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                         pos.getX() + 0.5D + client.level.random.nextGaussian() * 0.25D,

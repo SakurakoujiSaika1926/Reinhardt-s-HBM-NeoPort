@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"building","pattern":["BBB"],"key":{"B":{"item":"reinhardtshbm:brick_asbestos"}},"result":{"id":"reinhardtshbm:brick_slab","count":6,"components":{"minecraft:custom_data":{"variant":"brick_asbestos"},"minecraft:custom_model_data":5}}}

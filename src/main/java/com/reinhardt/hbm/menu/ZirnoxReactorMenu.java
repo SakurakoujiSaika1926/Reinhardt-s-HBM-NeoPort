@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class ZirnoxReactorMenu extends AbstractContainerMenu {
+    public static final int ROD_SLOT_SIZE = 18;
     private static final int MACHINE_SLOT_COUNT = ZirnoxReactorBlockEntity.SLOT_COUNT;
     private static final int PLAYER_INVENTORY_START = MACHINE_SLOT_COUNT;
     private static final int PLAYER_INVENTORY_END = PLAYER_INVENTORY_START + 27;
@@ -116,6 +117,19 @@ public class ZirnoxReactorMenu extends AbstractContainerMenu {
 
     public BlockPos blockPos() {
         return this.blockPos;
+    }
+
+    public boolean isRodSlotLoadingEnabled(int slot) {
+        return !(this.container instanceof ZirnoxReactorBlockEntity reactor)
+                || reactor.isRodSlotLoadingEnabled(slot);
+    }
+
+    public int rodSlotX(int slot) {
+        return this.getSlot(slot).x;
+    }
+
+    public int rodSlotY(int slot) {
+        return this.getSlot(slot).y;
     }
 
     public int heat() {

@@ -3,8 +3,8 @@ package com.reinhardt.hbm.worldgen;
 import com.mojang.serialization.Codec;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.util.LegacyNoiseGeneratorPerlin;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +34,7 @@ public final class ResourceOreLayer3DFeature extends Feature<NoneFeatureConfigur
     private final double threshold;
     private final BooleanSupplier enabled;
     private final IntSupplier legacyId;
+    private volatile CachedNoise cachedNoise;
 
     public static ResourceOreLayer3DFeature hematite() {
         return new ResourceOreLayer3DFeature(
@@ -106,16 +107,14 @@ public final class ResourceOreLayer3DFeature extends Feature<NoneFeatureConfigur
         int chunkX = origin.getX() & ~15;
         int chunkZ = origin.getZ() & ~15;
         int id = this.legacyId.getAsInt();
-        LegacyPerlin noiseX = new LegacyPerlin(new Random(level.getSeed() + 101L + id), 4);
-        LegacyPerlin noiseY = new LegacyPerlin(new Random(level.getSeed() + 102L + id), 4);
-        LegacyPerlin noiseZ = new LegacyPerlin(new Random(level.getSeed() + 103L + id), 4);
+        NoiseBundle noise = this.noiseFor(level.getSeed(), id);
         double[][] cacheX = new double[16][65];
         double[][] cacheZ = new double[16][65];
 
         for (int o = 0; o < 16; o++) {
             for (int y = 64; y > 5; y--) {
-                cacheX[o][y] = noiseX.noise(y * this.scaleV, (chunkZ + 8 + o) * this.scaleH);
-                cacheZ[o][y] = noiseZ.noise((chunkX + 8 + o) * this.scaleH, y * this.scaleV);
+                cacheX[o][y] = noise.x().noise(y * this.scaleV, (chunkZ + 8 + o) * this.scaleH);
+                cacheZ[o][y] = noise.z().noise((chunkX + 8 + o) * this.scaleH, y * this.scaleV);
             }
         }
 
@@ -128,7 +127,7 @@ public final class ResourceOreLayer3DFeature extends Feature<NoneFeatureConfigur
 
             for (int oz = 0; oz < 16; oz++) {
                 int z = chunkZ + 8 + oz;
-                double ny = noiseY.noise(x * this.scaleH, z * this.scaleH);
+                double ny = noise.y().noise(x * this.scaleH, z * this.scaleH);
 
                 for (int y = 64; y > 5; y--) {
                     if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) {
@@ -154,101 +153,31 @@ public final class ResourceOreLayer3DFeature extends Feature<NoneFeatureConfigur
         return placed;
     }
 
-    /**
-     * Equivalent of Minecraft 1.7.10 NoiseGeneratorPerlin#func_151601_a.
-     */
-    private static final class LegacyPerlin {
-        private final LegacyImprovedNoise[] generators;
-        private final int octaves;
-
-        private LegacyPerlin(Random random, int octaves) {
-            this.octaves = octaves;
-            this.generators = new LegacyImprovedNoise[octaves];
-            for (int i = 0; i < octaves; i++) {
-                this.generators[i] = new LegacyImprovedNoise(random);
-            }
+    private NoiseBundle noiseFor(long worldSeed, int id) {
+        CachedNoise current = this.cachedNoise;
+        if (current != null && current.worldSeed() == worldSeed && current.legacyId() == id) {
+            return current.noise();
         }
 
-        private double noise(double x, double z) {
-            double result = 0.0D;
-            double divisor = 1.0D;
-            for (int i = 0; i < this.octaves; i++) {
-                result += this.generators[i].noise(x * divisor, z * divisor) / divisor;
-                divisor /= 2.0D;
+        synchronized (this) {
+            current = this.cachedNoise;
+            if (current == null || current.worldSeed() != worldSeed || current.legacyId() != id) {
+                NoiseBundle noise = new NoiseBundle(
+                            new LegacyNoiseGeneratorPerlin(new Random(worldSeed + 101L + id), 4),
+                            new LegacyNoiseGeneratorPerlin(new Random(worldSeed + 102L + id), 4),
+                            new LegacyNoiseGeneratorPerlin(new Random(worldSeed + 103L + id), 4)
+                );
+                current = new CachedNoise(worldSeed, id, noise);
+                this.cachedNoise = current;
             }
-            return result;
+            return current.noise();
         }
     }
 
-    private static final class LegacyImprovedNoise {
-        private final int[] permutations = new int[512];
-        private final double xCoord;
-        private final double yCoord;
-        private final double zCoord;
+    private record NoiseBundle(LegacyNoiseGeneratorPerlin x, LegacyNoiseGeneratorPerlin y,
+                               LegacyNoiseGeneratorPerlin z) {
+    }
 
-        private LegacyImprovedNoise(Random random) {
-            this.xCoord = random.nextDouble() * 256.0D;
-            this.yCoord = random.nextDouble() * 256.0D;
-            this.zCoord = random.nextDouble() * 256.0D;
-            for (int i = 0; i < 256; this.permutations[i] = i++) {
-            }
-            for (int i = 0; i < 256; i++) {
-                int j = random.nextInt(256 - i) + i;
-                int value = this.permutations[i];
-                this.permutations[i] = this.permutations[j];
-                this.permutations[j] = value;
-                this.permutations[i + 256] = this.permutations[i];
-            }
-        }
-
-        private double noise(double x, double z) {
-            double sampleX = x + this.xCoord;
-            double sampleY = this.yCoord;
-            double sampleZ = z + this.zCoord;
-            int floorX = Mth.floor(sampleX);
-            int floorY = Mth.floor(sampleY);
-            int floorZ = Mth.floor(sampleZ);
-            sampleX -= floorX;
-            sampleY -= floorY;
-            sampleZ -= floorZ;
-            floorX &= 255;
-            floorY &= 255;
-            floorZ &= 255;
-            double fadeX = fade(sampleX);
-            double fadeY = fade(sampleY);
-            double fadeZ = fade(sampleZ);
-            int a = this.permutations[floorX] + floorY;
-            int aa = this.permutations[a] + floorZ;
-            int ab = this.permutations[a + 1] + floorZ;
-            int b = this.permutations[floorX + 1] + floorY;
-            int ba = this.permutations[b] + floorZ;
-            int bb = this.permutations[b + 1] + floorZ;
-            return lerp(fadeZ,
-                    lerp(fadeY,
-                            lerp(fadeX, grad(this.permutations[aa], sampleX, sampleY, sampleZ),
-                                    grad(this.permutations[ba], sampleX - 1.0D, sampleY, sampleZ)),
-                            lerp(fadeX, grad(this.permutations[ab], sampleX, sampleY - 1.0D, sampleZ),
-                                    grad(this.permutations[bb], sampleX - 1.0D, sampleY - 1.0D, sampleZ))),
-                    lerp(fadeY,
-                            lerp(fadeX, grad(this.permutations[aa + 1], sampleX, sampleY, sampleZ - 1.0D),
-                                    grad(this.permutations[ba + 1], sampleX - 1.0D, sampleY, sampleZ - 1.0D)),
-                            lerp(fadeX, grad(this.permutations[ab + 1], sampleX, sampleY - 1.0D, sampleZ - 1.0D),
-                                    grad(this.permutations[bb + 1], sampleX - 1.0D, sampleY - 1.0D, sampleZ - 1.0D))));
-        }
-
-        private static double fade(double value) {
-            return value * value * value * (value * (value * 6.0D - 15.0D) + 10.0D);
-        }
-
-        private static double lerp(double delta, double start, double end) {
-            return start + delta * (end - start);
-        }
-
-        private static double grad(int hash, double x, double y, double z) {
-            int h = hash & 15;
-            double u = h < 8 ? x : y;
-            double v = h < 4 ? y : h != 12 && h != 14 ? z : x;
-            return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
-        }
+    private record CachedNoise(long worldSeed, int legacyId, NoiseBundle noise) {
     }
 }

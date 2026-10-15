@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:powder_coal"
+    },
+    "C": {
+      "item": "reinhardtshbm:ducttape"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:cladding_rubber",
+    "count": 1
+  }
+}

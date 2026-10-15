@@ -19,6 +19,7 @@ import com.reinhardt.hbm.recipe.CustomMachineRecipe;
 import com.reinhardt.hbm.recipe.ConveyorExpressRecipe;
 import com.reinhardt.hbm.recipe.CrackingRecipe;
 import com.reinhardt.hbm.recipe.CrystallizerRecipe;
+import com.reinhardt.hbm.recipe.DustedSteelSmeltingRecipe;
 import com.reinhardt.hbm.recipe.CrucibleRecipe;
 import com.reinhardt.hbm.recipe.CyclotronRecipe;
 import com.reinhardt.hbm.recipe.ElectrolyzerFluidRecipe;
@@ -32,7 +33,6 @@ import com.reinhardt.hbm.recipe.FusionBreederItemRecipe;
 import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.recipe.GasCentrifugeRecipe;
 import com.reinhardt.hbm.recipe.LiquefactionRecipe;
-import com.reinhardt.hbm.recipe.LubricantCanisterRecipe;
 import com.reinhardt.hbm.recipe.MixerRecipe;
 import com.reinhardt.hbm.recipe.MkuCraftingRecipe;
 import com.reinhardt.hbm.recipe.ParticleAcceleratorRecipe;
@@ -46,6 +46,7 @@ import com.reinhardt.hbm.recipe.ReformingRecipe;
 import com.reinhardt.hbm.recipe.HydrotreatingRecipe;
 import com.reinhardt.hbm.recipe.RbmkOutgasserRecipe;
 import com.reinhardt.hbm.recipe.RbmkFuelDisassemblyRecipe;
+import com.reinhardt.hbm.recipe.RtgNickelRecoveryRecipe;
 import com.reinhardt.hbm.recipe.RotaryFurnaceRecipe;
 import com.reinhardt.hbm.recipe.RockMillRecipe;
 import com.reinhardt.hbm.recipe.ShredderRecipe;
@@ -370,9 +371,6 @@ public final class HbmRecipeTypes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FluidDuctRetypeRecipe>> FLUID_DUCT_RETYPE_SERIALIZER =
             RECIPE_SERIALIZERS.register("fluid_duct_retype", FluidDuctRetypeRecipe.Serializer::new);
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LubricantCanisterRecipe>> LUBRICANT_CANISTER_SERIALIZER =
-            RECIPE_SERIALIZERS.register("lubricant_canister", LubricantCanisterRecipe.Serializer::new);
-
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ConveyorExpressRecipe>> CONVEYOR_EXPRESS_SERIALIZER =
             RECIPE_SERIALIZERS.register("conveyor_express", ConveyorExpressRecipe.Serializer::new);
 
@@ -386,8 +384,14 @@ public final class HbmRecipeTypes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<RbmkFuelDisassemblyRecipe>> RBMK_FUEL_DISASSEMBLY_SERIALIZER =
             RECIPE_SERIALIZERS.register("rbmk_fuel_disassembly", RbmkFuelDisassemblyRecipe.Serializer::new);
 
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<RtgNickelRecoveryRecipe>> RTG_NICKEL_RECOVERY_SERIALIZER =
+            RECIPE_SERIALIZERS.register("rtg_nickel_recovery", RtgNickelRecoveryRecipe.Serializer::new);
+
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ScrapsSplitRecipe>> SCRAPS_SPLIT_SERIALIZER =
             RECIPE_SERIALIZERS.register("scraps_split", ScrapsSplitRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DustedSteelSmeltingRecipe>> DUSTED_STEEL_SMELTING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("dusted_steel_smelting", DustedSteelSmeltingRecipe.Serializer::new);
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageCrateUpgradeRecipe>> CRATE_DESH_UPGRADE_SERIALIZER =
             RECIPE_SERIALIZERS.register("crate_desh_upgrade", StorageCrateUpgradeRecipe.DeshSerializer::new);

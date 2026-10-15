@@ -57,7 +57,25 @@ public enum LegacyNukeDefinition {
     public int slotX(int slot) { return slotX[slot]; }
     public int slotY(int slot) { return slotY[slot]; }
     public String expected(int slot) { return slot < expected.length ? expected[slot] : ""; }
-    public int radius() { return radius; }
+    public int radius() {
+        try {
+            return switch (this) {
+                case GADGET -> HbmConfig.NUKE_GADGET_RADIUS.get();
+                case MAN -> HbmConfig.NUKE_MAN_RADIUS.get();
+                case MIKE -> HbmConfig.NUKE_MIKE_RADIUS.get();
+                case TSAR -> HbmConfig.NUKE_TSAR_RADIUS.get();
+                case FLEIJA -> HbmConfig.NUKE_FLEIJA_RADIUS.get();
+                case PROTOTYPE -> HbmConfig.NUKE_PROTOTYPE_RADIUS.get();
+                case SOLINIUM -> HbmConfig.NUKE_SOLINIUM_RADIUS.get();
+                case N2 -> HbmConfig.NUKE_N2_RADIUS.get();
+                case CUSTOM, BALEFIRE -> radius;
+            };
+        } catch (IllegalStateException ignored) {
+            // Datagen and early registry bootstrap run before the config has
+            // been attached. The enum defaults are the exact legacy values.
+            return radius;
+        }
+    }
     public int guiHeight() { return guiHeight; }
     public int playerLeft() { return playerLeft; }
     public int playerTop() { return playerTop; }

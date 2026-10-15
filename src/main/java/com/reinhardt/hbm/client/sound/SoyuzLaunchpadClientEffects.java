@@ -46,12 +46,15 @@ public final class SoyuzLaunchpadClientEffects {
         BlockPos core = launchpad.getBlockPos();
         double launchX = core.getX() + 0.5D - facing.getStepX() * 4.0D - rotated.getStepX() * 4.0D;
         double launchZ = core.getZ() + 0.5D - facing.getStepZ() * 4.0D - rotated.getStepZ() * 4.0D;
+        boolean particleRange = client.player != null
+                && client.player.distanceToSqr(core.getX() + 0.5D, core.getY() + 2.0D, core.getZ() + 0.5D)
+                <= 100.0D * 100.0D;
 
         boolean venting = (launchpad.renderStatus() == SoyuzLaunchpadBlockEntity.SoyuzStatus.FUELING
                 || launchpad.renderStatus() == SoyuzLaunchpadBlockEntity.SoyuzStatus.READY
                 || launchpad.renderStatus() == SoyuzLaunchpadBlockEntity.SoyuzStatus.LAUNCHING)
                 && launchpad.hasOxidizer();
-        if (venting) {
+        if (venting && particleRange) {
             double x = core.getX() + 0.5D - facing.getStepX() * 4.0D - rotated.getStepX();
             double z = core.getZ() + 0.5D - facing.getStepZ() * 4.0D - rotated.getStepZ();
             for (int i = 0; i < 3; i++) {

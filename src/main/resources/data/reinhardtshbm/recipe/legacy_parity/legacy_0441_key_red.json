@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC",
+    "BDB",
+    "EBA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:red_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_red"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 1
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:cinnabar"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:wire_dense_starmetal"
+    },
+    "C": {
+      "item": "reinhardtshbm:gem_alexandrite"
+    },
+    "D": {
+      "item": "reinhardtshbm:ingot_chainsteel"
+    },
+    "E": {
+      "item": "reinhardtshbm:key"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:key_red",
+    "count": 1
+  }
+}

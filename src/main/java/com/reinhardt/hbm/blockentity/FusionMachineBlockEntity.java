@@ -166,6 +166,12 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
     };
 
     private long power;
+    /**
+     * Legacy TileEntityFusionPlasmaForge persisted its last configured buffer
+     * size.  A new forge starts at 1 MHE, then adopts the selected recipe's
+     * {@code power * 100} capacity (never below its currently stored charge).
+     */
+    private long plasmaForgeMaxPower = 1_000_000L;
     private long lastInput;
     private long lastOutput;
     private long outputTarget;
@@ -304,7 +310,7 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         return switch (this.kind) {
             case TORUS -> TORUS_MAX_POWER;
             case KLYSTRON -> Math.max(1_000_000L, this.outputTarget * 100L);
-            case PLASMA_FORGE -> Math.max(100_000L, Math.max(this.power, selectedPlasmaForgeRecipe(this.level).map(holder -> holder.value().power() * 100L).orElse(10_000_000L)));
+            case PLASMA_FORGE -> Math.max(100_000L, Math.max(this.power, this.plasmaForgeMaxPower));
             case MHDT -> Math.max(1L, this.power);
             default -> 0L;
         };
@@ -792,10 +798,11 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private void tickCoupler(Level level) {
-        this.plasmaEnergySync = this.plasmaEnergy;
-        if (this.plasmaEnergy > 0L) {
-            this.connected = FusionNetwork.provideKlystron(level, this, this.plasmaEnergy);
-        }
+        // A legacy fusion coupler has no plasma buffer.  Its receive callback
+        // relays directly into the klystron network in the same torus tick.
+        // Clear stale data from versions that temporarily modelled it as a
+        // one-tick buffer, but do not defer the relay here.
+        this.plasmaEnergySync = 0L;
         this.plasmaEnergy = 0L;
         this.neutronEnergy = 0.0D;
     }
@@ -811,6 +818,7 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         RecipeHolder<PlasmaForgeRecipe> holder = selectedPlasmaForgeRecipe(level).orElse(null);
         PlasmaForgeRecipe recipe = holder == null ? null : holder.value();
         configurePlasmaForgeTank(recipe);
+        refreshPlasmaForgeMaxPower(recipe);
         this.power = BatteryPackItem.dischargeIntoMachine(this.items.get(BATTERY_SLOT), this.power, maxPower());
 
         if (recipe != null && maybeAutoSwitchPlasmaForgeRecipe(level, recipe)) {
@@ -856,6 +864,13 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         if (stack.isEmpty()) {
             this.items.set(PLASMA_BOOSTER_SLOT, ItemStack.EMPTY);
         }
+    }
+
+    private void refreshPlasmaForgeMaxPower(@Nullable PlasmaForgeRecipe recipe) {
+        if (recipe != null) {
+            this.plasmaForgeMaxPower = recipe.power() * 100L;
+        }
+        this.plasmaForgeMaxPower = Math.max(100_000L, Math.max(this.plasmaForgeMaxPower, this.power));
     }
 
     private boolean maybeAutoSwitchPlasmaForgeRecipe(Level level, PlasmaForgeRecipe currentRecipe) {
@@ -974,8 +989,11 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private boolean canProcessTorus(FusionRecipe recipe, double factor) {
-        long powerReq = (long) Math.ceil(recipe.power() * factor);
-        if (this.power < powerReq) {
+        // ModuleMachineFusion checked the unscaled recipe draw before applying
+        // its throttled per-tick consumption.  Keep that gate intact: a torus
+        // with less than one full tick of charge must not start a fractional
+        // reaction merely because its buffer/fuel scaling factor is small.
+        if (this.power < recipe.power()) {
             return false;
         }
         for (int index = 0; index < recipe.inputFluids().size(); index++) {
@@ -1181,12 +1199,21 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
     public void receiveFusionPower(long fusionPower, double neutronPower, float r, float g, float b) {
         switch (this.kind) {
             case BOILER -> receiveBoilerFusionPower(fusionPower);
-            case MHDT, COUPLER, PLASMA_FORGE -> {
+            case MHDT, PLASMA_FORGE -> {
                 this.plasmaEnergy = fusionPower;
                 this.neutronEnergy = neutronPower;
                 this.plasmaRed = r;
                 this.plasmaGreen = g;
                 this.plasmaBlue = b;
+            }
+            case COUPLER -> {
+                // TileEntityFusionCoupler forwarded plasma synchronously to
+                // its klystron network.  Deferring this to tickCoupler makes
+                // self-ignition depend on block-tick order and is not legacy
+                // behaviour.
+                if (this.level != null && !this.level.isClientSide && fusionPower > 0L) {
+                    this.connected = FusionNetwork.provideKlystron(this.level, this, fusionPower);
+                }
             }
             case BREEDER -> {
                 this.neutronEnergy = neutronPower;
@@ -1651,6 +1678,7 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
             tag.put("Tank" + index, this.tanks[index].save());
         }
         tag.putLong("Power", this.power);
+        tag.putLong("PlasmaForgeMaxPower", this.plasmaForgeMaxPower);
         tag.putLong("LastInput", this.lastInput);
         tag.putLong("LastOutput", this.lastOutput);
         tag.putLong("OutputTarget", this.outputTarget);
@@ -1678,9 +1706,10 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         if (this.selectedPlasmaForgeRecipe != null) {
             tag.putString("SelectedPlasmaForgeRecipe", this.selectedPlasmaForgeRecipe.toString());
         }
-        tag.putFloat("Rotor", this.rotor);
-        tag.putFloat("PrevRotor", this.prevRotor);
-        tag.putFloat("RotorSpeed", this.rotorSpeed);
+        // The legacy magnet animation is client-local.  It is intentionally
+        // not persisted or sent in block-entity update packets: the server
+        // never advances it, and syncing its zero-valued server copy resets
+        // the client animation and its looped sound every update interval.
         this.foundation.save(tag);
     }
 
@@ -1697,6 +1726,9 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
             this.tanks[index].load(tag.getCompound("Tank" + index));
         }
         this.power = tag.getLong("Power");
+        this.plasmaForgeMaxPower = tag.contains("PlasmaForgeMaxPower")
+                ? Math.max(100_000L, tag.getLong("PlasmaForgeMaxPower"))
+                : 1_000_000L;
         this.lastInput = tag.getLong("LastInput");
         this.lastOutput = tag.getLong("LastOutput");
         this.outputTarget = tag.getLong("OutputTarget");
@@ -1720,9 +1752,14 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         this.torusConnectionMask = tag.getInt("TorusConnectionMask");
         this.selectedFusionRecipe = tag.contains("SelectedFusionRecipe") ? ResourceLocation.tryParse(tag.getString("SelectedFusionRecipe")) : null;
         this.selectedPlasmaForgeRecipe = tag.contains("SelectedPlasmaForgeRecipe") ? ResourceLocation.tryParse(tag.getString("SelectedPlasmaForgeRecipe")) : null;
-        this.rotor = tag.getFloat("Rotor");
-        this.prevRotor = tag.getFloat("PrevRotor");
-        this.rotorSpeed = tag.getFloat("RotorSpeed");
+        // Older development saves may contain these fields.  They represent
+        // client-only animation state, so never apply them on a client while
+        // receiving a server update packet.
+        if (this.level == null || !this.level.isClientSide) {
+            this.rotor = tag.getFloat("Rotor");
+            this.prevRotor = tag.getFloat("PrevRotor");
+            this.rotorSpeed = tag.getFloat("RotorSpeed");
+        }
         this.foundation.load(tag);
         boolean plasmaForgeRenderChanged = this.kind == FusionMachineBlock.Kind.PLASMA_FORGE
                 && (previousConnected != this.connected
@@ -1833,10 +1870,13 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
                 this.rotorSpeed = clampFloat(this.rotorSpeed, 0.0F, max);
             }
             case KLYSTRON, KLYSTRON_CREATIVE -> {
+                boolean working = this.kind == FusionMachineBlock.Kind.KLYSTRON_CREATIVE
+                        ? this.connected
+                        : this.output > 0L;
                 double multiplier = this.kind == FusionMachineBlock.Kind.KLYSTRON_CREATIVE
-                        ? (this.output > 0L ? 1.0D : 0.0D)
+                        ? (this.connected ? 1.0D : 0.0D)
                         : speedScaled(this.outputTarget, this.output);
-                this.rotorSpeed += this.output > 0L ? (float) (0.125D * multiplier) : -0.125F;
+                this.rotorSpeed += working ? (float) (0.125D * multiplier) : -0.125F;
                 this.rotorSpeed = clampFloat(this.rotorSpeed, 0.0F, (float) (5.0D * multiplier));
             }
             case MHDT -> {

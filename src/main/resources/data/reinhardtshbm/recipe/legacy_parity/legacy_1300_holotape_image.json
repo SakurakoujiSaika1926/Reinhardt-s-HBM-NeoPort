@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:holotape_image"
+    },
+    [
+      {
+        "item": "reinhardtshbm:screwdriver"
+      },
+      {
+        "item": "reinhardtshbm:screwdriver_desh"
+      }
+    ],
+    {
+      "item": "reinhardtshbm:ducttape"
+    },
+    {
+      "item": "reinhardtshbm:armor_polish"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:holotape_image",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "variant": "holo_digamma"
+      }
+    }
+  }
+}

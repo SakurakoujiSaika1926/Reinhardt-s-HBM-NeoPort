@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    "D D"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:bottle_cherry"
+    },
+    "B": {
+      "item": "reinhardtshbm:plate_steel"
+    },
+    "C": {
+      "item": "reinhardtshbm:syringe_metal_stimpak"
+    },
+    "D": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:syringe_metal_super",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:bedrock_ore_fragment_technetium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:ingot_technetium",
+    "count": 1
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:nugget_am241"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am241"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am241"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    },
+    {
+      "item": "reinhardtshbm:nugget_am242"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:ingot_am_mix",
+    "count": 1
+  }
+}

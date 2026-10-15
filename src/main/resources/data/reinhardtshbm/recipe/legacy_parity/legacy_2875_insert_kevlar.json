@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_kevlar"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:ducttape"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:insert_kevlar",
+    "count": 1
+  }
+}

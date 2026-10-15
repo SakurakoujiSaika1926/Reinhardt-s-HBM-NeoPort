@@ -52,18 +52,18 @@ public class CrucibleRecipeCategory implements IRecipeCategory<RecipeHolder<Cruc
         CrucibleRecipe value = recipe.value();
 
         for (int index = 0; index < value.input().size(); index++) {
-            int x = 11 + (index % 3) * 18;
-            int y = 5 + (index / 3) * 18;
+            int x = 12 + (index % 3) * 18;
+            int y = 6 + (index / 3) * 18;
             builder.addInputSlot(x, y)
                     .addItemStack(ScrapsItem.create(value.input().get(index).stack(), true));
         }
 
-        builder.addSlot(RecipeIngredientRole.CATALYST, 74, 41)
+        builder.addSlot(RecipeIngredientRole.CATALYST, 75, 42)
                 .addItemStack(new ItemStack(HbmBlocks.MACHINE_CRUCIBLE.get()));
 
         for (int index = 0; index < value.output().size(); index++) {
-            int x = 101 + (index % 3) * 18;
-            int y = 5 + (index / 3) * 18;
+            int x = 102 + (index % 3) * 18;
+            int y = 6 + (index / 3) * 18;
             var slot = builder.addOutputSlot(x, y)
                     .addItemStack(ScrapsItem.create(value.output().get(index).stack(), true));
             if (index == 0 && !value.icon().isEmpty()) {

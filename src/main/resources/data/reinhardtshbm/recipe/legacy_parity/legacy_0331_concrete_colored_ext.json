@@ -1,0 +1,77 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "B C",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:brown_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_brown"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 3
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_lignite"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_wood"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_fly"
+      }
+    ],
+    "C": [
+      {
+        "item": "minecraft:gray_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_gray"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 8
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_misc"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored_ext",
+    "count": 6,
+    "components": {
+      "minecraft:custom_model_data": 0,
+      "minecraft:custom_data": {
+        "meta": 0
+      }
+    }
+  }
+}

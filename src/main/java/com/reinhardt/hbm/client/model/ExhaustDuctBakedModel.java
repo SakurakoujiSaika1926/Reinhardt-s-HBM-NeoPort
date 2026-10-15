@@ -26,22 +26,17 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 
 public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
-    private static final ResourceLocation BLOCK_ID = ReinhardtsHBM.id("fluid_duct_exhaust");
-    private static final Set<ResourceLocation> IDS = Set.of(BLOCK_ID);
-    private static final Set<ResourceLocation> BLOCK_MODEL_IDS = Set.of(
-            ReinhardtsHBM.id("block/fluid_duct_exhaust"),
-            ReinhardtsHBM.id("block/fluid_duct_exhaust_center"),
-            ReinhardtsHBM.id("block/fluid_duct_exhaust_arm")
+    private static final List<Variant> VARIANTS = List.of(
+            new Variant(ReinhardtsHBM.id("fluid_duct_exhaust"), 0),
+            new Variant(ReinhardtsHBM.id("fluid_duct_exhaust_size_1"), 1),
+            new Variant(ReinhardtsHBM.id("fluid_duct_exhaust_size_2"), 2),
+            new Variant(ReinhardtsHBM.id("fluid_duct_exhaust_size_3"), 3),
+            new Variant(ReinhardtsHBM.id("fluid_duct_exhaust_size_4"), 4)
     );
     private static final ChunkRenderTypeSet CUTOUT_RENDER_TYPES = ChunkRenderTypeSet.of(RenderType.cutout());
-    private static final float LOWER = 2.0F;
-    private static final float UPPER = 14.0F;
-    private static final float J_LOWER = 1.0F;
-    private static final float J_UPPER = 15.0F;
     private static final FaceRotations NO_ROTATION = new FaceRotations(Map.of());
     private static final FaceRotations INVENTORY_ROTATION = new FaceRotations(Map.of(
             Direction.WEST, 1,
@@ -76,12 +71,17 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
     private final TextureAtlasSprite curveBl;
     private final TextureAtlasSprite curveBr;
     private final TextureAtlasSprite[] junctions;
+    private final int sizeIndex;
+    private final float lower;
+    private final float upper;
+    private final float junctionLower;
+    private final float junctionUpper;
     private final boolean forBlock;
     private final List<BakedQuad>[] blockQuads;
     private final List<BakedQuad> itemQuads;
 
     @SuppressWarnings("unchecked")
-    private ExhaustDuctBakedModel(BakedModel fallbackModel, Sprites sprites, boolean forBlock) {
+    private ExhaustDuctBakedModel(BakedModel fallbackModel, Sprites sprites, int sizeIndex, boolean forBlock) {
         this.fallbackModel = fallbackModel;
         this.straight = sprites.straight();
         this.end = sprites.end();
@@ -90,6 +90,11 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
         this.curveBl = sprites.curveBl();
         this.curveBr = sprites.curveBr();
         this.junctions = sprites.junctions();
+        this.sizeIndex = sizeIndex;
+        this.lower = 2.0F + sizeIndex;
+        this.upper = 14.0F - sizeIndex;
+        this.junctionLower = 1.0F + sizeIndex;
+        this.junctionUpper = 15.0F - sizeIndex;
         this.forBlock = forBlock;
         if (forBlock) {
             this.blockQuads = precomputeBlockQuads();
@@ -101,29 +106,38 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
     }
 
     public static void replaceModels(Map<ModelResourceLocation, BakedModel> models, Function<Material, TextureAtlasSprite> textureGetter) {
-        List<ModelResourceLocation> blockLocations = models.keySet().stream()
-                .filter(ExhaustDuctBakedModel::isBlockModel)
-                .toList();
-        ModelResourceLocation itemLocation = new ModelResourceLocation(BLOCK_ID, ModelResourceLocation.INVENTORY_VARIANT);
-        BakedModel blockFallback = blockLocations.stream()
-                .map(models::get)
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(models.get(itemLocation));
-        if (blockFallback == null) {
-            ReinhardtsHBM.LOGGER.warn("Unable to install exhaust duct box model: no baked model was found");
-            return;
-        }
-
         Sprites sprites = Sprites.load(textureGetter);
-        ExhaustDuctBakedModel blockModel = new ExhaustDuctBakedModel(blockFallback, sprites, true);
-        for (ModelResourceLocation location : blockLocations) {
-            models.put(location, blockModel);
+        int installedBlocks = 0;
+        int installedItems = 0;
+        for (Variant variant : VARIANTS) {
+            List<ModelResourceLocation> blockLocations = models.keySet().stream()
+                    .filter(location -> variant.id().equals(location.id()))
+                    .filter(location -> !ModelResourceLocation.INVENTORY_VARIANT.equals(location.variant()))
+                    .toList();
+            ModelResourceLocation itemLocation = new ModelResourceLocation(variant.id(), ModelResourceLocation.INVENTORY_VARIANT);
+            BakedModel blockFallback = blockLocations.stream()
+                    .map(models::get)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(models.get(itemLocation));
+            if (blockFallback == null) {
+                ReinhardtsHBM.LOGGER.warn("Unable to install exhaust duct box model for {}: no baked model was found", variant.id());
+                continue;
+            }
+            ExhaustDuctBakedModel blockModel = new ExhaustDuctBakedModel(
+                    blockFallback, sprites, variant.sizeIndex(), true);
+            for (ModelResourceLocation location : blockLocations) {
+                models.put(location, blockModel);
+            }
+            installedBlocks += blockLocations.size();
+            if (models.containsKey(itemLocation)) {
+                models.put(itemLocation, new ExhaustDuctBakedModel(
+                        models.getOrDefault(itemLocation, blockFallback), sprites, variant.sizeIndex(), false));
+                installedItems++;
+            }
         }
-        if (models.containsKey(itemLocation)) {
-            models.put(itemLocation, new ExhaustDuctBakedModel(models.getOrDefault(itemLocation, blockFallback), sprites, false));
-        }
-        ReinhardtsHBM.LOGGER.info("Installed 1.7.10 exhaust boxduct model for {} baked block variants", blockLocations.size());
+        ReinhardtsHBM.LOGGER.info("Installed 1.7.10 exhaust boxduct models for {} baked block variants and {} item models",
+                installedBlocks, installedItems);
     }
 
     @Override
@@ -193,7 +207,7 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
 
     private List<BakedQuad> bakeItemQuads() {
         List<BakedQuad> quads = new ArrayList<>();
-        bakeBox(quads, LOWER, LOWER, 0.0F, UPPER, UPPER, 16.0F, itemSprites());
+        bakeBox(quads, this.lower, this.lower, 0.0F, this.upper, this.upper, 16.0F, itemSprites());
         return List.copyOf(quads);
     }
 
@@ -208,31 +222,33 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
 
         List<BakedQuad> quads = new ArrayList<>();
         if (mask == 0) {
-            bakeBox(quads, J_LOWER, J_LOWER, J_LOWER, J_UPPER, J_UPPER, J_UPPER, junctionSprites(0));
+            bakeBox(quads, this.junctionLower, this.junctionLower, this.junctionLower,
+                    this.junctionUpper, this.junctionUpper, this.junctionUpper, junctionSprites(this.sizeIndex));
         } else if ((mask & 0b001111) == 0) {
-            bakeBox(quads, 0.0F, LOWER, LOWER, 16.0F, UPPER, UPPER, straightSprites(Direction.Axis.X));
+            bakeBox(quads, 0.0F, this.lower, this.lower, 16.0F, this.upper, this.upper, straightSprites(Direction.Axis.X));
         } else if ((mask & 0b111100) == 0) {
-            bakeBox(quads, LOWER, LOWER, 0.0F, UPPER, UPPER, 16.0F, straightSprites(Direction.Axis.Z));
+            bakeBox(quads, this.lower, this.lower, 0.0F, this.upper, this.upper, 16.0F, straightSprites(Direction.Axis.Z));
         } else if ((mask & 0b110011) == 0) {
-            bakeBox(quads, LOWER, 0.0F, LOWER, UPPER, 16.0F, UPPER, straightSprites(Direction.Axis.Y));
+            bakeBox(quads, this.lower, 0.0F, this.lower, this.upper, 16.0F, this.upper, straightSprites(Direction.Axis.Y));
         } else if (count == 2) {
             FaceSprites sprites = curveSprites(pX, nX, pY, nY, pZ, nZ);
-            bakeBox(quads, LOWER, LOWER, LOWER, UPPER, UPPER, UPPER, sprites);
-            if (nY) bakeBox(quads, LOWER, 0.0F, LOWER, UPPER, LOWER, UPPER, sprites);
-            if (pY) bakeBox(quads, LOWER, UPPER, LOWER, UPPER, 16.0F, UPPER, sprites);
-            if (nX) bakeBox(quads, 0.0F, LOWER, LOWER, LOWER, UPPER, UPPER, sprites);
-            if (pX) bakeBox(quads, UPPER, LOWER, LOWER, 16.0F, UPPER, UPPER, sprites);
-            if (nZ) bakeBox(quads, LOWER, LOWER, 0.0F, UPPER, UPPER, LOWER, sprites);
-            if (pZ) bakeBox(quads, LOWER, LOWER, UPPER, UPPER, UPPER, 16.0F, sprites);
+            bakeBox(quads, this.lower, this.lower, this.lower, this.upper, this.upper, this.upper, sprites);
+            if (nY) bakeBox(quads, this.lower, 0.0F, this.lower, this.upper, this.lower, this.upper, sprites);
+            if (pY) bakeBox(quads, this.lower, this.upper, this.lower, this.upper, 16.0F, this.upper, sprites);
+            if (nX) bakeBox(quads, 0.0F, this.lower, this.lower, this.lower, this.upper, this.upper, sprites);
+            if (pX) bakeBox(quads, this.upper, this.lower, this.lower, 16.0F, this.upper, this.upper, sprites);
+            if (nZ) bakeBox(quads, this.lower, this.lower, 0.0F, this.upper, this.upper, this.lower, sprites);
+            if (pZ) bakeBox(quads, this.lower, this.lower, this.upper, this.upper, this.upper, 16.0F, sprites);
         } else {
-            FaceSprites sprites = junctionSprites(0);
-            bakeBox(quads, J_LOWER, J_LOWER, J_LOWER, J_UPPER, J_UPPER, J_UPPER, sprites);
-            if (nY) bakeBox(quads, LOWER, 0.0F, LOWER, UPPER, J_LOWER, UPPER, sprites);
-            if (pY) bakeBox(quads, LOWER, J_UPPER, LOWER, UPPER, 16.0F, UPPER, sprites);
-            if (nX) bakeBox(quads, 0.0F, LOWER, LOWER, J_LOWER, UPPER, UPPER, sprites);
-            if (pX) bakeBox(quads, J_UPPER, LOWER, LOWER, 16.0F, UPPER, UPPER, sprites);
-            if (nZ) bakeBox(quads, LOWER, LOWER, 0.0F, UPPER, UPPER, J_LOWER, sprites);
-            if (pZ) bakeBox(quads, LOWER, LOWER, J_UPPER, UPPER, UPPER, 16.0F, sprites);
+            FaceSprites sprites = junctionSprites(this.sizeIndex);
+            bakeBox(quads, this.junctionLower, this.junctionLower, this.junctionLower,
+                    this.junctionUpper, this.junctionUpper, this.junctionUpper, sprites);
+            if (nY) bakeBox(quads, this.lower, 0.0F, this.lower, this.upper, this.junctionLower, this.upper, sprites);
+            if (pY) bakeBox(quads, this.lower, this.junctionUpper, this.lower, this.upper, 16.0F, this.upper, sprites);
+            if (nX) bakeBox(quads, 0.0F, this.lower, this.lower, this.junctionLower, this.upper, this.upper, sprites);
+            if (pX) bakeBox(quads, this.junctionUpper, this.lower, this.lower, 16.0F, this.upper, this.upper, sprites);
+            if (nZ) bakeBox(quads, this.lower, this.lower, 0.0F, this.upper, this.upper, this.junctionLower, sprites);
+            if (pZ) bakeBox(quads, this.lower, this.lower, this.junctionUpper, this.upper, this.upper, 16.0F, sprites);
         }
         return List.copyOf(quads);
     }
@@ -469,7 +485,7 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
         if (ModelResourceLocation.INVENTORY_VARIANT.equals(location.variant())) {
             return false;
         }
-        return IDS.contains(location.id()) || BLOCK_MODEL_IDS.contains(location.id());
+        return VARIANTS.stream().anyMatch(variant -> variant.id().equals(location.id()));
     }
 
     private record FaceSprites(Map<Direction, TextureAtlasSprite> sprites, FaceRotations rotations) {
@@ -489,6 +505,9 @@ public final class ExhaustDuctBakedModel implements IDynamicBakedModel {
     }
 
     private record Vertex(float x, float y, float z, float u, float v) {
+    }
+
+    private record Variant(ResourceLocation id, int sizeIndex) {
     }
 
     private record Uv(float u, float v) {

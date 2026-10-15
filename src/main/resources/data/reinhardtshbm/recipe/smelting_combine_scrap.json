@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:combine_scrap" },
+  "result": { "id": "reinhardtshbm:ingot_combine_steel" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

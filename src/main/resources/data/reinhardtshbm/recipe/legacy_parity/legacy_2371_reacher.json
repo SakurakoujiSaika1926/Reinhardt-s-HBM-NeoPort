@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "C C",
+    "A A"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:bolt_tungsten"
+    },
+    "B": {
+      "item": "reinhardtshbm:ingot_tungsten"
+    },
+    "C": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:reacher",
+    "count": 1
+  }
+}

@@ -8,6 +8,7 @@ import com.reinhardt.hbm.explosion.NukeExplosionManager;
 import com.reinhardt.hbm.entity.LegacyFallingNukeEntity;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -19,6 +20,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
@@ -49,6 +51,8 @@ public final class LegacyNukeBlockEntity extends BlockEntity implements MachineI
     public float dirty;
     public float schrab;
     public float euph;
+    private boolean balefireStarted;
+    private int balefireTimer = 18_000;
 
     public LegacyNukeBlockEntity(BlockPos pos, BlockState state) {
         super(HbmBlockEntities.LEGACY_NUKE.get(), pos, state);
@@ -109,6 +113,69 @@ public final class LegacyNukeBlockEntity extends BlockEntity implements MachineI
         }
         return true;
     }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, LegacyNukeBlockEntity nuke) {
+        if (level.isClientSide || nuke.definition() != LegacyNukeDefinition.BALEFIRE) {
+            return;
+        }
+        boolean loaded = nuke.isReady();
+        if (!loaded && nuke.balefireStarted) {
+            nuke.balefireStarted = false;
+            nuke.setChangedAndSync();
+        }
+        if (!nuke.balefireStarted) {
+            return;
+        }
+        nuke.balefireTimer--;
+        if (nuke.balefireTimer % 20 == 0) {
+            level.playSound(null, pos, HbmSoundEvents.CHARGE_BEEP.get(), SoundSource.BLOCKS, 5.0F, 1.0F);
+            nuke.syncToTrackingClients();
+        }
+        if (nuke.balefireTimer <= 0) {
+            nuke.detonate();
+        } else {
+            // ContainerData carries the live countdown to an open menu; the
+            // block-entity packet only needs a one-second cadence.  Marking
+            // dirty every tick still persists the exact remaining timer.
+            nuke.setChanged();
+        }
+    }
+
+    public boolean startBalefireTimer() {
+        if (definition() != LegacyNukeDefinition.BALEFIRE || balefireStarted || !isReady()) {
+            return false;
+        }
+        balefireStarted = true;
+        if (level != null) {
+            level.playSound(null, worldPosition, HbmSoundEvents.CHARGE_START.get(), SoundSource.BLOCKS, 5.0F, 1.0F);
+        }
+        setChangedAndSync();
+        return true;
+    }
+
+    public void setBalefireTimerSeconds(int seconds) {
+        if (definition() != LegacyNukeDefinition.BALEFIRE) {
+            return;
+        }
+        balefireTimer = Math.max(1, Math.min(999, seconds)) * 20;
+        setChangedAndSync();
+    }
+
+    public int balefireTimer() { return balefireTimer; }
+    public boolean balefireStarted() { return balefireStarted; }
+    public int balefireBatteryType() {
+        if (!valid(1) || items.get(1).isEmpty()) return 0;
+        String id = BuiltInRegistries.ITEM.getKey(items.get(1).getItem()).getPath();
+        return id.equals("battery_spark") ? 1 : id.equals("battery_trixite") ? 2 : 0;
+    }
+
+    public float payloadTnt() { refreshCustomPayload(); return tnt; }
+    public float payloadNuke() { refreshCustomPayload(); return nuke; }
+    public float payloadHydro() { refreshCustomPayload(); return hydro; }
+    public float payloadAmat() { refreshCustomPayload(); return amat; }
+    public float payloadDirty() { refreshCustomPayload(); return dirty; }
+    public float payloadSchrab() { refreshCustomPayload(); return schrab; }
+    public float payloadEuph() { refreshCustomPayload(); return euph; }
 
     public void detonate() {
         if (!(level instanceof ServerLevel serverLevel) || !isReady()) return;
@@ -283,10 +350,14 @@ public final class LegacyNukeBlockEntity extends BlockEntity implements MachineI
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         for (int i = 0; i < MAX_SLOTS; i++) tag.put("Slot" + i, items.get(i).saveOptional(registries));
+        tag.putBoolean("balefireStarted", balefireStarted);
+        tag.putInt("balefireTimer", balefireTimer);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         for (int i = 0; i < MAX_SLOTS; i++) items.set(i, ItemStack.parseOptional(registries, tag.getCompound("Slot" + i)));
+        balefireStarted = tag.getBoolean("balefireStarted");
+        balefireTimer = tag.contains("balefireTimer") ? Math.max(1, tag.getInt("balefireTimer")) : 18_000;
         refreshCustomPayload();
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = super.getUpdateTag(registries); saveAdditional(tag, registries); return tag; }
@@ -294,6 +365,10 @@ public final class LegacyNukeBlockEntity extends BlockEntity implements MachineI
 
     private void setChangedAndSync() {
         setChanged();
+        syncToTrackingClients();
+    }
+
+    private void syncToTrackingClients() {
         if (level != null) {
             BlockState state = level.getBlockState(worldPosition);
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);

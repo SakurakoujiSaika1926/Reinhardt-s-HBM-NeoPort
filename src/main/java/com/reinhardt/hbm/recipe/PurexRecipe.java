@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidStack;
+import com.reinhardt.hbm.item.WasteFuelItem;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import net.minecraft.core.HolderLookup;
@@ -51,7 +52,7 @@ public record PurexRecipe(
         for (int index = 0; index < this.inputItems.size(); index++) {
             CountedIngredient required = this.inputItems.get(index);
             ItemStack held = input.items().get(index);
-            if (held.isEmpty() || held.getCount() < required.count() || !required.ingredient().test(held)) {
+            if (held.getCount() < required.count() || !acceptsInputItem(index, held)) {
                 return false;
             }
         }
@@ -66,6 +67,25 @@ public record PurexRecipe(
             }
         }
         return true;
+    }
+
+    /**
+     * Tests an item slot exactly as the processing path does, including the
+     * legacy spent-fuel-pool gate.  In 1.7.10, freshly unloaded Zirnox waste
+     * used item metadata {@code 1}; PUREX recipes used metadata {@code 0} and
+     * therefore could only consume fuel after a water-cooled waste drum had
+     * reset its state.  The port stores that former metadata bit in
+     * {@link WasteFuelItem#HOT_TAG}; a plain ingredient test would otherwise
+     * silently accept both states.
+     */
+    public boolean acceptsInputItem(int inputIndex, ItemStack stack) {
+        if (inputIndex < 0 || inputIndex >= this.inputItems.size() || stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getItem() instanceof WasteFuelItem && WasteFuelItem.isHot(stack)) {
+            return false;
+        }
+        return this.inputItems.get(inputIndex).ingredient().test(stack);
     }
 
     @Override

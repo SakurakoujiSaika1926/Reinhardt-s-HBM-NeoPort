@@ -3,6 +3,7 @@
   "values": [
     "reinhardtshbm:cluster_copper",
     "reinhardtshbm:cluster_deepslate_copper",
+    "reinhardtshbm:ore_gneiss_copper",
     "minecraft:copper_ore",
     "minecraft:deepslate_copper_ore"
   ]

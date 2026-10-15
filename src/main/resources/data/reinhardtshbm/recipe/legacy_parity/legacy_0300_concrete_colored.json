@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:concrete_smooth"
+    },
+    "B": [
+      {
+        "item": "minecraft:magenta_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_magenta"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 13
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_fullerene"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:concrete_colored",
+    "count": 8,
+    "components": {
+      "minecraft:custom_model_data": 2,
+      "minecraft:custom_data": {
+        "meta": 2
+      }
+    }
+  }
+}

@@ -246,7 +246,10 @@ public class AssemblyFactoryBlockEntityRenderer implements LongRangeBlockEntityR
             poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
             poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
             poseStack.mulPose(Axis.ZP.rotationDegrees(-90.0F));
-            poseStack.scale(0.85F, 0.85F, 0.85F);
+            // RenderAssemblyFactory applied a 1.25x outer scale before the
+            // old in-frame item renderer supplied its item-type scale.
+            poseStack.scale(1.25F, 1.25F, 1.25F);
+            LegacyItemFrameScale.apply(stack, model, poseStack);
             minecraft.getItemRenderer().render(stack, ItemDisplayContext.FIXED, false,
                     poseStack, bufferSource, packedLight, packedOverlay, model);
             poseStack.popPose();

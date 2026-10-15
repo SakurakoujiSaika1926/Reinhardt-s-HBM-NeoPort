@@ -106,6 +106,7 @@ public final class LegacyDisplayStandBlockEntityRenderer
         if (!threeDimensional && minecraft.player != null) {
             poseStack.mulPose(Axis.YN.rotationDegrees(minecraft.player.getYRot() + 180.0F));
         }
+        LegacyItemFrameScale.apply(stack, model, poseStack);
         int itemLight = stand.getLevel() == null
                 ? packedLight
                 : LevelRenderer.getLightColor(stand.getLevel(), stand.getBlockPos().above());
@@ -128,6 +129,7 @@ public final class LegacyDisplayStandBlockEntityRenderer
             poseStack.scale(1.5F, 1.5F, 1.5F);
         }
         poseStack.translate(0.0F, 0.125F, 0.0F);
+        LegacyItemFrameScale.apply(stack, model, poseStack);
         minecraft.getItemRenderer().render(stack, ItemDisplayContext.FIXED, false,
                 poseStack, bufferSource, packedLight, packedOverlay, model);
         poseStack.popPose();
@@ -234,6 +236,7 @@ public final class LegacyDisplayStandBlockEntityRenderer
             poseStack.scale(1.5F, 1.5F, 1.5F);
         }
         poseStack.translate(0.0F, 0.125F, 0.0F);
+        LegacyItemFrameScale.apply(stack, model, poseStack);
         includeTransformedItem(bounds, model, stack, poseStack);
         poseStack.popPose();
     }
@@ -245,6 +248,7 @@ public final class LegacyDisplayStandBlockEntityRenderer
             // extrema therefore occur at the two endpoint values.
             for (float bob : new float[] {-0.0625F, 0.0625F}) {
                 PoseStack poseStack = pedestalPose(bob, 0.0625F);
+                LegacyItemFrameScale.apply(stack, model, poseStack);
                 includeTransformedItem(bounds, model, stack, poseStack);
             }
             return;
@@ -258,13 +262,16 @@ public final class LegacyDisplayStandBlockEntityRenderer
             return;
         }
 
+        float itemScale = LegacyItemFrameScale.scale(stack, model);
         double radius = 0.0D;
         float minY = Float.POSITIVE_INFINITY;
         float maxY = Float.NEGATIVE_INFINITY;
         for (Vector3f vertex : vertices) {
-            radius = Math.max(radius, 1.5D * Math.hypot((double) vertex.x, (double) vertex.z));
+            radius = Math.max(radius, 1.5D * itemScale * Math.hypot((double) vertex.x, (double) vertex.z));
             for (float bob : new float[] {-0.0625F, 0.0625F}) {
-                Vector3f point = pedestalPose(bob, 0.125F).last().pose()
+                PoseStack pedestalPose = pedestalPose(bob, 0.125F);
+                LegacyItemFrameScale.apply(stack, model, pedestalPose);
+                Vector3f point = pedestalPose.last().pose()
                         .transformPosition(new Vector3f(vertex));
                 minY = Math.min(minY, point.y);
                 maxY = Math.max(maxY, point.y);

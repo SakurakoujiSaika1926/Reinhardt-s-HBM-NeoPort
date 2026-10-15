@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": { "item": "reinhardtshbm:gravel_obsidian" },
+  "result": { "id": "minecraft:obsidian" },
+  "experience": 0.0,
+  "cookingtime": 200
+}

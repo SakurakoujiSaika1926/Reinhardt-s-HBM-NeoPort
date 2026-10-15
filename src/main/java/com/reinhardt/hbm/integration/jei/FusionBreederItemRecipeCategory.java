@@ -20,13 +20,11 @@ import java.util.Arrays;
 import java.util.List;
 
 public class FusionBreederItemRecipeCategory implements IRecipeCategory<RecipeHolder<FusionBreederItemRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/reactors/gui_fusion_breeder.png");
-
     private final IDrawable background;
     private final IDrawable icon;
 
     public FusionBreederItemRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 84);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.FUSION_BREEDER.get()));
     }
 
@@ -52,18 +50,19 @@ public class FusionBreederItemRecipeCategory implements IRecipeCategory<RecipeHo
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<FusionBreederItemRecipe> holder, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 1, 1);
         FusionBreederItemRecipe recipe = holder.value();
         List<ItemStack> inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(ItemStack::copy)
                 .toList();
         builder.addInputSlot(35, 35).addItemStacks(inputs);
         builder.addOutputSlot(125, 35).addItemStack(recipe.result().copy());
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.FUSION_BREEDER.get()));
     }
 
     @Override
     public void draw(RecipeHolder<FusionBreederItemRecipe> holder, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.renderItem(new ItemStack(HbmBlocks.FUSION_BREEDER.get()), 80, 34);
-        String flux = Integer.toString(holder.value().flux());
-        graphics.drawString(Minecraft.getInstance().font, flux, 88 - Minecraft.getInstance().font.width(flux) / 2, 21, 0x08FF00, false);
+        LegacyNeiPanel.drawUniversal(graphics, 1, 1);
     }
 }

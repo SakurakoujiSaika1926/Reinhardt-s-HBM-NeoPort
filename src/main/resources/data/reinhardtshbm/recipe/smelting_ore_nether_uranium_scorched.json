@@ -3,6 +3,6 @@
   "category": "misc",
   "ingredient": { "item": "reinhardtshbm:ore_nether_uranium_scorched" },
   "result": { "id": "reinhardtshbm:ingot_uranium" },
-  "experience": 6,
+  "experience": 12,
   "cookingtime": 200
 }

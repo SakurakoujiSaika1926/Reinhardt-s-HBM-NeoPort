@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BCB",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:circuit_chip"
+    },
+    "B": {
+      "item": "reinhardtshbm:part_generic_piston_electric"
+    },
+    "C": {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:upgrade_stack"
+      ],
+      "components": {
+        "minecraft:custom_data": {
+          "tier": 2
+        }
+      }
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:upgrade_stack",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": {
+        "tier": 3
+      },
+      "minecraft:custom_model_data": 2
+    }
+  }
+}

@@ -8,7 +8,6 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -17,14 +16,10 @@ import net.minecraft.world.item.ItemStack;
 public final class ArmorTableRecipeCategory implements IRecipeCategory<ArmorTableJeiRecipe> {
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawable arrow;
-    private final IDrawable plus;
 
     public ArmorTableRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createBlankDrawable(166, 65);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_ARMOR_TABLE.get()));
-        this.arrow = helper.getRecipeArrow();
-        this.plus = helper.getRecipePlusSign();
     }
 
     @Override
@@ -49,42 +44,26 @@ public final class ArmorTableRecipeCategory implements IRecipeCategory<ArmorTabl
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, ArmorTableJeiRecipe recipe, IFocusGroup focuses) {
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, 2, 1);
         builder.addInputSlot(18, 23)
-                .setStandardSlotBackground()
                 .addItemStacks(recipe.armorInputs())
                 .addRichTooltipCallback((view, tooltip) ->
                         tooltip.add(Component.translatable("jei.reinhardtshbm.armor_table.armor_input")));
 
         builder.addInputSlot(57, 23)
-                .setStandardSlotBackground()
                 .addItemStack(recipe.modifier().copy());
 
-        builder.addSlot(RecipeIngredientRole.CATALYST, 86, 23)
-                .setStandardSlotBackground()
-                .addItemStack(new ItemStack(HbmBlocks.MACHINE_ARMOR_TABLE.get()));
-
         builder.addOutputSlot(129, 23)
-                .setOutputSlotBackground()
                 .addItemStacks(recipe.modifiedArmorOutputs())
                 .addRichTooltipCallback((view, tooltip) ->
                         tooltip.add(Component.translatable("jei.reinhardtshbm.armor_table.modified_output")));
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_ARMOR_TABLE.get()));
     }
 
     @Override
     public void draw(ArmorTableJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.plus.draw(guiGraphics, 42, 27);
-        this.arrow.draw(guiGraphics, 105, 24);
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable(
-                        "jei.reinhardtshbm.armor_table.slot",
-                        Component.translatable(recipe.slotTranslationKey())
-                ),
-                7,
-                49,
-                0x404040,
-                false
-        );
+        LegacyNeiPanel.drawUniversal(guiGraphics, 2, 1);
     }
 }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SB ","BPB"," BP"],"key":{"S":{"item":"minecraft:string"},"B":{"tag":"c:tars"},"P":{"item":"minecraft:paper"}},"result":{"id":"minecraft:name_tag"}}

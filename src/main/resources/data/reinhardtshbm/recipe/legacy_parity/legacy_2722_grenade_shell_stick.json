@@ -1,0 +1,44 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:shell_steel"
+    },
+    "B": {
+      "item": "reinhardtshbm:bolt_steel"
+    },
+    "C": [
+      {
+        "item": "minecraft:oak_planks"
+      },
+      {
+        "item": "minecraft:spruce_planks"
+      },
+      {
+        "item": "minecraft:birch_planks"
+      },
+      {
+        "item": "minecraft:jungle_planks"
+      },
+      {
+        "item": "minecraft:acacia_planks"
+      },
+      {
+        "item": "minecraft:dark_oak_planks"
+      },
+      {
+        "item": "reinhardtshbm:pink_planks"
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:grenade_shell_stick",
+    "count": 4
+  }
+}

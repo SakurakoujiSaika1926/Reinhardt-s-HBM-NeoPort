@@ -655,6 +655,7 @@ ore_depth_nether_neodymium
 ore_depth_zirconium
 ore_fluorite
 ore_gneiss_asbestos
+ore_gneiss_copper
 ore_gneiss_gas
 ore_gneiss_gold
 ore_gneiss_iron

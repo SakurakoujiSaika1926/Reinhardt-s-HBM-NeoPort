@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:billet_cobalt"
+    },
+    "B": {
+      "item": "reinhardtshbm:steel_helmet"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:cobalt_helmet",
+    "count": 1
+  }
+}

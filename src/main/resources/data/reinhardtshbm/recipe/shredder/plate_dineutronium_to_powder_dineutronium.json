@@ -1,9 +1,0 @@
-﻿{
-    "type":  "reinhardtshbm:shredder",
-    "ingredient":  {
-                       "tag":  "c:plates/dineutronium"
-                   },
-    "result":  {
-                   "id":  "reinhardtshbm:powder_dineutronium"
-               }
-}

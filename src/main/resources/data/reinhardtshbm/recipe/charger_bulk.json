@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["G", "S", "C"],
+  "key": {
+    "G": { "item": "minecraft:glowstone" },
+    "S": { "tag": "c:storage_blocks/steel" },
+    "C": { "item": "reinhardtshbm:coil_copper_torus" }
+  },
+  "result": { "id": "reinhardtshbm:charger", "count": 16 }
+}

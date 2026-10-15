@@ -2,8 +2,11 @@ package com.reinhardt.hbm.event;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.LargeMachineBlock;
+import com.reinhardt.hbm.block.IcfLaserComponentBlock;
 import com.reinhardt.hbm.block.MachineDummyBlock;
 import com.reinhardt.hbm.blockentity.FusionMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.IcfControllerBlockEntity;
+import com.reinhardt.hbm.blockentity.IcfCoreBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.RotaryFurnaceBlockEntity;
 import com.reinhardt.hbm.blockentity.FoundryCastingBlockEntity;
@@ -17,10 +20,15 @@ import com.reinhardt.hbm.fusion.FusionNetwork;
 import com.reinhardt.hbm.item.FoundryMoldItem;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.HbmChargeableItem;
+import com.reinhardt.hbm.item.IcfPelletItem;
+import com.reinhardt.hbm.item.LegacyVariantBlockItem;
 import com.reinhardt.hbm.item.LegacyVariantItem;
+import com.reinhardt.hbm.item.LegacyHotItem;
+import com.reinhardt.hbm.item.LegacyItemComponents;
 import com.reinhardt.hbm.recipe.AssemblyMachineRecipe;
 import com.reinhardt.hbm.recipe.BlastFurnaceRecipe;
 import com.reinhardt.hbm.recipe.ChemicalPlantRecipe;
+import com.reinhardt.hbm.recipe.DustedSteelSmeltingRecipe;
 import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.recipe.PlasmaForgeRecipe;
 import com.reinhardt.hbm.recipe.PrecisionAssemblerRecipe;
@@ -36,12 +44,18 @@ import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -138,6 +152,7 @@ public final class RecipeDiagnostics {
             validateBlastFurnaceRuntime(event.getServer());
             validateRotaryFurnaceRuntime(event.getServer());
             validateFusionMachineRuntime(event.getServer());
+            validateIcfRuntime(event.getServer());
             FuelCycleRecipeDiagnostics.validate(event.getServer());
             writeAuditReport(event.getServer());
             event.getServer().halt(false);
@@ -299,17 +314,24 @@ public final class RecipeDiagnostics {
         BlockPos spawn = level.getSharedSpawnPos();
         int auditX = spawn.getX() + 32;
         int auditZ = spawn.getZ() + 32;
-        int auditY = Math.min(
-                level.getMaxBuildHeight() - 16,
-                level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, auditX, auditZ) + 16
-        );
-        BlockPos corePos = new BlockPos(auditX, auditY, auditZ);
+        BlockPos selectedCorePos = null;
+        for (int auditY = level.getMaxBuildHeight() - 16;
+                auditY >= level.getMinBuildHeight() + 16; auditY--) {
+            BlockPos candidate = new BlockPos(auditX, auditY, auditZ);
+            BlockPos candidateSteamPort = candidate.relative(Direction.NORTH).relative(Direction.WEST);
+            if (level.getBlockState(candidate).isAir()
+                    && level.getBlockState(candidateSteamPort).isAir()) {
+                selectedCorePos = candidate;
+                break;
+            }
+        }
+        if (selectedCorePos == null) {
+            throw new IllegalStateException("Rotary furnace runtime audit could not find an empty vertical slice");
+        }
+        BlockPos corePos = selectedCorePos;
         // Exact latest-1.7.10 SOUTH-facing PortDef coordinate:
         // core - facing - rotate(DOWN), exposed on facing.getOpposite().
         BlockPos steamPortPos = corePos.relative(Direction.NORTH).relative(Direction.WEST);
-        if (!level.getBlockState(corePos).isAir() || !level.getBlockState(steamPortPos).isAir()) {
-            throw new IllegalStateException("Rotary furnace audit site is unexpectedly occupied");
-        }
 
         RotaryFurnaceBlockEntity furnace = null;
         try {
@@ -562,6 +584,160 @@ public final class RecipeDiagnostics {
         return List.copyOf(positions);
     }
 
+    /**
+     * Exercises the complete ICF route rather than only loading its recipes:
+     * an authored laser graph must assemble, discharge into a real core,
+     * advance a pellet, and turn sodium into hot sodium plus stellar flux.
+     * This intentionally uses the smallest valid old-style cell/emitter/
+     * capacitor/turbo topology so controller flood-fill regressions are caught
+     * before release.
+     */
+    private static void validateIcfRuntime(MinecraftServer server) {
+        var level = server.overworld();
+        BlockPos spawn = level.getSharedSpawnPos();
+        int auditX = spawn.getX() + 144;
+        int auditZ = spawn.getZ() + 144;
+        for (int x = auditX - 6; x <= auditX + 8; x++) {
+            for (int z = auditZ - 8; z <= auditZ + 8; z++) {
+                level.getChunk(x >> 4, z >> 4);
+            }
+        }
+
+        BlockPos selectedControllerPos = null;
+        for (int auditY = level.getMaxBuildHeight() - 3;
+                auditY >= level.getMinBuildHeight() + 2; auditY--) {
+            BlockPos candidate = new BlockPos(auditX, auditY, auditZ);
+            if (icfAuditPositions(candidate).stream().allMatch(pos -> level.getBlockState(pos).isAir())) {
+                selectedControllerPos = candidate;
+                break;
+            }
+        }
+        if (selectedControllerPos == null) {
+            throw new IllegalStateException("ICF runtime audit could not find an empty vertical slice");
+        }
+
+        BlockPos controllerPos = selectedControllerPos;
+        BlockPos corePos = controllerPos.south(6);
+        BlockPos cell = controllerPos.north();
+        BlockPos emitter = cell.east();
+        BlockPos capacitor = emitter.east();
+        BlockPos turbo = capacitor.east();
+        BlockState controllerState = HbmBlocks.ICF_CONTROLLER.get().defaultBlockState();
+        BlockState coreState = HbmBlocks.ICF.get().defaultBlockState();
+        BlockState casing = HbmBlocks.ICF_LASER_COMPONENT.get().defaultBlockState()
+                .setValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT,
+                        IcfLaserComponentBlock.Part.CASING.ordinal());
+
+        try {
+            for (BlockPos pos : icfAuditLaserParts(controllerPos)) {
+                level.setBlock(pos, casing, net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+            placeIcfAuditPart(level, cell, IcfLaserComponentBlock.Part.CELL);
+            placeIcfAuditPart(level, emitter, IcfLaserComponentBlock.Part.EMITTER);
+            placeIcfAuditPart(level, capacitor, IcfLaserComponentBlock.Part.CAPACITOR);
+            placeIcfAuditPart(level, turbo, IcfLaserComponentBlock.Part.TURBO);
+            level.setBlock(controllerPos, controllerState, net.minecraft.world.level.block.Block.UPDATE_ALL);
+            level.setBlock(corePos, coreState, net.minecraft.world.level.block.Block.UPDATE_ALL);
+
+            if (!(level.getBlockEntity(controllerPos) instanceof IcfControllerBlockEntity controller)
+                    || !(level.getBlockEntity(corePos) instanceof IcfCoreBlockEntity core)) {
+                throw new IllegalStateException("ICF runtime audit failed to create controller and core");
+            }
+            // A successful assembly never reads the player.  Passing null keeps
+            // this audit server-only while still using the public assembly path.
+            controller.assemble(null);
+            if (!controller.assembled()
+                    || controller.capacitorCount() != 1
+                    || controller.turbochargerCount() != 1
+                    || controller.maxPower() != IcfControllerBlockEntity.CAPACITOR_POWER
+                    + IcfControllerBlockEntity.TURBO_POWER) {
+                throw new IllegalStateException("ICF controller rejected the minimal legacy laser topology");
+            }
+
+            var sodium = HbmFluids.byName("sodium")
+                    .orElseThrow(() -> new IllegalStateException("Missing ICF sodium coolant"));
+            var hotSodium = HbmFluids.byName("sodium_hot")
+                    .orElseThrow(() -> new IllegalStateException("Missing ICF hot sodium coolant"));
+            ItemStack pellet = IcfPelletItem.setup(
+                    // The compact one-capacitor/one-turbo test topology provides
+                    // 7.5 MHE.  This muon-catalysed H-Li pellet needs 5 MHE,
+                    // so the test verifies a real reaction rather than only
+                    // beam travel while keeping the audited structure compact.
+                    IcfPelletItem.Fuel.HYDROGEN, IcfPelletItem.Fuel.LITHIUM, true);
+            core.setItem(IcfCoreBlockEntity.FRESH_START, pellet);
+            core.sodiumTank().fill(sodium, 4_000, false);
+            IcfCoreBlockEntity.tick(level, corePos, coreState, core);
+            if (!core.getItem(IcfCoreBlockEntity.ACTIVE_SLOT).is(HbmItems.ICF_PELLET.get())) {
+                throw new IllegalStateException("ICF core did not stage its fresh pellet");
+            }
+
+            controller.applyPower(0L, controller.maxPower());
+            IcfControllerBlockEntity.tick(level, controllerPos, controllerState, controller);
+            long requiredLaser = IcfPelletItem.getFusingDifficulty(core.getItem(IcfCoreBlockEntity.ACTIVE_SLOT));
+            if (controller.laserLength() != 6 || core.laser() < requiredLaser) {
+                throw new IllegalStateException("ICF controller failed to deliver its laser pulse to the core: length="
+                        + controller.laserLength() + ", power=" + controller.power() + "/" + controller.maxPower()
+                        + ", core_laser=" + core.laser() + ", required=" + requiredLaser);
+            }
+            IcfCoreBlockEntity.tick(level, corePos, coreState, core);
+            if (IcfPelletItem.getDepletion(core.getItem(IcfCoreBlockEntity.ACTIVE_SLOT)) <= 0L
+                    || core.hotSodiumTank().type() != hotSodium
+                    || core.hotSodiumTank().amount() <= 0
+                    || core.stellarFluxTank().amount() <= 0
+                    || core.laser() != 0L) {
+                throw new IllegalStateException("ICF core failed pellet, coolant, stellar-flux, or pulse-reset handling");
+            }
+
+            controller.setAssembled(false);
+            IcfControllerBlockEntity.tick(level, controllerPos, controllerState, controller);
+            if (controller.laserLength() != 0) {
+                throw new IllegalStateException("ICF controller retained a beam after assembly shutdown");
+            }
+            ReinhardtsHBM.LOGGER.info(
+                    "HBM ICF runtime audit passed: laser_power={}, pellet_depletion={}, hot_sodium={}, stellar_flux={}",
+                    controller.maxPower(), IcfPelletItem.getDepletion(core.getItem(IcfCoreBlockEntity.ACTIVE_SLOT)),
+                    core.hotSodiumTank().amount(), core.stellarFluxTank().amount());
+        } finally {
+            for (BlockPos pos : icfAuditPositions(controllerPos)) {
+                level.removeBlock(pos, false);
+            }
+        }
+    }
+
+    private static void placeIcfAuditPart(net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                                          IcfLaserComponentBlock.Part part) {
+        BlockState state = HbmBlocks.ICF_LASER_COMPONENT.get().defaultBlockState()
+                .setValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT, part.ordinal());
+        level.setBlock(pos, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
+    private static List<BlockPos> icfAuditPositions(BlockPos controllerPos) {
+        Set<BlockPos> laserParts = icfAuditLaserParts(controllerPos);
+        List<BlockPos> positions = new ArrayList<>(laserParts.size() + 2);
+        positions.add(controllerPos);
+        positions.add(controllerPos.south(6));
+        positions.addAll(laserParts);
+        return List.copyOf(positions);
+    }
+
+    private static Set<BlockPos> icfAuditLaserParts(BlockPos controllerPos) {
+        BlockPos cell = controllerPos.north();
+        BlockPos emitter = cell.east();
+        BlockPos capacitor = emitter.east();
+        BlockPos turbo = capacitor.east();
+        Set<BlockPos> active = Set.of(cell, emitter, capacitor, turbo);
+        Set<BlockPos> parts = new HashSet<>(active);
+        for (BlockPos component : active) {
+            for (Direction direction : Direction.values()) {
+                BlockPos neighbor = component.relative(direction);
+                if (!neighbor.equals(controllerPos)) {
+                    parts.add(neighbor.immutable());
+                }
+            }
+        }
+        return Set.copyOf(parts);
+    }
+
     private static void bindFusionDummy(net.minecraft.server.level.ServerLevel level, BlockPos dummyPos, BlockPos corePos) {
         level.setBlock(dummyPos, HbmBlocks.MACHINE_DUMMY.get().defaultBlockState(),
                 net.minecraft.world.level.block.Block.UPDATE_ALL);
@@ -611,9 +787,27 @@ public final class RecipeDiagnostics {
                 .sorted(Comparator.comparing(holder -> holder.id().toString()))
                 .forEach(holder -> {
                     report.add("RECIPE\t" + holder.id() + "\t" + BuiltInRegistries.RECIPE_TYPE.getKey(holder.value().getType()));
+                    report.add("RECIPE_CLASS\t" + holder.id() + "\t" + holder.value().getClass().getName());
+                    if (holder.value() instanceof net.minecraft.world.item.crafting.ShapedRecipe shaped) {
+                        report.add("RECIPE_SHAPE\t" + holder.id() + "\tSHAPED\t"
+                                + shaped.getWidth() + "\t" + shaped.getHeight());
+                    } else if (holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe shapeless) {
+                        report.add("RECIPE_SHAPE\t" + holder.id() + "\tSHAPELESS\t"
+                                + shapeless.getIngredients().size());
+                    } else if (holder.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe) {
+                        report.add("RECIPE_SHAPE\t" + holder.id() + "\tSPECIAL");
+                    }
+                    if (holder.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) {
+                        report.add("COOKING_DETAILS\t" + holder.id() + "\t"
+                                + cooking.getExperience() + "\t" + cooking.getCookingTime());
+                    }
                     ItemStack result = holder.value().getResultItem(server.registryAccess());
                     if (!result.isEmpty()) {
-                        report.add("RECIPE_OUTPUT\t" + holder.id() + "\t" + BuiltInRegistries.ITEM.getKey(result.getItem()) + "\t" + result.getCount());
+                        report.add("RECIPE_OUTPUT\t" + holder.id() + "\t" + BuiltInRegistries.ITEM.getKey(result.getItem())
+                                + "\t" + result.getCount() + "\t" + stackVariantForAudit(result));
+                        if (result.getItem() instanceof LegacyHotItem hotItem) {
+                            report.add("RECIPE_OUTPUT_HEAT\t" + holder.id() + "\t" + hotItem.heat(result));
+                        }
                     }
                     if (holder.value() instanceof ChemicalPlantRecipe chemicalRecipe) {
                         for (int fluidIndex = 0; fluidIndex < chemicalRecipe.inputFluids().size(); fluidIndex++) {
@@ -644,15 +838,41 @@ public final class RecipeDiagnostics {
                                     + "\tresolves to no registered items");
                             continue;
                         }
-                        java.util.Arrays.stream(matchingStacks)
-                                .filter(stack -> !stack.isEmpty())
-                                .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()))
+                        ingredientKeysForAudit(ingredient)
                                 .distinct()
-                                .sorted(Comparator.comparing(ResourceLocation::toString))
-                                .forEach(itemId -> report.add("RECIPE_INPUT\t" + holder.id() + "\t"
-                                        + resolvedInputIndex + "\t" + itemId));
+                                .sorted()
+                                .forEach(stackKey -> report.add("RECIPE_INPUT\t" + holder.id() + "\t"
+                                        + resolvedInputIndex + "\t" + stackKey));
                     }
                 });
+        server.getRecipeManager().getRecipes().stream()
+                .filter(holder -> !holder.id().getNamespace().equals(ReinhardtsHBM.MOD_ID))
+                .filter(holder -> holder.value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe)
+                .sorted(Comparator.comparing(holder -> holder.id().toString()))
+                .forEach(holder -> {
+                    net.minecraft.world.item.crafting.AbstractCookingRecipe cooking =
+                            (net.minecraft.world.item.crafting.AbstractCookingRecipe) holder.value();
+                    report.add("EXTERNAL_COOKING\t" + holder.id() + "\t"
+                            + BuiltInRegistries.RECIPE_TYPE.getKey(cooking.getType()) + "\t"
+                            + cooking.getExperience() + "\t" + cooking.getCookingTime());
+                    ItemStack result = cooking.getResultItem(server.registryAccess());
+                    if (!result.isEmpty()) {
+                        report.add("EXTERNAL_COOKING_OUTPUT\t" + holder.id() + "\t"
+                                + BuiltInRegistries.ITEM.getKey(result.getItem()) + "\t"
+                                + result.getCount() + "\t" + stackVariantForAudit(result));
+                    }
+                    for (int inputIndex = 0; inputIndex < cooking.getIngredients().size(); inputIndex++) {
+                        int resolvedInputIndex = inputIndex;
+                        java.util.Arrays.stream(cooking.getIngredients().get(inputIndex).getItems())
+                                .filter(stack -> !stack.isEmpty())
+                                .map(RecipeDiagnostics::stackKeyForAudit)
+                                .distinct()
+                                .sorted()
+                                .forEach(stackKey -> report.add("EXTERNAL_COOKING_INPUT\t" + holder.id() + "\t"
+                                        + resolvedInputIndex + "\t" + stackKey));
+                    }
+                });
+        writeDustedSteelSmeltingAudit(server, report);
         writeAnvilAudit(report);
         writeFoundryAudit(server, report);
 
@@ -676,6 +896,36 @@ public final class RecipeDiagnostics {
                 report.stream().filter(line -> line.startsWith("ANVIL_SMITHING\t")).count(),
                 output
         );
+    }
+
+    private static void writeDustedSteelSmeltingAudit(MinecraftServer server, List<String> report) {
+        DustedSteelSmeltingRecipe recipe = server.getRecipeManager().getAllRecipesFor(RecipeType.SMELTING).stream()
+                .map(RecipeHolder::value)
+                .filter(DustedSteelSmeltingRecipe.class::isInstance)
+                .map(DustedSteelSmeltingRecipe.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing dynamic dusted-steel smelting recipe"));
+        ItemStack template = new ItemStack(BuiltInRegistries.ITEM.get(ReinhardtsHBM.id("ingot_steel_dusted")));
+        if (!(template.getItem() instanceof LegacyHotItem hot)) {
+            throw new IllegalStateException("ingot_steel_dusted is not a LegacyHotItem");
+        }
+        for (int grade = 0; grade <= 9; grade++) {
+            ItemStack input = template.copy();
+            LegacyHotItem.withGrade(input, grade);
+            hot.setHeat(input, 37);
+            SingleRecipeInput recipeInput = new SingleRecipeInput(input);
+            if (!recipe.matches(recipeInput, server.overworld())) {
+                throw new IllegalStateException("Dusted-steel smelting rejected grade " + grade);
+            }
+            ItemStack output = recipe.assemble(recipeInput, server.registryAccess());
+            int outputGrade = LegacyHotItem.grade(output);
+            int outputHeat = output.getItem() instanceof LegacyHotItem outputHot ? outputHot.heat(output) : -1;
+            if (!output.is(input.getItem()) || outputGrade != grade || outputHeat != 100) {
+                throw new IllegalStateException("Dusted-steel smelting grade " + grade
+                        + " produced grade=" + outputGrade + " heat=" + outputHeat);
+            }
+            report.add("DUSTED_STEEL_SMELTING\t" + grade + "\t" + outputGrade + "\t" + outputHeat);
+        }
     }
 
     private static void writeFoundryAudit(MinecraftServer server, List<String> report) {
@@ -939,7 +1189,7 @@ public final class RecipeDiagnostics {
                 report.add("ANVIL_ERROR\t" + recipeId + " has no outputs");
             }
             for (AnvilOutput output : recipe.outputs()) {
-                writeAnvilOutput(report, recipeId, output.stack());
+                writeAnvilOutput(report, recipeId, output.stack(), output.chance());
                 if (!output.stack().isEmpty()) {
                     anvilOutputIds.add(BuiltInRegistries.ITEM.getKey(output.stack().getItem()));
                 }
@@ -950,11 +1200,12 @@ public final class RecipeDiagnostics {
         for (int index = 0; index < smithingRecipes.size(); index++) {
             AnvilSmithingRecipe recipe = smithingRecipes.get(index);
             String recipeId = "smithing:" + index;
-            report.add("ANVIL_SMITHING\t" + recipeId + "\t" + recipe.tier());
+            report.add("ANVIL_SMITHING\t" + recipeId + "\t" + recipe.tier() + "\t" + recipe.shapeless()
+                    + "\t" + recipe.getClass().getSimpleName());
             validateAnvilIngredient(report, recipeId, 0, recipe.left());
             validateAnvilIngredient(report, recipeId, 1, recipe.right());
             ItemStack output = recipe.displayOutput();
-            writeAnvilOutput(report, recipeId, output);
+            writeAnvilOutput(report, recipeId, output, 1.0F);
             if (!output.isEmpty()) {
                 anvilOutputIds.add(BuiltInRegistries.ITEM.getKey(output.getItem()));
             }
@@ -966,11 +1217,55 @@ public final class RecipeDiagnostics {
                 throw new IllegalStateException("Foundry mold has no anvil acquisition recipe: " + moldItemId);
             }
         }
+        validateChainsteelSmithing(smithingRecipes, report);
+    }
+
+    private static void validateChainsteelSmithing(List<AnvilSmithingRecipe> recipes, List<String> report) {
+        ResourceLocation dustedId = ReinhardtsHBM.id("ingot_steel_dusted");
+        ResourceLocation chainsteelId = ReinhardtsHBM.id("ingot_chainsteel");
+        for (int grade = 0; grade <= 9; grade++) {
+            int expectedGrade = grade;
+            AnvilSmithingRecipe recipe = recipes.stream()
+                    .filter(candidate -> {
+                        ItemStack input = candidate.left().displayStack();
+                        return !input.isEmpty()
+                                && BuiltInRegistries.ITEM.getKey(input.getItem()).equals(dustedId)
+                                && LegacyHotItem.grade(input) == expectedGrade;
+                    })
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Missing chainsteel smithing stage for dusted-steel grade " + expectedGrade));
+
+            ItemStack left = recipe.left().displayStack();
+            ItemStack right = recipe.right().displayStack();
+            LegacyHotItem leftHot = (LegacyHotItem) left.getItem();
+            LegacyHotItem rightHot = (LegacyHotItem) right.getItem();
+            leftHot.setHeat(left, Math.max(1, leftHot.maxHeat(left) / 2));
+            rightHot.setHeat(right, Math.max(1, rightHot.maxHeat(right) / 2));
+            if (recipe.match(left, right) == null) {
+                throw new IllegalStateException("Chainsteel smithing grade " + expectedGrade
+                        + " rejects a cooled but still >=50% hot input");
+            }
+            ItemStack output = recipe.getOutput(left, right);
+            ResourceLocation outputId = BuiltInRegistries.ITEM.getKey(output.getItem());
+            if (grade < 9) {
+                if (!outputId.equals(dustedId) || LegacyHotItem.grade(output) != grade + 1) {
+                    throw new IllegalStateException("Chainsteel smithing grade " + expectedGrade
+                            + " produced " + outputId + " grade " + LegacyHotItem.grade(output));
+                }
+            } else if (!outputId.equals(chainsteelId)) {
+                throw new IllegalStateException("Final chainsteel smithing stage produced " + outputId);
+            }
+            report.add("ANVIL_CHAINSTEEL\t" + grade + "\t" + outputId + "\t"
+                    + (grade < 9 ? LegacyHotItem.grade(output) : "-") + "\tfunctional");
+        }
     }
 
     private static void validateAnvilIngredient(List<String> report, String recipeId, int inputIndex,
                                                 AnvilIngredient ingredient) {
         if (ingredient.isFluid()) {
+            report.add("ANVIL_FLUID_INPUT\t" + recipeId + "\t" + inputIndex + "\t"
+                    + ingredient.fluidName() + "\t" + ingredient.fluidAmount());
             return;
         }
         List<ItemStack> matchingStacks = ingredient.searchStacks();
@@ -980,20 +1275,96 @@ public final class RecipeDiagnostics {
         }
         matchingStacks.stream()
                 .filter(stack -> !stack.isEmpty())
-                .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()))
+                .map(stack -> new AnvilStackAudit(
+                        BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
+                        stackVariantForAudit(stack)))
                 .distinct()
-                .sorted(Comparator.comparing(ResourceLocation::toString))
-                .forEach(itemId -> report.add("ANVIL_INPUT\t" + recipeId + "\t" + inputIndex + "\t"
-                        + itemId + "\t" + ingredient.count()));
+                .sorted(Comparator.comparing(AnvilStackAudit::itemId)
+                        .thenComparing(AnvilStackAudit::variant))
+                .forEach(stack -> report.add("ANVIL_INPUT\t" + recipeId + "\t" + inputIndex + "\t"
+                        + stack.itemId() + "\t" + ingredient.count() + "\t" + stack.variant()));
     }
 
-    private static void writeAnvilOutput(List<String> report, String recipeId, ItemStack stack) {
+    private static void writeAnvilOutput(List<String> report, String recipeId, ItemStack stack, float chance) {
         if (stack.isEmpty()) {
             report.add("ANVIL_ERROR\t" + recipeId + " has an empty output");
             return;
         }
         report.add("ANVIL_OUTPUT\t" + recipeId + "\t" + BuiltInRegistries.ITEM.getKey(stack.getItem())
-                + "\t" + stack.getCount());
+                + "\t" + stack.getCount() + "\t" + stackVariantForAudit(stack) + "\t" + chance);
+    }
+
+    private static String stackKeyForAudit(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()) + "\t" + stackVariantForAudit(stack);
+    }
+
+    /**
+     * Report the actual matching semantics, not merely the display stacks
+     * returned by {@link net.minecraft.world.item.crafting.Ingredient#getItems()}.
+     * Vanilla item and tag ingredients compare only the item identity and
+     * therefore accept every data-component state. Compound ingredients keep
+     * that behavior for each child, while component/custom ingredients retain
+     * their explicit component predicates.
+     */
+    private static java.util.stream.Stream<String> ingredientKeysForAudit(
+            net.minecraft.world.item.crafting.Ingredient ingredient) {
+        if (!ingredient.isCustom()) {
+            return java.util.Arrays.stream(ingredient.getItems())
+                    .filter(stack -> !stack.isEmpty())
+                    .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()) + "\t*");
+        }
+        if (ingredient.getCustomIngredient()
+                instanceof net.neoforged.neoforge.common.crafting.CompoundIngredient compound) {
+            return compound.children().stream().flatMap(RecipeDiagnostics::ingredientKeysForAudit);
+        }
+        return java.util.Arrays.stream(ingredient.getItems())
+                .filter(stack -> !stack.isEmpty())
+                .map(RecipeDiagnostics::stackKeyForAudit);
+    }
+
+    private static String stackVariantForAudit(ItemStack stack) {
+        if (stack.has(LegacyItemComponents.DRONE_TYPE.get())) {
+            return "drone_type:" + stack.getOrDefault(LegacyItemComponents.DRONE_TYPE.get(), 0);
+        }
+        if (stack.getItem() instanceof LegacyVariantItem variantItem) {
+            return variantItem.variant(stack).id();
+        }
+        if (stack.getItem() instanceof LegacyVariantBlockItem variantBlockItem) {
+            return variantBlockItem.variant(stack);
+        }
+        if (stack.getItem() instanceof LegacyHotItem hot && hot.usesGrades()) {
+            return "grade:" + LegacyHotItem.grade(stack);
+        }
+        if (stack.getItem() instanceof LegacyHotItem hot && hot.heat(stack) > 0) {
+            return "hot";
+        }
+        CompoundTag customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (customData.contains("variant", Tag.TAG_STRING)) {
+            return customData.getString("variant");
+        }
+        if (customData.contains("variant")) {
+            Tag variant = customData.get("variant");
+            return variant == null ? "variant:?" : "variant:" + variant.getAsString();
+        }
+        if (customData.contains("meta")) {
+            return "meta:" + customData.getInt("meta");
+        }
+        if (customData.contains("track")) {
+            return "track:" + customData.getInt("track");
+        }
+        if (customData.contains("size")) {
+            return "size:" + customData.getInt("size");
+        }
+        if (!customData.isEmpty()) {
+            return "custom_data:" + customData;
+        }
+        if (stack.getDamageValue() != 0) {
+            return "damage:" + stack.getDamageValue();
+        }
+        return "-";
+    }
+
+    private record AnvilStackAudit(String itemId, String variant) {
     }
 
     private record BasicMoldExpectation(String moldName, String outputPrefix, FoundryShape shape, int count) {

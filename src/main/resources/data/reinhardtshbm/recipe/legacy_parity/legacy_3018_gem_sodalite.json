@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:bedrock_ore_fragment_sodalite"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:gem_sodalite",
+    "count": 1
+  }
+}

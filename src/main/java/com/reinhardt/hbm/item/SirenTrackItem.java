@@ -2,11 +2,14 @@ package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.sounds.SoundEvent;
 
@@ -14,6 +17,8 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 public final class SirenTrackItem extends Item {
+    private static final String TRACK_TAG = "track";
+
     public enum Playback { LOOP, PASS, SOUND }
 
     public enum Track {
@@ -77,8 +82,26 @@ public final class SirenTrackItem extends Item {
         if (!(stack.getItem() instanceof SirenTrackItem)) {
             return null;
         }
-        Track track = Track.fromDamage(stack.getDamageValue());
+        Track track = Track.fromDamage(trackId(stack));
         return track.valid() ? track : null;
+    }
+
+    public static ItemStack stackFor(Item item, int trackId) {
+        ItemStack stack = new ItemStack(item);
+        CompoundTag data = new CompoundTag();
+        data.putInt(TRACK_TAG, Math.clamp(trackId, 0, Track.values().length - 1));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        return stack;
+    }
+
+    public static int trackId(ItemStack stack) {
+        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (data.contains(TRACK_TAG)) {
+            return Math.clamp(data.getInt(TRACK_TAG), 0, Track.values().length - 1);
+        }
+        // Compatibility with early port builds that attempted to use item
+        // damage for the old metadata value.
+        return Math.clamp(stack.getDamageValue(), 0, Track.values().length - 1);
     }
 
     @Override
@@ -98,9 +121,7 @@ public final class SirenTrackItem extends Item {
 
     public void addCreativeVariants(CreativeModeTab.Output output) {
         for (int damage = 1; damage < Track.values().length; damage++) {
-            ItemStack track = new ItemStack(this);
-            track.setDamageValue(damage);
-            output.accept(track);
+            output.accept(stackFor(this, damage));
         }
     }
 }

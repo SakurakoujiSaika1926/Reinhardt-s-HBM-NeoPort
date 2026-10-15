@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "minecraft:blue_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_blue"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 4
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_lapis"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:billet_yharonite"
+    },
+    "C": {
+      "item": "reinhardtshbm:ingot_euphemium"
+    },
+    "D": {
+      "item": "minecraft:clock"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:watch",
+    "count": 1
+  }
+}

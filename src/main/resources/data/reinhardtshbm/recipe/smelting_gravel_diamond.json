@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:gravel_diamond" },
+  "result": { "id": "minecraft:diamond" },
+  "experience": 3.0,
+  "cookingtime": 200
+}

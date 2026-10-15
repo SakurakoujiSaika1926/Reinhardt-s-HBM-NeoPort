@@ -24,20 +24,12 @@ import java.util.Arrays;
 import java.util.List;
 
 public class PurexRecipeCategory implements IRecipeCategory<RecipeHolder<PurexRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_purex.png");
-
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
 
     public PurexRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 145);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_PUREX.get()));
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 176, 0, 16, 61);
-        this.powerBar = helper.createAnimatedDrawable(power, 100, IDrawableAnimated.StartDirection.TOP, true);
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 61, 70, 16);
-        this.progressBar = helper.createAnimatedDrawable(progress, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -63,17 +55,21 @@ public class PurexRecipeCategory implements IRecipeCategory<RecipeHolder<PurexRe
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<PurexRecipe> holder, IFocusGroup focuses) {
         PurexRecipe recipe = holder.value();
+        int inputs = recipe.inputFluids().size() + recipe.inputItems().size();
+        int outputs = (recipe.outputFluids().isEmpty() ? 0 : 1) + recipe.outputItems().size();
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, inputs, outputs);
         for (int index = 0; index < recipe.inputFluids().size(); index++) {
-            addFluid(builder.addInputSlot(8 + index * 18, 18), recipe.inputFluids().get(index), 52);
+            addFluid(builder.addInputSlot(8 + index * 18, 18), recipe.inputFluids().get(index));
         }
         if (!recipe.outputFluids().isEmpty()) {
-            addFluid(builder.addOutputSlot(116, 36), recipe.outputFluids().getFirst(), 52);
+            addFluid(builder.addOutputSlot(116, 36), recipe.outputFluids().getFirst());
         }
         for (int index = 0; index < recipe.inputItems().size(); index++) {
             PurexRecipe.CountedIngredient ingredient = recipe.inputItems().get(index);
-            List<ItemStack> inputs = stacks(ingredient.ingredient().getItems());
-            inputs.forEach(stack -> stack.setCount(ingredient.count()));
-            builder.addInputSlot(8, 90 + index * 18).addItemStacks(inputs);
+            List<ItemStack> inputStacks = stacks(ingredient.ingredient().getItems());
+            inputStacks.forEach(stack -> stack.setCount(ingredient.count()));
+            builder.addInputSlot(8, 90 + index * 18).addItemStacks(inputStacks);
         }
         for (int index = 0; index < recipe.outputItems().size(); index++) {
             PurexRecipe.PurexItemOutput output = recipe.outputItems().get(index);
@@ -85,24 +81,28 @@ public class PurexRecipeCategory implements IRecipeCategory<RecipeHolder<PurexRe
                         }
                     });
         }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_PUREX.get()));
     }
 
     @Override
     public void draw(RecipeHolder<PurexRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 152, 18);
-        this.progressBar.draw(guiGraphics, 62, 126);
+        PurexRecipe value = recipe.value();
+        LegacyNeiPanel.drawGeneric(guiGraphics, value.inputFluids().size() + value.inputItems().size(),
+                (value.outputFluids().isEmpty() ? 0 : 1) + value.outputItems().size(), false);
     }
 
     private static List<ItemStack> stacks(ItemStack[] stacks) {
         return Arrays.stream(stacks).map(ItemStack::copy).toList();
     }
 
-    private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, PurexRecipe.PurexFluidStack stack, int height) {
+    private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, PurexRecipe.PurexFluidStack stack) {
         Fluid fluid = HbmFluids.toNeoFluid(stack.type());
         if (fluid == Fluids.EMPTY) {
             return;
         }
-        slot.setFluidRenderer(24_000, false, 16, height).addFluidStack(fluid, stack.amount());
+        // NEI's generic recipe sheet rendered fluids as ItemFluidIcon entries: one 16x16
+        // recipe slot, not the 16x52 tank from PUREX's actual machine GUI.
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16).addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }
 }

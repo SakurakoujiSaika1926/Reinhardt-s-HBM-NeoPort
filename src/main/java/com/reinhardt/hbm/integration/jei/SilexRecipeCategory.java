@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.integration.jei;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.item.FluidIconItem;
 import com.reinhardt.hbm.recipe.SilexRecipe;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmFluids;
@@ -18,6 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.Arrays;
 
@@ -62,7 +63,8 @@ public class SilexRecipeCategory implements IRecipeCategory<RecipeHolder<SilexRe
         if (recipe.ingredient().isPresent()) {
             builder.addInputSlot(13, 31).addItemStacks(Arrays.stream(recipe.ingredient().get().getItems()).map(ItemStack::copy).toList());
         } else if (recipe.fluidInput().isPresent()) {
-            HbmFluids.byName(recipe.fluidInput().get()).ifPresent(fluid -> builder.addInputSlot(13, 31).addItemStack(FluidIconItem.forFluid(fluid)));
+            HbmFluids.byName(recipe.fluidInput().get()).ifPresent(fluid ->
+                    addFluid(builder.addInputSlot(13, 31), fluid, recipe.fluidConsumed()));
         }
 
         int outputSize = recipe.outputs().size();
@@ -134,6 +136,20 @@ public class SilexRecipeCategory implements IRecipeCategory<RecipeHolder<SilexRe
             return "N/A";
         }
         return Component.translatable(wavelength.translationKey()).getString();
+    }
+
+    private static void addFluid(
+            mezz.jei.api.gui.builder.IRecipeSlotBuilder slot,
+            com.reinhardt.hbm.fluid.HbmFluidDefinition definition,
+            int amount
+    ) {
+        Fluid fluid = HbmFluids.toNeoFluid(definition);
+        if (fluid == Fluids.EMPTY || amount <= 0) {
+            return;
+        }
+        slot.setFluidRenderer(Math.max(amount, 1_000), false, 16, 16)
+                .addFluidStack(fluid, amount);
+        HbmJeiFluidTooltips.addTo(slot);
     }
 
     private static int wavelengthColor(Wavelength wavelength) {

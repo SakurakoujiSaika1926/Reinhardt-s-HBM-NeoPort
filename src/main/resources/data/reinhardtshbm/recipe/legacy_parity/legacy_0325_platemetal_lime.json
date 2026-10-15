@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:platemetal"
+    },
+    "B": [
+      {
+        "item": "minecraft:lime_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_lime"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 10
+          }
+        }
+      }
+    ]
+  },
+  "result": {
+    "id": "reinhardtshbm:platemetal_lime",
+    "count": 8
+  }
+}

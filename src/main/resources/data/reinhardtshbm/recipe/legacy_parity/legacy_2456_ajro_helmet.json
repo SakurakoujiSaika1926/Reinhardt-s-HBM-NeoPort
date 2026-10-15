@@ -1,0 +1,69 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "reinhardtshbm:ajr_helmet"
+    },
+    [
+      {
+        "item": "minecraft:red_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_red"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 1
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:cinnabar"
+      }
+    ],
+    [
+      {
+        "item": "minecraft:black_dye"
+      },
+      {
+        "item": "reinhardtshbm:chemical_dye_black"
+      },
+      {
+        "type": "neoforge:components",
+        "items": [
+          "reinhardtshbm:crayon"
+        ],
+        "components": {
+          "minecraft:custom_data": {
+            "crayon": 0
+          }
+        }
+      },
+      {
+        "item": "reinhardtshbm:powder_coal"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar"
+      },
+      {
+        "item": "reinhardtshbm:oil_tar_crack"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_coal"
+      },
+      {
+        "item": "reinhardtshbm:powder_ash_soot"
+      }
+    ]
+  ],
+  "result": {
+    "id": "reinhardtshbm:ajro_helmet",
+    "count": 1
+  }
+}

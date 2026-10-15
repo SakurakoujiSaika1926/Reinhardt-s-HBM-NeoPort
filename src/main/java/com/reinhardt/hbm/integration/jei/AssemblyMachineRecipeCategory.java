@@ -25,13 +25,11 @@ import java.util.Arrays;
 import java.util.List;
 
 public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHolder<AssemblyMachineRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_assembler.png");
     private static final int TANK_CAPACITY = 4_000;
 
     private final IDrawable background;
     private final IDrawable icon;
-    private final IDrawableAnimated powerBar;
-    private final IDrawableAnimated progressBar;
+    private final ItemStack machine;
     private final RecipeType<RecipeHolder<AssemblyMachineRecipe>> recipeType;
     private final Component title;
 
@@ -50,16 +48,12 @@ public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHold
             Component title,
             ItemStack iconStack
     ) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 145);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(iconStack);
+        this.machine = iconStack.copy();
         this.recipeType = recipeType;
         this.title = title;
 
-        IDrawableStatic power = helper.createDrawable(TEXTURE, 176, 0, 16, 61);
-        this.powerBar = helper.createAnimatedDrawable(power, 100, IDrawableAnimated.StartDirection.TOP, true);
-
-        IDrawableStatic progress = helper.createDrawable(TEXTURE, 176, 61, 70, 16);
-        this.progressBar = helper.createAnimatedDrawable(progress, 100, IDrawableAnimated.StartDirection.LEFT, false);
     }
 
     @Override
@@ -85,6 +79,11 @@ public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHold
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<AssemblyMachineRecipe> holder, IFocusGroup focuses) {
         AssemblyMachineRecipe recipe = holder.value();
+        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
+        int inputCount = recipe.ingredients().size() + recipe.inputFluids().size();
+        int outputCount = recipe.outputFluids().size() + 1;
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.generic(builder, inputCount, outputCount);
         int slot = 0;
         for (AssemblyMachineRecipe.CountedIngredient ingredient : recipe.ingredients()) {
             int x = 8 + slot % 3 * 18;
@@ -97,11 +96,6 @@ public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHold
             slot++;
         }
 
-        List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
-        if (!blueprintPools.isEmpty()) {
-            builder.addInputSlot(35, 126).addItemStacks(blueprintPools.stream().map(BlueprintItem::stackFor).toList());
-        }
-
         if (!recipe.inputFluids().isEmpty()) {
             addFluid(builder.addInputSlot(8, 99), recipe.inputFluids().getFirst());
         }
@@ -110,12 +104,18 @@ public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHold
         }
 
         builder.addOutputSlot(98, 45).addItemStacks(recipe.possibleResults());
+        if (blueprintPools.isEmpty()) {
+            LegacyNeiPanel.addMachine(rawBuilder, this.machine.copy());
+        } else {
+            LegacyNeiPanel.addBlueprintMachine(rawBuilder, this.machine.copy(), blueprintPools.stream().map(BlueprintItem::stackFor).toList());
+        }
     }
 
     @Override
     public void draw(RecipeHolder<AssemblyMachineRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-        this.powerBar.draw(guiGraphics, 152, 18);
-        this.progressBar.draw(guiGraphics, 62, 126);
+        AssemblyMachineRecipe value = recipe.value();
+        LegacyNeiPanel.drawGeneric(guiGraphics, value.ingredients().size() + value.inputFluids().size(),
+                value.outputFluids().size() + 1, !BlueprintItem.activeRecipePools(value.blueprintPools()).isEmpty());
     }
 
     private static void addFluid(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, AssemblyMachineRecipe.AssemblyFluidStack stack) {
@@ -123,8 +123,9 @@ public class AssemblyMachineRecipeCategory implements IRecipeCategory<RecipeHold
         if (fluid == Fluids.EMPTY || stack.amount() <= 0) {
             return;
         }
-        slot.setFluidRenderer(TANK_CAPACITY, false, 52, 16)
+        slot.setFluidRenderer(Math.max(1, stack.amount()), false, 16, 16)
                 .addFluidStack(fluid, stack.amount());
         HbmJeiFluidTooltips.addTo(slot);
     }
+
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "BCB",
+    "DAD"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:red_wool"
+    },
+    "B": {
+      "item": "reinhardtshbm:circuit_analog"
+    },
+    "C": {
+      "item": "reinhardtshbm:machine_diesel"
+    },
+    "D": {
+      "item": "reinhardtshbm:ingot_steel"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:dieselsuit_plate",
+    "count": 1
+  }
+}

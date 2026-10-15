@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA",
+    "BC",
+    "AA"
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_titanium"
+    },
+    "B": {
+      "item": "reinhardtshbm:part_piston_hydraulic"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_basic"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:refueler",
+    "count": 1
+  }
+}

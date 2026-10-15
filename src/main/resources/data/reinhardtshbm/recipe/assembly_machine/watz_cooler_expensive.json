@@ -20,9 +20,9 @@
     },
     {
       "ingredient": {
-        "tag": "c:ingots/rubber"
+        "item": "reinhardtshbm:item_expensive_plastic"
       },
-      "count": 8
+      "count": 4
     }
   ],
   "result": {

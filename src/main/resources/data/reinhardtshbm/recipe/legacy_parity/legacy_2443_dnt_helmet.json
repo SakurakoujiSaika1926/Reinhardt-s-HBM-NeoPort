@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AA "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ingot_dineutronium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:dnt_helmet",
+    "count": 1
+  }
+}

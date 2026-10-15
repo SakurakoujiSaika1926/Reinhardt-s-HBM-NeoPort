@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " C "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:ducttape"
+    },
+    "B": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "C": {
+      "item": "reinhardtshbm:plate_iron"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:attachment_mask_mono",
+    "count": 1
+  }
+}

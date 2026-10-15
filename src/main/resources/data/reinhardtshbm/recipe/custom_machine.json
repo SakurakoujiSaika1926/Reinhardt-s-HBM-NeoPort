@@ -1,11 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [
-    "IPI",
-    "PCP",
-    "IPI"
-  ],
+  "pattern": ["IPI", "PCP", "IPI"],
   "key": {
     "I": { "tag": "c:ingots/steel" },
     "P": { "tag": "c:plates/steel" },

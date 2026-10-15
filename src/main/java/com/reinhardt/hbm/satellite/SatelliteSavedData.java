@@ -89,29 +89,48 @@ public final class SatelliteSavedData extends SavedData {
     /** Execute the coordinate action exposed by ItemSatDesignator. */
     public boolean performCoordinateAction(ServerLevel level, ServerPlayer player, SatelliteRecord record, BlockPos target) {
         if (record.kind == SatelliteKind.RESONATOR) {
+            int y = target.getY() < 0
+                    ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ())
+                    : target.getY();
             player.stopRiding();
-            player.teleportTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D);
-            level.playSound(null, target, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            level.getChunk(target.getX() >> 4, target.getZ() >> 4);
+            BlockPos destination = new BlockPos(target.getX(), y, target.getZ());
+            level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.teleportTo(target.getX() + 0.5D, y, target.getZ() + 0.5D);
+            level.playSound(null, destination, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
             return true;
         }
-        if (record.kind == SatelliteKind.HORIZONS && !record.used) {
-            record.used = true;
-            record.lastOperation = level.getGameTime();
+        if (record.kind == SatelliteKind.HORIZONS) {
+            record.targetX = target.getX();
+            record.targetZ = target.getZ();
+            boolean activated = record.activateHorizons(level);
             setDirty();
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "message.reinhardtshbm.satellite.horizons"), false);
-            LegacyTomEntity.spawn(level, target.getX(), target.getZ());
-            HbmAdvancements.awardAll(level, "horizons_end");
-            return true;
+            return activated;
+        }
+        if (record.kind == SatelliteKind.LASER) {
+            record.targetX = target.getX();
+            record.targetZ = target.getZ();
+            boolean fired = record.canFireDeathRay(level);
+            record.fireDeathRay(level, target.getX(), target.getZ());
+            setDirty();
+            return fired;
         }
         if (record.kind == SatelliteKind.PRECISION_LASER) {
             record.targetX = target.getX();
             record.targetZ = target.getZ();
             boolean fired = record.firePrecisionLaser(level, target.getX(), target.getZ());
-            if (fired) setDirty();
+            setDirty();
             return fired;
         }
         return false;
+    }
+
+    /** The four 1.7.10 satellites that override SatelliteBase.onCoordAction. */
+    public boolean supportsCoordinateAction(SatelliteRecord record) {
+        return switch (record.kind) {
+            case RESONATOR, HORIZONS, LASER, PRECISION_LASER -> true;
+            default -> false;
+        };
     }
 
     /** Execute the old laser satellite's panel click cooldown. */
@@ -160,6 +179,11 @@ public final class SatelliteSavedData extends SavedData {
         record.targetX = (int) Math.floor(launchX);
         record.targetZ = (int) Math.floor(launchZ);
         this.satellites.put(frequency, record);
+        // SatelliteBase.onOrbit in the latest legacy version announces every
+        // successful launch on the RTTY network, not only special satellites.
+        HbmRttySystem.broadcast(level, "SAT_LINK",
+                "Established connection to " + record.type() + " at "
+                        + record.targetX() + " / " + record.targetZ());
         setDirty();
         if (kind == SatelliteKind.RELAY) {
             HbmAdvancements.awardAll(level, "foeq");
@@ -675,14 +699,15 @@ public final class SatelliteSavedData extends SavedData {
             }
         }
 
-        private void activateHorizons(ServerLevel level) {
-            if (this.used) return;
+        private boolean activateHorizons(ServerLevel level) {
+            if (this.used) return false;
             this.used = true;
             this.lastOperation = level.getGameTime();
             LegacyTomEntity.spawn(level, this.targetX, this.targetZ);
             HbmAdvancements.awardAll(level, "horizons_end");
             level.getServer().getPlayerList().broadcastSystemMessage(
                     Component.literal("Horizons has been activated.").withStyle(net.minecraft.ChatFormatting.RED), false);
+            return true;
         }
 
         private void precisionLaserCommand(ServerLevel level, String name, String[] command) {

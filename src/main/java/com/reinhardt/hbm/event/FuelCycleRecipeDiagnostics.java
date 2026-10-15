@@ -5,10 +5,13 @@ import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.item.PwrFuelItem;
 import com.reinhardt.hbm.item.RbmkFuelRodItem;
 import com.reinhardt.hbm.item.RbmkPelletItem;
+import com.reinhardt.hbm.item.RtgDepletedPelletItem;
 import com.reinhardt.hbm.item.WasteFuelItem;
+import com.reinhardt.hbm.item.WatzPelletItem;
 import com.reinhardt.hbm.item.ZirnoxRodItem;
 import com.reinhardt.hbm.recipe.FuelPoolRecipe;
 import com.reinhardt.hbm.recipe.PurexRecipe;
+import com.reinhardt.hbm.recipe.RtgNickelRecoveryRecipe;
 import com.reinhardt.hbm.recipe.SilexRecipe;
 import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
@@ -58,6 +61,7 @@ final class FuelCycleRecipeDiagnostics {
         validatePwrCycle(server, level);
         validateZirnoxCycle(server, level);
         validateRbmkCycle(level);
+        validateWatzAndRtgRecovery(server, level, crafting);
 
         ReinhardtsHBM.LOGGER.info(
                 "HBM fuel-cycle audit passed: PWR={} ZIRNOX={} RBMK={} RBMK_SILEX={}",
@@ -183,6 +187,15 @@ final class FuelCycleRecipeDiagnostics {
                             .filter(recipe -> firstInputAccepts(recipe, cooledWaste))
                             .count()
             );
+            requireExactly(
+                    "ZIRNOX hot waste bypass " + variant,
+                    0,
+                    purex.stream()
+                            .map(RecipeHolder::value)
+                            .filter(recipe -> recipe.group().equals("autoswitch.zirnox"))
+                            .filter(recipe -> firstInputAccepts(recipe, hotWaste))
+                            .count()
+            );
         }
     }
 
@@ -259,6 +272,44 @@ final class FuelCycleRecipeDiagnostics {
         }
     }
 
+    private static void validateWatzAndRtgRecovery(
+            MinecraftServer server,
+            ServerLevel level,
+            List<RecipeHolder<CraftingRecipe>> crafting
+    ) {
+        CraftingInput duInput = CraftingInput.of(3, 3, List.of(
+                ItemStack.EMPTY, new ItemStack(HbmItems.INGOT_U238.get()), ItemStack.EMPTY,
+                new ItemStack(HbmItems.INGOT_U238.get()), new ItemStack(HbmItems.INGOT_GRAPHITE.get()), new ItemStack(HbmItems.INGOT_U238.get()),
+                ItemStack.EMPTY, new ItemStack(HbmItems.INGOT_U238.get()), ItemStack.EMPTY
+        ));
+        RecipeHolder<CraftingRecipe> duRecipe = level.getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, duInput, level)
+                .filter(holder -> holder.id().equals(ReinhardtsHBM.id("watz_pellet_du")))
+                .orElseThrow(() -> new IllegalStateException("Missing Watz depleted-uranium pellet recipe"));
+        ItemStack duPellet = duRecipe.value().assemble(duInput, server.registryAccess());
+        if (!duPellet.is(HbmItems.WATZ_PELLET.get()) || WatzPelletItem.type(duPellet) != WatzPelletItem.Type.DU) {
+            throw new IllegalStateException("Watz depleted-uranium recipe returns the wrong pellet");
+        }
+
+        RecipeHolder<CraftingRecipe> nickelRecipe = crafting.stream()
+                .filter(holder -> holder.id().equals(ReinhardtsHBM.id("pellet_rtg_depleted_nickel")))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing RTG nickel recovery recipe"));
+        ItemStack nickelPellet = RtgDepletedPelletItem.stackFor(
+                (RtgDepletedPelletItem) HbmItems.PELLET_RTG_DEPLETED.get(), "nickel");
+        CraftingInput nickelInput = CraftingInput.of(1, 1, List.of(nickelPellet));
+        boolean nickelAvailable = RtgNickelRecoveryRecipe.nickelResult().isPresent();
+        if (nickelRecipe.value().matches(nickelInput, level) != nickelAvailable) {
+            throw new IllegalStateException("RTG nickel recovery does not follow nickel-tag availability");
+        }
+        if (nickelAvailable) {
+            ItemStack nickel = nickelRecipe.value().assemble(nickelInput, server.registryAccess());
+            if (!nickel.is(RtgNickelRecoveryRecipe.NICKEL_INGOTS) || nickel.getCount() != 2) {
+                throw new IllegalStateException("RTG nickel recovery returns the wrong result");
+            }
+        }
+    }
+
     private static RbmkFuelRodItem rbmkFuelItem(String fuelId) {
         ResourceLocation id = ReinhardtsHBM.id("rbmk_fuel_" + fuelId);
         Item item = BuiltInRegistries.ITEM.get(id);
@@ -273,7 +324,7 @@ final class FuelCycleRecipeDiagnostics {
     }
 
     private static boolean firstInputAccepts(PurexRecipe recipe, ItemStack stack) {
-        return !recipe.inputItems().isEmpty() && recipe.inputItems().getFirst().ingredient().test(stack);
+        return recipe.acceptsInputItem(0, stack);
     }
 
     private static String variantId(ItemStack stack) {

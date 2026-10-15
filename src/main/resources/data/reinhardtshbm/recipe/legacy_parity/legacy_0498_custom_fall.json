@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAB",
+    "CDE",
+    "AAB"
+  ],
+  "key": {
+    "A": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "B": {
+      "item": "reinhardtshbm:plate_saturnite"
+    },
+    "C": {
+      "item": "reinhardtshbm:circuit_advanced"
+    },
+    "D": {
+      "item": "reinhardtshbm:shell_steel"
+    },
+    "E": {
+      "item": "reinhardtshbm:coil_copper"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:custom_fall",
+    "count": 1
+  }
+}

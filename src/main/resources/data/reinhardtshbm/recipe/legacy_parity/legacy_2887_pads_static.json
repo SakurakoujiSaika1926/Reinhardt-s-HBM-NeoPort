@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "reinhardtshbm:ducttape"
+    },
+    "C": [
+      {
+        "item": "reinhardtshbm:ingot_biorubber"
+      },
+      {
+        "item": "reinhardtshbm:ingot_rubber"
+      }
+    ],
+    "D": {
+      "item": "reinhardtshbm:pads_slime"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:pads_static",
+    "count": 1
+  }
+}

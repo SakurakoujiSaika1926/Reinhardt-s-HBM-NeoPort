@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Locale;
 
 public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder<RotaryFurnaceRecipe>> {
-    private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_rotary_furnace.png");
     private static final int ADDITIVE_TANK_CAPACITY = 16_000;
     private static List<ItemStack> validFuels;
 
@@ -37,7 +36,7 @@ public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder
     private final IDrawable icon;
 
     public RotaryFurnaceRecipeCategory(IGuiHelper helper) {
-        this.background = helper.createDrawable(TEXTURE, 0, 0, 176, 86);
+        this.background = LegacyNeiPanel.background(helper);
         this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.MACHINE_ROTARY_FURNACE.get()));
     }
 
@@ -64,6 +63,12 @@ public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<RotaryFurnaceRecipe> recipe, IFocusGroup focuses) {
         RotaryFurnaceRecipe value = recipe.value();
+        boolean hasSteam = HbmFluids.byName("steam").isPresent();
+        boolean hasSpentSteam = HbmFluids.byName("spentsteam").isPresent();
+        int inputs = Math.min(3, value.inputs().size()) + (value.hasFluid() ? 1 : 0) + 1 + (hasSteam ? 1 : 0);
+        int outputs = 1 + (hasSpentSteam ? 1 : 0);
+        IRecipeLayoutBuilder rawBuilder = builder;
+        builder = LegacyNeiPanel.universal(builder, inputs, outputs);
         for (int index = 0; index < Math.min(3, value.inputs().size()); index++) {
             RotaryFurnaceRecipe.CountedIngredient input = value.inputs().get(index);
             List<ItemStack> stacks = Arrays.stream(input.ingredient().getItems())
@@ -75,7 +80,7 @@ public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder
         }
         if (value.hasFluid()) {
             addFluid(builder.addInputSlot(8, 54), value.fluid().fluid(), value.fluid().amount(),
-                    ADDITIVE_TANK_CAPACITY, 16, 16);
+                    ADDITIVE_TANK_CAPACITY);
         }
         builder.addInputSlot(44, 54)
                 .addItemStacks(validFuels());
@@ -83,28 +88,27 @@ public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder
                 .addItemStack(ScrapsItem.create(value.output().stack(), true));
 
         int steamPerOperation = Math.multiplyExact(value.steam(), value.duration());
-        HbmFluids.byName("steam").ifPresent(steam -> addFluid(
-                builder.addInputSlot(134, 18), steam, steamPerOperation,
-                Math.max(RotaryFurnaceBlockEntity.STEAM_CAPACITY, steamPerOperation), 16, 52));
+        if (hasSteam) {
+            var steam = HbmFluids.byName("steam").orElseThrow();
+            addFluid(builder.addInputSlot(134, 18), steam, steamPerOperation,
+                    Math.max(RotaryFurnaceBlockEntity.STEAM_CAPACITY, steamPerOperation));
+        }
         int spentSteamPerOperation = steamPerOperation / 100;
-        HbmFluids.byName("spentsteam").ifPresent(spentSteam -> addFluid(
-                builder.addOutputSlot(152, 18), spentSteam, spentSteamPerOperation,
-                Math.max(RotaryFurnaceBlockEntity.SPENT_STEAM_CAPACITY, spentSteamPerOperation), 16, 52));
+        if (hasSpentSteam) {
+            var spentSteam = HbmFluids.byName("spentsteam").orElseThrow();
+            addFluid(builder.addOutputSlot(152, 18), spentSteam, spentSteamPerOperation,
+                    Math.max(RotaryFurnaceBlockEntity.SPENT_STEAM_CAPACITY, spentSteamPerOperation));
+        }
+        LegacyNeiPanel.addMachine(rawBuilder, new ItemStack(HbmBlocks.MACHINE_ROTARY_FURNACE.get()));
     }
 
     @Override
     public void draw(RecipeHolder<RotaryFurnaceRecipe> recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         RotaryFurnaceRecipe value = recipe.value();
-        String duration = Component.translatable(
-                "jei.reinhardtshbm.duration",
-                String.format(Locale.US, "%,d", value.duration())
-        ).getString();
-        String consumption = Component.translatable("hbmfluid.steam").getString() + ": "
-                + String.format(Locale.US, "%,d", value.steam()) + " mB/t";
-        int side = 160;
-        var font = Minecraft.getInstance().font;
-        guiGraphics.drawString(font, duration, side - font.width(duration), 43, 0x404040, false);
-        guiGraphics.drawString(font, consumption, side - font.width(consumption), 55, 0x404040, false);
+        LegacyNeiPanel.drawUniversal(guiGraphics,
+                Math.min(3, value.inputs().size()) + (value.hasFluid() ? 1 : 0) + 1
+                        + (HbmFluids.byName("steam").isPresent() ? 1 : 0),
+                1 + (HbmFluids.byName("spentsteam").isPresent() ? 1 : 0));
     }
 
     private static List<ItemStack> validFuels() {
@@ -121,15 +125,13 @@ public class RotaryFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder
             IRecipeSlotBuilder slot,
             com.reinhardt.hbm.fluid.HbmFluidDefinition definition,
             int amount,
-            int capacity,
-            int width,
-            int height
+            int capacity
     ) {
         Fluid fluid = HbmFluids.toNeoFluid(definition);
         if (fluid == Fluids.EMPTY || amount <= 0) {
             return;
         }
-        slot.setFluidRenderer(capacity, false, width, height)
+        slot.setFluidRenderer(Math.max(1, amount), false, 16, 16)
                 .addFluidStack(fluid, amount);
         HbmJeiFluidTooltips.addTo(slot);
     }

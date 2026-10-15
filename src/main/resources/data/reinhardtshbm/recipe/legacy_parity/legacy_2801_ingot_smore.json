@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "type": "neoforge:components",
+      "items": [
+        "reinhardtshbm:marshmallow"
+      ],
+      "components": {
+        "minecraft:custom_data": {
+          "variant": "roasted"
+        }
+      }
+    },
+    {
+      "item": "minecraft:brown_dye"
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:ingot_smore",
+    "count": 1
+  }
+}

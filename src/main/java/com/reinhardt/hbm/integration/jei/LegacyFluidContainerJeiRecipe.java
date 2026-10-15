@@ -1,6 +1,8 @@
 package com.reinhardt.hbm.integration.jei;
 
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
+import com.reinhardt.hbm.item.GasShaleBlockItem;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
 import net.minecraft.world.item.Item;
@@ -31,7 +33,28 @@ public record LegacyFluidContainerJeiRecipe(
                 HbmItems.IV_XP_EMPTY.get(),
                 HbmItems.IV_XP.get()
         );
+        addDrainOnlyMapping(
+                recipes,
+                "petroleum",
+                GasShaleBlockItem.amountForCurrentMode(),
+                HbmBlocks.ORE_GNEISS_GAS.get().asItem()
+        );
         return List.copyOf(recipes);
+    }
+
+    private static void addDrainOnlyMapping(
+            List<LegacyFluidContainerJeiRecipe> recipes,
+            String fluidName,
+            int amount,
+            Item filledContainer
+    ) {
+        HbmFluidDefinition fluid = HbmFluids.byName(fluidName).orElse(HbmFluids.none());
+        if (fluid.isNone()) {
+            return;
+        }
+        recipes.add(new LegacyFluidContainerJeiRecipe(
+                new ItemStack(filledContainer), fluid, amount, ItemStack.EMPTY, Mode.DRAIN
+        ));
     }
 
     private static void addFixedMapping(

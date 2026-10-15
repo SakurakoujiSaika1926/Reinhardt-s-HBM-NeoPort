@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "reinhardtshbm:plate_desh"
+    },
+    "B": {
+      "item": "reinhardtshbm:blades_titanium"
+    }
+  },
+  "result": {
+    "id": "reinhardtshbm:blades_desh",
+    "count": 1
+  }
+}

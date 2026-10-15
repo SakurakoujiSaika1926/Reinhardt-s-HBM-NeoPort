@@ -274,7 +274,10 @@ public class AssemblyMachineBlockEntityRenderer implements LongRangeBlockEntityR
         poseStack.translate(0.0F, 1.0625F, 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(-90.0F));
-        poseStack.scale(0.85F, 0.85F, 0.85F);
+        // RenderAssemblyMachine used this 1.25x outer factor; the legacy
+        // frame-item conversion below supplies the per-item scale.
+        poseStack.scale(1.25F, 1.25F, 1.25F);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
         minecraft.getItemRenderer().render(
                 stack,
                 ItemDisplayContext.FIXED,
@@ -319,7 +322,8 @@ public class AssemblyMachineBlockEntityRenderer implements LongRangeBlockEntityR
         poseStack.translate(0.0F, 1.0625F, 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(-90.0F));
-        poseStack.scale(0.85F, 0.85F, 0.85F);
+        poseStack.scale(1.25F, 1.25F, 1.25F);
+        LegacyItemFrameScale.apply(stack, itemModel, poseStack);
         minecraft.getItemRenderer().render(
                 stack,
                 ItemDisplayContext.FIXED,
