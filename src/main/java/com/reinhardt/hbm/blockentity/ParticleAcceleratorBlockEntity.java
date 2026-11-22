@@ -60,7 +60,7 @@ public class ParticleAcceleratorBlockEntity extends BlockEntity implements Power
     public static final int OUTPUT_A_SLOT = 3;
     public static final int OUTPUT_B_SLOT = 4;
     public static final int SLOT_COUNT = 5;
-    public static final int DATA_COUNT = 13;
+    public static final int DATA_COUNT = 17;
 
     private static final int[] SOURCE_RED = {INPUT_A_SLOT, OUTPUT_A_SLOT, OUTPUT_B_SLOT};
     private static final int[] SOURCE_YELLOW = {INPUT_B_SLOT, OUTPUT_A_SLOT, OUTPUT_B_SLOT};
@@ -72,7 +72,7 @@ public class ParticleAcceleratorBlockEntity extends BlockEntity implements Power
 
     private static final long SOURCE_USAGE = 100_000L;
     private static final long RFC_USAGE = 250_000L;
-    private static final long MAGNET_USAGE = 100_000L;
+    public static final long MAGNET_USAGE = 100_000L;
     private static final long DETECTOR_USAGE = 100_000L;
     private static final int MOMENTUM_GAIN = 100;
     private static final int DEFOCUS_GAIN = 100;
@@ -108,19 +108,23 @@ public class ParticleAcceleratorBlockEntity extends BlockEntity implements Power
         @Override
         public int get(int index) {
             return switch (index) {
-                case 0 -> (int) Math.min(Integer.MAX_VALUE, power);
-                case 1 -> (int) Math.min(Integer.MAX_VALUE, maxPower());
-                case 2 -> coldTank.amount();
-                case 3 -> hotTank.amount();
-                case 4 -> COOLANT_CAPACITY;
-                case 5 -> Math.round(temperature * 10.0F);
-                case 6 -> Math.round(TARGET_TEMPERATURE * 10.0F);
-                case 7 -> state.ordinal();
-                case 8 -> lastSpeed;
-                case 9 -> debugSpeed;
-                case 10 -> dirLower;
-                case 11 -> dirUpper;
-                case 12 -> dirRedstone;
+                case 0 -> (int) Math.min(Integer.MAX_VALUE, power / 32_768L);
+                case 1 -> (int) (power % 32_768L);
+                case 2 -> (int) (maxPower() / 32_768L);
+                case 3 -> (int) (maxPower() % 32_768L);
+                case 4 -> coldTank.amount();
+                case 5 -> hotTank.amount();
+                case 6 -> COOLANT_CAPACITY;
+                case 7 -> Math.round(temperature * 10.0F);
+                case 8 -> Math.round(TARGET_TEMPERATURE * 10.0F);
+                case 9 -> state.ordinal();
+                case 10 -> lastSpeed;
+                case 11 -> debugSpeed;
+                case 12 -> dirLower;
+                case 13 -> dirUpper;
+                case 14 -> dirRedstone;
+                case 15 -> threshold / 32_768;
+                case 16 -> threshold % 32_768;
                 default -> 0;
             };
         }
@@ -128,16 +132,20 @@ public class ParticleAcceleratorBlockEntity extends BlockEntity implements Power
         @Override
         public void set(int index, int value) {
             switch (index) {
-                case 0 -> power = Math.max(0L, value);
-                case 2 -> coldTank.setAmount(value);
-                case 3 -> hotTank.setAmount(value);
-                case 5 -> temperature = value / 10.0F;
-                case 7 -> state = PAState.byOrdinal(value);
-                case 8 -> lastSpeed = value;
-                case 9 -> debugSpeed = value;
-                case 10 -> dirLower = Math.floorMod(value, 4);
-                case 11 -> dirUpper = Math.floorMod(value, 4);
-                case 12 -> dirRedstone = Math.floorMod(value, 4);
+                case 0 -> power = Math.max(0L, value) * 32_768L + power % 32_768L;
+                case 1 -> power = power / 32_768L * 32_768L + Math.max(0, value);
+                case 2, 3, 6, 8, 15, 16 -> {
+                    // Read-only values are split into signed-short-safe menu fields.
+                }
+                case 4 -> coldTank.setAmount(value);
+                case 5 -> hotTank.setAmount(value);
+                case 7 -> temperature = value / 10.0F;
+                case 9 -> state = PAState.byOrdinal(value);
+                case 10 -> lastSpeed = value;
+                case 11 -> debugSpeed = value;
+                case 12 -> dirLower = Math.floorMod(value, 4);
+                case 13 -> dirUpper = Math.floorMod(value, 4);
+                case 14 -> dirRedstone = Math.floorMod(value, 4);
                 default -> {
                 }
             }

@@ -86,8 +86,10 @@ public class PlasmaForgeRecipeCategory implements IRecipeCategory<RecipeHolder<P
         int machineOffset = machineOffset(inputCount);
         List<String> blueprintPools = BlueprintItem.activeRecipePools(recipe.blueprintPools());
         if (!blueprintPools.isEmpty()) {
+            List<ItemStack> blueprints = blueprintPools.stream().map(BlueprintItem::stackFor).toList();
+            LegacyNeiPanel.addBlueprintUsage(builder, blueprints);
             builder.addSlot(RecipeIngredientRole.CATALYST, 75 + machineOffset, 10)
-                    .addItemStacks(blueprintPools.stream().map(BlueprintItem::stackFor).toList());
+                    .addItemStacks(blueprints);
         }
         builder.addSlot(RecipeIngredientRole.CATALYST, 75 + machineOffset, blueprintPools.isEmpty() ? 31 : 38)
                 .addItemStack(new ItemStack(HbmBlocks.FUSION_PLASMA_FORGE.get()));

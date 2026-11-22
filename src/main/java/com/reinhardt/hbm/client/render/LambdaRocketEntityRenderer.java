@@ -17,7 +17,7 @@ public final class LambdaRocketEntityRenderer extends EntityRenderer<LambdaRocke
             ReinhardtsHBM.id("models/obj/entity/lambda_rocket.obj");
     private static final ResourceLocation TEXTURE =
             ReinhardtsHBM.id("textures/models/legacy/lambda_rocket.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(OBJ);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(OBJ);
     private static final AABB LOCAL_BOUNDS = bounds();
 
     public LambdaRocketEntityRenderer(EntityRendererProvider.Context context) {

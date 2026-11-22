@@ -391,6 +391,7 @@ public class LauncherBlockEntity extends BlockEntity implements PowerEndpoint, M
                 case HYDROGEN -> types("hydrogen", "oxygen");
                 case BALEFIRE -> types("balefire", "peroxide");
                 case XENON -> fuelTank.setType(fluid("xenon")); case SOLID -> { }
+                case ANY, HYDRAZINE -> throw new IllegalStateException("Space-grade fuel reached a missile silo");
             }
         } else if (items.get(0).getItem() instanceof LegacyMissileItem m) {
             switch (m.fuel()) {

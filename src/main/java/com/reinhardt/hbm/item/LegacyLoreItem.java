@@ -32,9 +32,10 @@ public final class LegacyLoreItem extends Item {
             "ingot_asbestos", "ingot_australium", "ingot_bakelite", "ingot_biorubber",
             "ingot_bismuth", "ingot_combine_steel", "ingot_desh", "ingot_dineutronium",
             "ingot_dura_steel", "ingot_electronium", "ingot_euphemium", "ingot_ferrouranium",
-            "ingot_fiberglass", "ingot_gh336", "ingot_lanthanium", "ingot_neptunium",
+            "ingot_fiberglass", "ingot_gh336", "ingot_gwenium", "ingot_lanthanium", "ingot_neptunium",
             "ingot_osmiridium", "ingot_pc", "ingot_polymer", "ingot_pvc", "ingot_rubber",
             "ingot_saturnite", "ingot_schrabidate", "ingot_schrabidium", "ingot_tantalium",
+            "ingot_australium_greater", "ingot_australium_lesser", "ingot_tt", "ingot_ttas",
             "key_red", "key_red_cracked", "magnetron", "man_core", "mech_key", "missile_soyuz_lander",
             "nugget_australium", "nugget_australium_greater", "nugget_australium_lesser", "nugget_desh",
             "nugget_dineutronium", "nugget_euphemium", "nugget_gh336", "nugget_osmiridium",
@@ -59,7 +60,7 @@ public final class LegacyLoreItem extends Item {
     );
     private static final Set<String> RARE = Set.of(
             "billet_schrabidium", "crystal_schrabidium", "crystal_schraranium", "ingot_osmiridium",
-            "ingot_saturnite", "ingot_schrabidate", "ingot_schrabidium", "nugget_osmiridium",
+            "ingot_saturnite", "ingot_schrabidate", "ingot_schrabidium", "ingot_ttas", "nugget_osmiridium",
             "nugget_schrabidium", "plate_saturnite", "plate_schrabidium", "powder_schrabidate",
             "powder_schrabidium", "cell_sas3"
     );
@@ -67,7 +68,8 @@ public final class LegacyLoreItem extends Item {
             "billet_australium", "billet_australium_greater", "billet_australium_lesser",
             "billet_balefire_gold", "billet_flashlead", "boy_bullet", "boy_target", "circuit_star",
             "coin_creeper", "coin_maskman", "coin_radiation", "coin_ufo", "coin_worm", "gadget_core",
-            "gem_rad", "gem_volcanic", "ingot_australium", "man_core", "nugget_australium",
+            "gem_rad", "gem_volcanic", "ingot_australium", "ingot_australium_greater",
+            "ingot_australium_lesser", "ingot_tt", "man_core", "nugget_australium",
             "nugget_australium_greater", "nugget_australium_lesser", "plate_paa", "powder_australium",
             "powder_power", "powder_thorium"
     );

@@ -60,6 +60,7 @@
         "#c:dusts/molysite",
         "#c:dusts/neodymium",
         "#c:dusts/neptunium",
+        "#c:dusts/nickel",
         "#c:dusts/niobium",
         "#c:dusts/nitan_mix",
         "#c:dusts/paleogenite",
@@ -91,6 +92,7 @@
         "#c:dusts/uranium",
         "#c:dusts/xe135",
         "#c:dusts/yellowcake",
-        "#c:dusts/zirconium"
+        "#c:dusts/zirconium",
+        "#c:dusts/zinc"
     ]
 }

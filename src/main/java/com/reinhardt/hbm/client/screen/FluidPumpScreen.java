@@ -1,68 +1,137 @@
 package com.reinhardt.hbm.client.screen;
 
+import com.reinhardt.hbm.blockentity.FluidPumpBlockEntity;
 import com.reinhardt.hbm.menu.FluidPumpMenu;
+import com.reinhardt.hbm.network.FluidPumpControlPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Locale;
 
-public class FluidPumpScreen extends AbstractContainerScreen<FluidPumpMenu> {
+/** Layout and deferred settings update match the latest 1.7.10 GUIPump. */
+public final class FluidPumpScreen extends AbstractContainerScreen<FluidPumpMenu> {
+    private EditBox throughput;
+    private int pressure;
+    private int priorityOrdinal;
+    private boolean settingsSubmitted;
+
     public FluidPumpScreen(FluidPumpMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 124;
+        this.imageWidth = 300;
+        this.imageHeight = 1;
+        this.inventoryLabelY = Integer.MAX_VALUE;
+        this.titleLabelY = Integer.MAX_VALUE;
+        this.pressure = menu.pressure();
+        this.priorityOrdinal = menu.priority().ordinal();
     }
 
     @Override
     protected void init() {
         super.init();
-        this.titleLabelX = 8;
-        addButton(0, 90, 50, 68, 20, Component.literal(this.menu.pressure() + " PU"));
-        addButton(1, 90, 74, 68, 20, Component.translatable(
-                "gui.reinhardtshbm.fluid.priority." + this.menu.priority().name().toLowerCase(Locale.ROOT)
-        ));
-        addButton(2, 18, 98, 28, 20, Component.literal("-"));
-        addButton(3, 48, 98, 28, 20, Component.literal("+"));
-        addButton(4, 92, 98, 28, 20, Component.literal("--"));
-        addButton(5, 122, 98, 28, 20, Component.literal("++"));
-    }
-
-    private void addButton(int id, int x, int y, int width, int height, Component label) {
-        this.addRenderableWidget(Button.builder(label, button -> {
-            if (this.minecraft != null && this.minecraft.gameMode != null) {
-                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
+        this.leftPos = this.width / 2 - 150;
+        this.throughput = new EditBox(this.font, this.leftPos, 100, 90, 20, Component.empty());
+        this.throughput.setMaxLength(5);
+        this.throughput.setValue(Integer.toString(this.menu.bufferSize()));
+        addRenderableWidget(this.throughput);
+        addRenderableWidget(Button.builder(pressureMessage(), button -> {
+            this.pressure++;
+            if (this.pressure > 5) {
+                this.pressure = 0;
             }
-        }).bounds(this.leftPos + x, this.topPos + y, width, height).build());
+            button.setMessage(pressureMessage());
+        }).bounds(this.leftPos + 100, 100, 90, 20).build());
+        addRenderableWidget(Button.builder(priorityMessage(), button -> {
+            this.priorityOrdinal = (this.priorityOrdinal + 1) % FluidPumpBlockEntity.Priority.values().length;
+            button.setMessage(priorityMessage());
+        }).bounds(this.leftPos + 200, 100, 90, 20).build());
+        setInitialFocus(this.throughput);
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.throughput"),
+                this.width / 2 - 150, 80, 0xA0A0A0, false);
+        graphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.throughput.limit",
+                        String.format(Locale.ROOT, "%,d", FluidPumpBlockEntity.MAX_BUFFER_SIZE)),
+                this.width / 2 - 150, 90, 0xA0A0A0, false);
+        graphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.pressure"),
+                this.width / 2 - 50, 80, 0xA0A0A0, false);
+        graphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.priority"),
+                this.width / 2 + 50, 80, 0xA0A0A0, false);
+        renderTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.fill(this.leftPos, this.topPos, this.leftPos + this.imageWidth, this.topPos + this.imageHeight, 0xFF202020);
-        guiGraphics.fill(this.leftPos + 2, this.topPos + 2, this.leftPos + this.imageWidth - 2, this.topPos + this.imageHeight - 2, 0xFF4A4A4A);
-        guiGraphics.fill(this.leftPos + 8, this.topPos + 30, this.leftPos + 78, this.topPos + 88, 0xFF151515);
-        int height = this.menu.bufferSize() <= 0 ? 0 : Math.min(54, this.menu.amount() * 54 / Math.max(1, this.menu.bufferSize()));
-        if (height > 0) {
-            guiGraphics.fill(this.leftPos + 10, this.topPos + 86 - height, this.leftPos + 76, this.topPos + 86, 0xFF2EA0D8);
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void onClose() {
+        submitSettings();
+        super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        submitSettings();
+        super.removed();
+    }
+
+    private void submitSettings() {
+        if (this.settingsSubmitted) {
+            return;
         }
+        this.settingsSubmitted = true;
+        if (this.throughput == null) {
+            return;
+        }
+        boolean hasBufferSize = true;
+        int bufferSize = 0;
+        try {
+            bufferSize = Integer.parseInt(this.throughput.getValue());
+        } catch (NumberFormatException ignored) {
+            hasBufferSize = false;
+        }
+        PacketDistributor.sendToServer(new FluidPumpControlPayload(
+                this.menu.blockPos(), hasBufferSize, bufferSize, this.pressure, this.priorityOrdinal));
     }
 
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xFFFF00, false);
-        guiGraphics.drawString(this.font, Component.translatable(this.menu.fluid().translationKey()), 10, 18, 0xFFFFFF, false);
-        guiGraphics.drawString(this.font, this.menu.amount() + "/" + this.menu.bufferSize() + " mB", 10, 90, 0xFFFFFF, false);
-        guiGraphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.pressure"), 90, 38, 0xD0D0D0, false);
-        guiGraphics.drawString(this.font, Component.translatable("gui.reinhardtshbm.fluid.priority"), 90, 62, 0xD0D0D0, false);
-        guiGraphics.drawString(this.font, this.menu.powered() ? "RS" : "", 150, 18, 0xFF4040, false);
+    private Component pressureMessage() {
+        return Component.translatable("info.reinhardtshbm.fluid.pressure", this.pressure);
+    }
+
+    private Component priorityMessage() {
+        return Component.translatable(priorityKey(FluidPumpBlockEntity.Priority.values()[this.priorityOrdinal]));
+    }
+
+    /**
+     * Static key per priority. Building the key with string concatenation would
+     * add an audited dynamic translation family to the release gate for no
+     * benefit, because the enum values are fixed.
+     */
+    private static String priorityKey(FluidPumpBlockEntity.Priority priority) {
+        return switch (priority) {
+            case LOWEST -> "gui.reinhardtshbm.fluid.priority.lowest";
+            case LOW -> "gui.reinhardtshbm.fluid.priority.low";
+            case NORMAL -> "gui.reinhardtshbm.fluid.priority.normal";
+            case HIGH -> "gui.reinhardtshbm.fluid.priority.high";
+            case HIGHEST -> "gui.reinhardtshbm.fluid.priority.highest";
+        };
     }
 }

@@ -144,7 +144,7 @@ public class BigAssTankBlock extends LargeMachineBlock implements EntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (!(stack.getItem() instanceof FluidIdentifierItem) || !player.isShiftKeyDown()) {
+        if (!(stack.getItem() instanceof FluidIdentifierItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof BigAssTankBlockEntity tank) {

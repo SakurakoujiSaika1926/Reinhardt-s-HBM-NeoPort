@@ -53,6 +53,10 @@ public final class LegacyTomExplosionData extends SavedData {
     // ExplosionTom used the old Overworld's hard-coded sea level.  It is still
     // 63 in 1.21's Overworld; retaining it preserves the authored bowl/rim.
     private static final int LEGACY_TERRAIN_LEVEL = 63;
+    private static final int TOM_MAX_COLUMNS_PER_TICK = 256;
+    private static final int TOM_MAX_CHUNK_LOADS_PER_TICK = 1;
+    private static final long TOM_TERRAIN_BUDGET_NANOS_PER_TICK = 6_000_000L;
+    private static final int TOM_CLEAR_SCAN_Y_STEP = 5;
 
     private final List<Task> tasks = new ArrayList<>();
 
@@ -115,6 +119,18 @@ public final class LegacyTomExplosionData extends SavedData {
         // pair of ExplosionTom updates.
         private int speed = 1;
         private boolean terrainFinished;
+        private boolean resistanceCacheInvalidationPending;
+        private long chunkLoadBudgetTick = Long.MIN_VALUE;
+        private int chunkLoadsThisTick;
+        private boolean activeColumn;
+        private int activeX;
+        private int activeZ;
+        private int activeY;
+        private int activeBottom;
+        private int activeCraterFloor;
+        private int activeNextClearY;
+        private int activeLastClearY;
+        private double activeDistance;
 
         private Task(BlockPos center, Vec3 effectCenter, int radius) {
             this.center = center.immutable();
@@ -126,16 +142,43 @@ public final class LegacyTomExplosionData extends SavedData {
 
         private boolean tick(ServerLevel level) {
             if (!terrainFinished) {
-                speed++;
-                for (int index = 0; index < speed; index++) {
-                    breakColumn(level, lastX, lastZ);
-                    advanceSpiral();
-                    if (n > limit) {
-                        terrainFinished = true;
+                speed = Math.min(TOM_MAX_COLUMNS_PER_TICK, speed + 1);
+                long deadline = System.nanoTime() + TOM_TERRAIN_BUDGET_NANOS_PER_TICK;
+                int completedColumns = 0;
+                while (completedColumns < speed && System.nanoTime() < deadline) {
+                    if (!activeColumn) {
+                        if (n > limit) {
+                            terrainFinished = true;
+                            break;
+                        }
+                        if (radiusSquared - (lastX * lastX + lastZ * lastZ) <= 0) {
+                            advanceSpiral();
+                            completedColumns++;
+                            continue;
+                        }
+                        if (!beginColumn(level, lastX, lastZ)) {
+                            break;
+                        }
+                        advanceSpiral();
+                    }
+
+                    int worldX = center.getX() + activeX;
+                    int worldZ = center.getZ() + activeZ;
+                    LevelChunk centerChunk = getOrLoadCenterChunk(level, worldX, worldZ);
+                    if (centerChunk == null) {
                         break;
                     }
+                    if (!processColumn(level, centerChunk, worldX, worldZ, deadline)) {
+                        break;
+                    }
+                    activeColumn = false;
+                    completedColumns++;
                 }
                 flushSectionUpdates(level);
+                if (resistanceCacheInvalidationPending) {
+                    HbmRadiationWorlds.invalidateAllResistance(level);
+                    resistanceCacheInvalidationPending = false;
+                }
             }
 
             if (!terrainFinished) {
@@ -167,15 +210,13 @@ public final class LegacyTomExplosionData extends SavedData {
             n++;
         }
 
-        private void breakColumn(ServerLevel level, int x, int z) {
-            if (radiusSquared - (x * x + z * z) <= 0) {
-                return;
-            }
+        private boolean beginColumn(ServerLevel level, int x, int z) {
             int worldX = center.getX() + x;
             int worldZ = center.getZ() + z;
+            if (getOrLoadCenterChunk(level, worldX, worldZ) == null) {
+                return false;
+            }
             double distance = Math.sqrt((double) x * x + (double) z * z);
-            LevelChunk centerChunk = level.getChunk(SectionPos.blockToSectionCoord(worldX),
-                    SectionPos.blockToSectionCoord(worldZ));
 
             double craterBowl = LEGACY_TERRAIN_LEVEL
                     - Math.exp(-(distance * distance) / 40_000.0D) * 13.0D
@@ -192,26 +233,44 @@ public final class LegacyTomExplosionData extends SavedData {
             int y = Math.max(craterFloor, Math.min(level.getMaxBuildHeight() - 1, topSolidY));
             int threshold = (int) (distance * ((LEGACY_TERRAIN_LEVEL - 14) + 20) / radius)
                     + level.random.nextInt(2) - 20;
-            int bottom = Math.max(level.getMinBuildHeight(), threshold + 1);
+            activeX = x;
+            activeZ = z;
+            activeDistance = distance;
+            activeCraterFloor = craterFloor;
+            activeY = y;
+            activeBottom = Math.max(level.getMinBuildHeight(), threshold + 1);
+            activeNextClearY = y;
+            activeLastClearY = Math.max(activeBottom, LEGACY_TERRAIN_LEVEL + 2);
+            activeColumn = activeY >= activeBottom;
+            return true;
+        }
 
-            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(worldX, y, worldZ);
-            while (y >= bottom) {
-                cursor.set(worldX, y, worldZ);
-                if (y <= craterFloor) {
+        private boolean processColumn(ServerLevel level, LevelChunk centerChunk, int worldX, int worldZ,
+                                      long deadline) {
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(worldX, activeY, worldZ);
+            while (activeY >= activeBottom && System.nanoTime() < deadline) {
+                cursor.set(worldX, activeY, worldZ);
+                if (activeY <= activeCraterFloor) {
                     fastSetBlock(level, centerChunk, cursor,
                             level.random.nextInt(200) == 0
                                     ? HbmBlocks.ORE_TEKTITE_OSMIRIDIUM.get().defaultBlockState()
                                     : HbmBlocks.TEKTITE.get().defaultBlockState());
-                } else if (y > LEGACY_TERRAIN_LEVEL + 1) {
-                    if (distance < 500.0D) {
-                        clearLegacyCombustibles(level, worldX, y, worldZ);
+                } else if (activeY > LEGACY_TERRAIN_LEVEL + 1) {
+                    if (activeDistance < 500.0D) {
+                        if (activeY == activeNextClearY || activeY == activeLastClearY) {
+                            clearLegacyCombustibles(level, worldX, activeY, worldZ);
+                            if (activeY == activeNextClearY) {
+                                activeNextClearY -= TOM_CLEAR_SCAN_Y_STEP;
+                            }
+                        }
                         fastSetBlock(level, centerChunk, cursor, Blocks.AIR.defaultBlockState());
                     }
                 } else {
-                    floodLegacyCrater(level, centerChunk, worldX, y, worldZ);
+                    floodLegacyCrater(level, centerChunk, worldX, activeY, worldZ);
                 }
-                y--;
+                activeY--;
             }
+            return activeY < activeBottom;
         }
 
         /**
@@ -230,9 +289,13 @@ public final class LegacyTomExplosionData extends SavedData {
                     }
                     for (int dz = -2; dz <= 2; dz++) {
                         neighbor.set(x + dx, targetY, z + dz);
-                        BlockState state = level.getBlockState(neighbor);
+                        LevelChunk neighborChunk = getLoadedChunk(level, neighbor);
+                        if (neighborChunk == null) {
+                            continue;
+                        }
+                        BlockState state = neighborChunk.getBlockState(neighbor);
                         if (isTomClearable(level, neighbor, state)) {
-                            setBlockAt(level, neighbor, Blocks.AIR.defaultBlockState());
+                            fastSetBlock(level, neighborChunk, neighbor, Blocks.AIR.defaultBlockState());
                         }
                     }
                 }
@@ -247,9 +310,14 @@ public final class LegacyTomExplosionData extends SavedData {
                 for (int dz = -2; dz <= 2; dz++) {
                     neighbor.set(x + dx, y, z + dz);
                     legacyCenterZ.set(x, y, z + dz);
-                    BlockState state = level.getBlockState(neighbor);
-                    if (isTomLiquidOrIce(state) || level.getBlockState(legacyCenterZ).isAir()) {
-                        setBlockAt(level, neighbor, lava);
+                    LevelChunk neighborChunk = getLoadedChunk(level, neighbor);
+                    LevelChunk centerZChunk = getLoadedChunk(level, legacyCenterZ);
+                    if (neighborChunk == null || centerZChunk == null) {
+                        continue;
+                    }
+                    BlockState state = neighborChunk.getBlockState(neighbor);
+                    if (isTomLiquidOrIce(state) || centerZChunk.getBlockState(legacyCenterZ).isAir()) {
+                        fastSetBlock(level, neighborChunk, neighbor, lava);
                         fastSetBlock(level, centerChunk, new BlockPos(x, y, z), lava);
                     }
                 }
@@ -268,10 +336,29 @@ public final class LegacyTomExplosionData extends SavedData {
             return !state.getFluidState().isEmpty() || state.is(BlockTags.ICE);
         }
 
-        private void setBlockAt(ServerLevel level, BlockPos pos, BlockState replacement) {
-            LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(pos.getX()),
+        private LevelChunk getOrLoadCenterChunk(ServerLevel level, int x, int z) {
+            int chunkX = SectionPos.blockToSectionCoord(x);
+            int chunkZ = SectionPos.blockToSectionCoord(z);
+            LevelChunk loaded = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+            if (loaded != null) {
+                return loaded;
+            }
+            long gameTime = level.getGameTime();
+            if (chunkLoadBudgetTick != gameTime) {
+                chunkLoadBudgetTick = gameTime;
+                chunkLoadsThisTick = 0;
+            }
+            if (chunkLoadsThisTick >= TOM_MAX_CHUNK_LOADS_PER_TICK) {
+                return null;
+            }
+            chunkLoadsThisTick++;
+            return level.getChunk(chunkX, chunkZ);
+        }
+
+        private static LevelChunk getLoadedChunk(ServerLevel level, BlockPos pos) {
+            return level.getChunkSource().getChunkNow(
+                    SectionPos.blockToSectionCoord(pos.getX()),
                     SectionPos.blockToSectionCoord(pos.getZ()));
-            fastSetBlock(level, chunk, pos, replacement);
         }
 
         private void fastSetBlock(ServerLevel level, LevelChunk chunk, BlockPos pos, BlockState replacement) {
@@ -279,7 +366,7 @@ public final class LegacyTomExplosionData extends SavedData {
             if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
                 return;
             }
-            BlockState previous = level.getBlockState(pos);
+            BlockState previous = chunk.getBlockState(pos);
             if (previous == replacement || previous.equals(replacement)) {
                 return;
             }
@@ -295,7 +382,7 @@ public final class LegacyTomExplosionData extends SavedData {
                     SectionPos.blockToSectionCoord(pos.getZ()));
             sectionUpdates.computeIfAbsent(sectionKey, unused -> new ShortOpenHashSet())
                     .add(SectionPos.sectionRelativePos(pos));
-            HbmRadiationWorlds.invalidateResistanceSection(level, sectionKey);
+            resistanceCacheInvalidationPending = true;
         }
 
         private void flushSectionUpdates(ServerLevel level) {
@@ -331,6 +418,17 @@ public final class LegacyTomExplosionData extends SavedData {
             tag.putInt("lastZ", lastZ);
             tag.putInt("speed", speed);
             tag.putBoolean("terrainFinished", terrainFinished);
+            tag.putBoolean("activeColumn", activeColumn);
+            if (activeColumn) {
+                tag.putInt("activeX", activeX);
+                tag.putInt("activeZ", activeZ);
+                tag.putInt("activeY", activeY);
+                tag.putInt("activeBottom", activeBottom);
+                tag.putInt("activeCraterFloor", activeCraterFloor);
+                tag.putInt("activeNextClearY", activeNextClearY);
+                tag.putInt("activeLastClearY", activeLastClearY);
+                tag.putDouble("activeDistance", activeDistance);
+            }
             return tag;
         }
 
@@ -344,8 +442,19 @@ public final class LegacyTomExplosionData extends SavedData {
             task.n = Math.max(1, tag.getInt("n"));
             task.lastX = tag.getInt("lastX");
             task.lastZ = tag.getInt("lastZ");
-            task.speed = Math.max(1, tag.getInt("speed"));
+            task.speed = Math.max(1, Math.min(TOM_MAX_COLUMNS_PER_TICK, tag.getInt("speed")));
             task.terrainFinished = tag.getBoolean("terrainFinished");
+            task.activeColumn = tag.getBoolean("activeColumn");
+            if (task.activeColumn) {
+                task.activeX = tag.getInt("activeX");
+                task.activeZ = tag.getInt("activeZ");
+                task.activeY = tag.getInt("activeY");
+                task.activeBottom = tag.getInt("activeBottom");
+                task.activeCraterFloor = tag.getInt("activeCraterFloor");
+                task.activeNextClearY = tag.getInt("activeNextClearY");
+                task.activeLastClearY = tag.getInt("activeLastClearY");
+                task.activeDistance = tag.getDouble("activeDistance");
+            }
             return task;
         }
     }

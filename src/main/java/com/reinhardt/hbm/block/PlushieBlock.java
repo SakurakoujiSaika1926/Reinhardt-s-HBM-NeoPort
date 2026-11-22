@@ -3,6 +3,7 @@ package com.reinhardt.hbm.block;
 import com.reinhardt.hbm.blockentity.PlushieBlockEntity;
 import com.reinhardt.hbm.item.PlushieBlockItem;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
+import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -105,6 +106,21 @@ public final class PlushieBlock extends Block implements EntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof PlushieBlockEntity plushie
+                && plushie.type() == PlushieType.TETO && stack.is(HbmItems.BUTTER.get())) {
+            // The original block deliberately consumed one butter even in
+            // creative mode. Keep that quirky interaction rather than using
+            // the usual creative-safe consume helper.
+            if (level.isClientSide) {
+                plushie.squish();
+            } else {
+                plushie.setType(PlushieType.FATO);
+                stack.shrink(1);
+                level.playSound(null, pos, HbmSoundEvents.PLAYER_GROAN.get(),
+                        net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 2.0F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         activate(level, pos);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -114,12 +130,20 @@ public final class PlushieBlock extends Block implements EntityBlock {
             if (level.isClientSide) {
                 plushie.squish();
             } else {
-                level.playSound(null, pos, plushie.type() == PlushieType.HUNDUN
-                                ? HbmSoundEvents.HUNDUN_HOWL.get() : HbmSoundEvents.PLUSHIE_SQUEAK.get(),
+                level.playSound(null, pos, soundFor(plushie.type()),
                         net.minecraft.sounds.SoundSource.BLOCKS,
-                        plushie.type() == PlushieType.HUNDUN ? 100.0F : 0.25F, 1.0F);
+                        plushie.type() == PlushieType.HUNDUN ? 100.0F : 0.25F,
+                        plushie.type() == PlushieType.FATO ? 0.5F : 1.0F);
             }
         }
+    }
+
+    private static net.minecraft.sounds.SoundEvent soundFor(PlushieType type) {
+        return switch (type) {
+            case HUNDUN -> HbmSoundEvents.HUNDUN_HOWL.get();
+            case TETO, FATO -> HbmSoundEvents.PLUSHIE_TETO.get();
+            default -> HbmSoundEvents.PLUSHIE_SQUEAK.get();
+        };
     }
 
     @Override

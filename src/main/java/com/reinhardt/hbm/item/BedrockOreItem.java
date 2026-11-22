@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 public class BedrockOreItem extends Item {
     private static final String GRADE = "grade";
     private static final String TYPE = "type";
+    private static final String BODY = "body";
 
     public BedrockOreItem(Properties properties) {
         super(properties);
@@ -27,6 +28,14 @@ public class BedrockOreItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         Grade grade = gradeOf(stack);
+        CelestialBedrockOres.Definition definition = definitionOf(stack);
+        if (definition != null) {
+            Component type = Component.translatable("item.reinhardtshbm.bedrock_ore_new.type."
+                    + definition.suffix() + ".name");
+            return Component.translatable(
+                    "item.reinhardtshbm.bedrock_ore_new.grade." + grade.id() + ".name", type
+            ).append(" (").append(Component.translatable("body." + definition.body().id())).append(")");
+        }
         Type type = typeOf(stack);
         return Component.translatable(
                 "item.reinhardtshbm.bedrock_ore_new.grade." + grade.id() + ".name",
@@ -40,12 +49,28 @@ public class BedrockOreItem extends Item {
             tooltip.add(Component.translatable("item.reinhardtshbm.bedrock_ore_new.trait." + trait.id())
                     .withStyle(trait.color()));
         }
+        CelestialBedrockOres.Definition definition = definitionOf(stack);
+        if (definition != null && gradeOf(stack) == Grade.BASE) {
+            tooltip.add(Component.translatable("tooltip.reinhardtshbm.bedrock_ore_new.outputs"));
+            appendOutput(tooltip, "primary", definition.primary());
+            appendOutput(tooltip, "sulfuric", definition.acid());
+            appendOutput(tooltip, "solvent", definition.solvent());
+            appendOutput(tooltip, "rad", definition.rad());
+        }
     }
 
     public void addCreativeVariants(CreativeModeTab.Output output) {
+        // The non-space 1.7.10 creative tab exposed every processing grade of
+        // each of its six global ore fractions. Space-only body variants stay
+        // represented by their base item, as in the space-travel branch.
         for (Type type : Type.values()) {
             for (Grade grade : Grade.values()) {
                 output.accept(stackFor(HbmItems.BEDROCK_ORE_NEW, grade, type));
+            }
+        }
+        for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions()) {
+            if (definition.body() != CelestialBedrockOres.Body.KERBIN) {
+                output.accept(stackFor(HbmItems.BEDROCK_ORE_NEW, Grade.BASE, definition));
             }
         }
     }
@@ -64,12 +89,57 @@ public class BedrockOreItem extends Item {
         return stack;
     }
 
+    public static ItemStack stackFor(Supplier<? extends Item> item, Grade grade,
+                                     CelestialBedrockOres.Definition definition) {
+        return stackFor(item, grade, definition, 1);
+    }
+
+    public static ItemStack stackFor(Supplier<? extends Item> item, Grade grade,
+                                     CelestialBedrockOres.Definition definition, int count) {
+        if (definition == null) {
+            throw new IllegalArgumentException("Celestial bedrock-ore definition must not be null");
+        }
+        ItemStack stack = new ItemStack(item.get(), count);
+        CompoundTag tag = new CompoundTag();
+        tag.putString(GRADE, grade.id());
+        tag.putString(TYPE, definition.suffix());
+        tag.putString(BODY, definition.body().id());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(grade.ordinal() * CelestialBedrockOres.definitions().size() + definition.index()));
+        return stack;
+    }
+
     public static Grade gradeOf(ItemStack stack) {
         return Grade.byId(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(GRADE));
     }
 
     public static Type typeOf(ItemStack stack) {
         return Type.byId(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(TYPE));
+    }
+
+    public static CelestialBedrockOres.Body bodyOf(ItemStack stack) {
+        return CelestialBedrockOres.Body.byId(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .copyTag().getString(BODY));
+    }
+
+    /**
+     * Resolves the literal 1.7.10 definition carried by a stack. A stack
+     * without a body is a pre-port generic stack and deliberately remains on
+     * the legacy six-type route for save compatibility.
+     */
+    public static CelestialBedrockOres.Definition definitionOf(ItemStack stack) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (!tag.contains(BODY)) {
+            return null;
+        }
+        return CelestialBedrockOres.definition(CelestialBedrockOres.Body.byId(tag.getString(BODY)), tag.getString(TYPE));
+    }
+
+    private static void appendOutput(List<Component> tooltip, String fraction, CelestialBedrockOres.Output output) {
+        tooltip.add(Component.translatable("tooltip.reinhardtshbm.bedrock_ore_new.output." + fraction,
+                output.amount(), Component.translatable("item.reinhardtshbm.bedrock_ore_fragment_" + output.material()))
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     public enum Type {

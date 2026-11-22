@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:smelting", "category": "misc",
+  "ingredient": { "tag": "c:crystals/niobium" },
+  "result": { "id": "reinhardtshbm:ingot_niobium", "count": 2 }, "experience": 2.0, "cookingtime": 200
+}

@@ -4,6 +4,7 @@
   "package": "com.reinhardt.hbm.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FluidTankClimbingMixin",
     "sable.SubLevelAssemblyHelperMixin",
     "sable.SableCommonEventsMixin",
     "tom.PlacedFeatureMixin",

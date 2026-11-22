@@ -120,7 +120,7 @@ public final class LegacyChopperEntity extends Monster {
         boolean hurt = super.hurt(source, amount);
         if (hurt) {
             if (random.nextInt(15) == 0 && !level().isClientSide) {
-                LegacyProjectileUtil.standardExplosion(this, position(), 5.0F, 1.0F, true, true);
+                ProjectileUtil.standardExplosion(this, position(), 5.0F, 1.0F, true, true);
                 dropDamageItem();
             }
         }
@@ -202,7 +202,7 @@ public final class LegacyChopperEntity extends Monster {
         yBodyRot = getYRot();
         yHeadRot = getYRot();
         if (random.nextInt(20) == 0) {
-            LegacyProjectileUtil.standardExplosion(this, position(), 5.0F, 1.0F, true, true);
+            ProjectileUtil.standardExplosion(this, position(), 5.0F, 1.0F, true, true);
         }
         if (tickCount % 2 == 0) {
             level().playSound(null, blockPosition(), HbmSoundEvents.MISC_NULL_CRASHING.get(),
@@ -211,7 +211,7 @@ public final class LegacyChopperEntity extends Monster {
         if (onGround() || horizontalCollision || verticalCollision) {
             if (!crashResolved) {
                 crashResolved = true;
-                LegacyProjectileUtil.standardExplosion(this, position(), 15.0F, 1.0F, true, true);
+                ProjectileUtil.standardExplosion(this, position(), 15.0F, 1.0F, true, true);
                 dropCrashItems();
             }
             discard();
@@ -318,7 +318,7 @@ public final class LegacyChopperEntity extends Monster {
         if (!isCrashing()) {
             entityData.set(DYING, true);
             entityData.set(ATTACKING, false);
-            LegacyProjectileUtil.standardExplosion(this, position(), 10.0F, 1.0F, true, true);
+            ProjectileUtil.standardExplosion(this, position(), 10.0F, 1.0F, true, true);
             level().playSound(null, blockPosition(), HbmSoundEvents.ENTITY_CHOPPER_DAMAGE.get(), SoundSource.HOSTILE, 10.0F, 1.0F);
         }
     }

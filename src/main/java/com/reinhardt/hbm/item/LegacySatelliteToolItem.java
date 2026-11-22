@@ -57,16 +57,15 @@ public final class LegacySatelliteToolItem extends SatelliteChipItem {
                 && player instanceof ServerPlayer serverPlayer) {
             SatelliteSavedData data = SatelliteSavedData.get(serverLevel);
             SatelliteSavedData.SatelliteRecord record = data.satellite(frequency(stack)).orElse(null);
-            if (record == null) {
-                player.displayClientMessage(Component.translatable("message.reinhardtshbm.satellite.missing"), true);
-            } else if (mode == Mode.COORDINATE) {
-                if (!data.supportsCoordinateAction(record)) {
-                    player.displayClientMessage(Component.translatable("message.reinhardtshbm.satellite.no_coordinate_action"), true);
+            if (record != null && mode == Mode.COORDINATE) {
+                // ItemSatDesignator dispatches by satellite interface: laser
+                // satellites are SAT_PANEL and receive onClick(X,Z); only
+                // coordinate satellites receive onCoordAction(X,Y,Z).
+                if (record.kind() == SatelliteSavedData.SatelliteKind.LASER) {
+                    data.performPanelAction(serverLevel, record, target);
+                } else if (data.supportsCoordinateAction(record)) {
+                    data.performCoordinateAction(serverLevel, serverPlayer, record, target);
                 }
-                // The legacy designator intentionally stays silent when a
-                // supported satellite declines the request (for example, a
-                // spent Horizons payload or a laser still on cooldown).
-                else data.performCoordinateAction(serverLevel, serverPlayer, record, target);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

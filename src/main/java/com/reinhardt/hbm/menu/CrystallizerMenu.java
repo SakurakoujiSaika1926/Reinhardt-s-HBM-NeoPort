@@ -7,6 +7,8 @@ import com.reinhardt.hbm.item.HbmFluidContainerItem;
 import com.reinhardt.hbm.item.InfiniteFluidContainerItem;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
 import com.reinhardt.hbm.recipe.CrystallizerRecipe;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmMenus;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
@@ -187,11 +189,13 @@ public class CrystallizerMenu extends AbstractContainerMenu {
     }
 
     private boolean hasRecipe(ItemStack stack) {
-        return !stack.isEmpty() && this.playerInventory.player.level().getRecipeManager()
+        return !stack.isEmpty() && (LegacyBedrockOreProcessing.hasCrystallizerInput(stack)
+                || CelestialBedrockOreProcessing.hasCrystallizerInput(stack)
+                || this.playerInventory.player.level().getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get())
                 .stream()
                 .map(RecipeHolder::value)
-                .anyMatch(recipe -> recipe.ingredient().test(stack));
+                .anyMatch(recipe -> recipe.ingredient().test(stack)));
     }
 
     private static boolean isFilledFluidContainer(ItemStack stack) {

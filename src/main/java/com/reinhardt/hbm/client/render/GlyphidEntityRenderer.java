@@ -24,7 +24,7 @@ import java.util.Map;
 public final class GlyphidEntityRenderer<T extends GlyphidEntity> extends EntityRenderer<T> {
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
     private static final ResourceLocation INFESTATION = ReinhardtsHBM.id("textures/entity/glyphid_infestation.png");
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/glyphid.obj"));
     private static final double ANIMATED_MODEL_RADIUS = animatedModelRadius();
     private static final Map<String, ModelResourceLocation> PARTS = Map.ofEntries(

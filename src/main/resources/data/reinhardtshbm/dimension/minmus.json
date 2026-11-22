@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:minmus",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "minmus", "biomes": ["reinhardtshbm:minmus_hills", "reinhardtshbm:minmus_basin"]},
+    "profile": "minmus"
+  }
+}

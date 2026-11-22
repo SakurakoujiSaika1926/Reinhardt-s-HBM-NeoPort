@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.soil",
+  "duration": 100,
+  "power": 1000,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:ammonium_nitrate" }, "count": 1 },
+    { "ingredient": { "item": "minecraft:gravel" }, "count": 8 }
+  ],
+  "input_fluids": [ { "fluid": "water", "amount": 4000 } ],
+  "output_items": [ { "id": "minecraft:dirt", "count": 8 } ],
+  "output_fluids": []
+}

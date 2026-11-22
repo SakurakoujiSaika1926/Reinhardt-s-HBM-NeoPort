@@ -18,6 +18,7 @@ import com.reinhardt.hbm.pollution.HbmPollutionType;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.ArcFurnaceRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmItems;
@@ -537,7 +538,7 @@ public final class ArcFurnaceBlockEntity extends BlockEntity implements PowerEnd
             Optional<ArcFurnaceRecipe> recipeResult = recipeFor(stack);
             if (recipeResult.isEmpty()) continue;
             ArcFurnaceRecipe recipe = recipeResult.get();
-            if (isLiquidMode() && recipe.hasLiquidOutput()) {
+            if (isLiquidMode() && (recipe.hasLiquidOutput() || recipe.group().equals("arc.celestial_bedrock_void"))) {
                 int batches = stack.getCount() / recipe.count();
                 int outputPerBatch = Math.max(1, total(recipe.liquidStacks()));
                 batches = Math.min(batches, (MAX_LIQUID - liquidAmount()) / outputPerBatch);
@@ -567,6 +568,11 @@ public final class ArcFurnaceBlockEntity extends BlockEntity implements PowerEnd
 
     private Optional<ArcFurnaceRecipe> recipeFor(ItemStack stack) {
         if (level == null || stack.isEmpty()) return Optional.empty();
+        Optional<ArcFurnaceRecipe> celestial = CelestialBedrockOreProcessing.arc(stack);
+        if (celestial.isPresent() && (modeMatches(celestial.get())
+                || isLiquidMode() && celestial.get().group().equals("arc.celestial_bedrock_void"))) {
+            return celestial;
+        }
         Optional<RecipeHolder<ArcFurnaceRecipe>> registered = level.getRecipeManager().getRecipeFor(HbmRecipeTypes.ARC_FURNACE.get(), new ArcFurnaceRecipe.Input(List.of(stack)), level);
         if (registered.isPresent() && modeMatches(registered.get().value())) return registered.map(RecipeHolder::value);
         if (isLiquidMode() && !ArcFurnaceRecipe.dynamicOutputs(stack).isEmpty()) return dynamicRecipe(stack);

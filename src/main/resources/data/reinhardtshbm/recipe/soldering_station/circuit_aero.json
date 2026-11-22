@@ -1,0 +1,17 @@
+{
+  "type": "reinhardtshbm:soldering_station",
+  "group": "soldering.circuit",
+  "duration": 300,
+  "consumption": 1000,
+  "toppings": [
+    { "ingredient": { "item": "reinhardtshbm:circuit_chip" }, "count": 3 }
+  ],
+  "pcb": [
+    { "ingredient": { "item": "reinhardtshbm:circuit_advanced" }, "count": 1 },
+    { "ingredient": { "tag": "c:ingots/rubber" }, "count": 4 }
+  ],
+  "solder": [
+    { "ingredient": { "item": "reinhardtshbm:wire_lead" }, "count": 4 }
+  ],
+  "result": { "id": "reinhardtshbm:circuit_aero" }
+}

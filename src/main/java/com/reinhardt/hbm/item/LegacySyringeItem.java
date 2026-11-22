@@ -4,6 +4,7 @@ import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.radiation.HbmLivingHazards;
 import com.reinhardt.hbm.radiation.HbmLivingRadiation;
 import com.reinhardt.hbm.registry.HbmMobEffects;
+import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.event.MkuContagionEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -201,7 +202,16 @@ public class LegacySyringeItem extends Item {
     private static void consumeRadaway(LivingEntity source, ItemStack stack, int duration) {
         if (source instanceof Player player) {
             player.addEffect(new MobEffectInstance(HbmMobEffects.RADAWAY, duration, 0));
-            consume(player, stack, "iv_empty");
+            consumeAndReturn(player, stack, HbmItems.IV_EMPTY.get());
+        }
+    }
+
+    /** Legacy RadAway always consumed one dose and returned its empty IV bag. */
+    private static void consumeAndReturn(Player player, ItemStack stack, Item containerItem) {
+        stack.shrink(1);
+        ItemStack container = new ItemStack(containerItem);
+        if (!player.getInventory().add(container)) {
+            player.drop(container, false);
         }
     }
 

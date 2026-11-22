@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 /** Original UFO OBJ, its 2x legacy render scale, and the three layered beam passes. */
 public final class LegacyUfoEntityRenderer extends EntityRenderer<LegacyUfoEntity> {
     private static final ModelResourceLocation MODEL = MachineModelRenderer.standalone("entity/ufo");
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/ufo.obj"));
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/entity/ufo.png");
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();

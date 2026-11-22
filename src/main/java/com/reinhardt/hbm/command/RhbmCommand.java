@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.reinhardt.hbm.explosion.NukeExplosionManager;
 import com.reinhardt.hbm.pollution.HbmPollutionData;
 import com.reinhardt.hbm.pollution.HbmPollutionType;
 import com.reinhardt.hbm.radiation.ChunkRadiationData;
@@ -100,6 +101,21 @@ public final class RhbmCommand {
                                                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                         .executes(RhbmCommand::clearPollutionRadius)))))
         );
+        dispatcher.register(
+                Commands.literal("rhbm")
+                        .then(Commands.literal("nuke")
+                                .then(Commands.literal("queue")
+                                        .then(Commands.literal("clear")
+                                                .requires(source -> source.hasPermission(2))
+                                                .executes(RhbmCommand::clearNukeTaskQueue))))
+        );
+    }
+
+    private static int clearNukeTaskQueue(CommandContext<CommandSourceStack> context) {
+        int cleared = NukeExplosionManager.clearMk5TaskQueue(context.getSource().getLevel());
+        context.getSource().sendSuccess(
+                () -> Component.translatable("commands.reinhardtshbm.nuke.queue.clear", cleared), true);
+        return cleared;
     }
 
     private static int getPollutionHere(CommandContext<CommandSourceStack> context) {

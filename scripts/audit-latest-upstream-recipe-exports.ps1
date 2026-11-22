@@ -141,8 +141,13 @@ foreach ($file in $manifestByFile.Keys) {
 # Assembly fluid packages are generated in upstream rather than written as a
 # separate table. Compare their semantic names explicitly so a missing pair
 # cannot hide behind the larger assembly count. `custom_demo` is created only
-# by upstream's example external-fluid config; the eight additions below are
-# real fluids registered by this high-version port.
+# by upstream's example external-fluid config.  The additions below are
+# real fluids registered by this port, including the recursively migrated
+# Space Travel fluids that were not present in the upstream machine export.
+# The planetary, industrial and inert-gas entries are deliberately included:
+# upstream's generated loop packs every registered non-containerless fluid,
+# so omitting them would break the same automation route after flattening the
+# fluid registry.
 $upstreamAssembly = Get-Content -LiteralPath (Join-Path $exportRoot '_hbmAssemblyMachine.json') -Raw | ConvertFrom-Json
 $oldPack = @($upstreamAssembly.recipes |
         Where-Object { $_.name -is [string] -and $_.name.StartsWith('ass.packagehbmfluid.') } |
@@ -174,12 +179,24 @@ $missingOldPacks = @(Compare-Object @($oldPack | Where-Object { $_ -ne 'custom_d
 if ($missingOldPacks.Count -gt 0) {
     $problems.Add("Latest-upstream built-in fluid packs missing from modern port: $($missingOldPacks -join ', ')")
 }
-$expectedModernPackAdditions = @('acid_fluid', 'heuf6', 'hydrazine', 'leuf6', 'meuf6', 'mud_fluid', 'spentsteam', 'toxic_fluid', 'watz_heavy')
-$actualModernPackAdditions = @(Compare-Object $oldPack $currentPack |
+$expectedPortPackAdditions = @(
+    'acid_fluid', 'ammonia', 'aqueous_copper', 'aqueous_nickel', 'argon',
+    'bloodgas', 'brine', 'bromine', 'cbenz', 'ccl', 'chloroethane',
+    'chloromethane', 'cmilk', 'coffee', 'conglomera', 'coppersulfate',
+    'cream', 'dicyanoacetylene', 'dunaair', 'earthair', 'elbowgrease',
+    'emilk', 'eveair', 'fluorine', 'halolight', 'hcl', 'heuf6', 'hgas',
+    'honey', 'htco4', 'hydrazine', 'joolgas', 'kmno4', 'krypton', 'leuf6',
+    'lithcarbonate', 'lithydro', 'magma', 'meuf6', 'methanol', 'minsol',
+    'mud_fluid', 'neon', 'ngas', 'nitrogen', 'nmass', 'nmasstetranol',
+    'polythylene', 'sarnusgas', 'scutterblood', 'smilk', 'spentsteam',
+    'tcrude', 'tea', 'tektoair', 'thorium_bromide', 'titanium_tetrachloride',
+    'toxic_fluid', 'ugas', 'uranium_bromide', 'vinyl', 'watz_heavy'
+)
+$actualPortPackAdditions = @(Compare-Object $oldPack $currentPack |
         Where-Object SideIndicator -eq '=>' | ForEach-Object InputObject | Sort-Object)
-if (($actualModernPackAdditions -join '|') -cne (($expectedModernPackAdditions | Sort-Object) -join '|')) {
-    $expectedModernPackText = ($expectedModernPackAdditions | Sort-Object) -join ', '
-    $problems.Add("Modern-only fluid-pack set is '$($actualModernPackAdditions -join ', ')', expected '$expectedModernPackText'")
+if (($actualPortPackAdditions -join '|') -cne (($expectedPortPackAdditions | Sort-Object) -join '|')) {
+    $expectedPortPackText = ($expectedPortPackAdditions | Sort-Object) -join ', '
+    $problems.Add("Port-added fluid-pack set is '$($actualPortPackAdditions -join ', ')', expected '$expectedPortPackText'")
 }
 $missingUpstreamOnly = @(Compare-Object $oldPack $currentPack |
         Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject | Sort-Object)

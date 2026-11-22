@@ -1,0 +1,16 @@
+{
+  "feature": "reinhardtshbm:deep_zirconium_ore",
+  "placement": [
+    { "type": "minecraft:rarity_filter", "chance": 16 },
+    { "type": "minecraft:in_square" },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:trapezoid",
+        "min_inclusive": { "above_bottom": 8 },
+        "max_inclusive": { "absolute": -8 }
+      }
+    },
+    { "type": "minecraft:biome" }
+  ]
+}

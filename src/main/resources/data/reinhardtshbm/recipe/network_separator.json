@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SCS",
+    "DTD",
+    "SCS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "C": { "item": "reinhardtshbm:circuit_basic" },
+    "D": { "item": "reinhardtshbm:coil_copper" },
+    "T": { "item": "reinhardtshbm:machine_transformer" }
+  },
+  "result": {
+    "id": "reinhardtshbm:network_separator",
+    "count": 1
+  }
+}

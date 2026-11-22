@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.menu;
 
 import com.reinhardt.hbm.blockentity.LambdaLaunchpadBlockEntity;
+import com.reinhardt.hbm.blockentity.SoyuzLaunchpadBlockEntity;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -114,6 +115,11 @@ public final class LambdaLaunchpadMenu extends AbstractContainerMenu {
     }
     public boolean hasRocket() {
         return this.container instanceof LambdaLaunchpadBlockEntity launchpad && launchpad.hasRocketLoaded();
+    }
+
+    public boolean hasLaunchableSatellite() {
+        ItemStack satellite = this.slots.get(LambdaLaunchpadBlockEntity.SLOT_SATELLITE).getItem();
+        return !satellite.isEmpty() && !SoyuzLaunchpadBlockEntity.requiresOrbiter(satellite);
     }
     public boolean hasJetFuel() {
         return gasolineAmount() >= LambdaLaunchpadBlockEntity.FUEL_REQUIRED;

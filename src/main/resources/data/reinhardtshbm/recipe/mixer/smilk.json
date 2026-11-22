@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.smilk",
+  "output": { "fluid": "smilk", "amount": 500 },
+  "duration": 50,
+  "input1": { "fluid": "minecraft:milk", "amount": 500 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:strawberry" }, "count": 4 }
+}

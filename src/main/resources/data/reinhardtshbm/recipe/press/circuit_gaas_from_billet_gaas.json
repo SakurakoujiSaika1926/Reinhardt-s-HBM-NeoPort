@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:press",
+  "group": "press.circuit",
+  "stamp": "circuit",
+  "ingredient": { "tag": "c:billets/gaas" },
+  "result": { "id": "reinhardtshbm:circuit_gaas" }
+}

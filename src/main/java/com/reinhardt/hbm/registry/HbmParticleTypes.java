@@ -36,6 +36,9 @@ public final class HbmParticleTypes {
             PARTICLES.register("blood_vomit", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> RBMK_MUSH =
             PARTICLES.register("rbmk_mush", () -> new SimpleParticleType(false));
+    /** The red ring emitted by a falling/grounded digamma spear. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DIGAMMA_SMOKE =
+            PARTICLES.register("digamma_smoke", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_TOREX =
             PARTICLES.register("nuke_torex", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> RBMK_FIRE =
@@ -72,12 +75,12 @@ public final class HbmParticleTypes {
             PARTICLES.register("muke_cloud_balefire", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> HAZE =
             PARTICLES.register("haze", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_EXPLOSION_CLOUD =
-            PARTICLES.register("legacy_explosion_cloud", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_SMALL_EXPLOSION =
-            PARTICLES.register("legacy_small_explosion", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_MIST =
-            PARTICLES.register("legacy_mist", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EXPLOSION_CLOUD =
+            PARTICLES.register("explosion_cloud", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMALL_EXPLOSION =
+            PARTICLES.register("small_explosion", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MIST =
+            PARTICLES.register("mist", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_PLASMA_BLAST =
             PARTICLES.register("legacy_plasma_blast", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLAMETHROWER_FIRE =
@@ -96,12 +99,15 @@ public final class HbmParticleTypes {
             PARTICLES.register("legacy_chlorine_cloud", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_CLOUD =
             PARTICLES.register("legacy_cloud", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_PINK_CLOUD =
-            PARTICLES.register("legacy_pink_cloud", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LEGACY_ORANGE_CLOUD =
-            PARTICLES.register("legacy_orange_cloud", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PINK_CLOUD =
+            PARTICLES.register("pink_cloud", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ORANGE_CLOUD =
+            PARTICLES.register("orange_cloud", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> GEYSER_FIRE =
             PARTICLES.register("geyser_fire", () -> new SimpleParticleType(true));
+    /** The pale blue contrail emitted continuously by Tekto's DCM geyser. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DCM_GEYSER_CONTRAIL =
+            PARTICLES.register("dcm_geyser_contrail", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PART_EMITTER_TOWER_SMALL =
             PARTICLES.register("part_emitter_tower_small", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PART_EMITTER_TOWER_LARGE =
@@ -112,6 +118,9 @@ public final class HbmParticleTypes {
             PARTICLES.register("landmine_foam", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAIN_TOWER =
             PARTICLES.register("drain_tower", () -> new SimpleParticleType(false));
+    /** Exact 1.7.10 atmospheric-emitter tower plume (starts with mY = 0.2). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ATMOSPHERIC_EMITTER_TOWER =
+            PARTICLES.register("atmospheric_emitter_tower", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MUSTARD_GAS_DRAIN =
             PARTICLES.register("mustard_gas_drain", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MUSTARD_GAS_CLOUD =

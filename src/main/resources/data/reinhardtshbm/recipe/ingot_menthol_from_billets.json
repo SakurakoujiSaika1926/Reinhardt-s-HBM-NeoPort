@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "reinhardtshbm:billet_menthol" },
+    { "item": "reinhardtshbm:billet_menthol" },
+    { "item": "reinhardtshbm:billet_menthol" }
+  ],
+  "result": {
+    "id": "reinhardtshbm:ingot_menthol",
+    "count": 2
+  }
+}

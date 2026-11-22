@@ -14,6 +14,8 @@ import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.recipe.FusionBreederFluidRecipe;
 import com.reinhardt.hbm.recipe.FusionBreederItemRecipe;
 import com.reinhardt.hbm.menu.FusionMachineMenu;
+import com.reinhardt.hbm.menu.FusionPlasmaForgeMenu;
+import com.reinhardt.hbm.menu.FusionTorusMenu;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.FusionRecipe;
@@ -1502,7 +1504,11 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         if (!hasMenu()) {
             return null;
         }
-        return new FusionMachineMenu(containerId, playerInventory, this, this.menuData);
+        return switch (this.kind) {
+            case TORUS -> new FusionTorusMenu(containerId, playerInventory, this, this.menuData);
+            case PLASMA_FORGE -> new FusionPlasmaForgeMenu(containerId, playerInventory, this, this.menuData);
+            default -> new FusionMachineMenu(containerId, playerInventory, this, this.menuData);
+        };
     }
 
     public ContainerData menuData() {
@@ -2084,6 +2090,26 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
         };
     }
 
+    @Nullable
+    private FusionRecipe selectedTorusRecipe() {
+        if (this.kind != FusionMachineBlock.Kind.TORUS || this.level == null || this.selectedFusionRecipe == null) {
+            return null;
+        }
+        return findFusionRecipe(this.level, this.selectedFusionRecipe)
+                .map(RecipeHolder::value)
+                .orElse(null);
+    }
+
+    private boolean allowsTorusFluidInput(int tankIndex, HbmFluidDefinition supplied, @Nullable FusionRecipe recipe) {
+        if (tankIndex == 4) {
+            return supplied == fluid("perfluoromethyl_cold");
+        }
+        if (tankIndex < 0 || tankIndex >= 3 || recipe == null || tankIndex >= recipe.inputFluids().size()) {
+            return false;
+        }
+        return supplied == recipe.inputFluids().get(tankIndex).fluid();
+    }
+
     private int[] sendingTankIndexes() {
         return switch (this.kind) {
             case TORUS -> new int[]{3, 5};
@@ -2540,7 +2566,15 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
             }
             for (int index : receivingTankIndexes()) {
                 if (index == tank) {
-                    return FusionMachineBlockEntity.this.tanks[tank].isFluidValid(0, stack);
+                    if (FusionMachineBlockEntity.this.kind != FusionMachineBlock.Kind.TORUS) {
+                        return FusionMachineBlockEntity.this.tanks[tank].isFluidValid(0, stack);
+                    }
+                    HbmFluidDefinition supplied = HbmFluids.fromNeoFluid(stack.getFluid()).orElse(HbmFluids.none());
+                    HbmFluidTank target = FusionMachineBlockEntity.this.tanks[tank];
+                    if (supplied.isNone() || (!target.type().isNone() && target.type() != supplied)) {
+                        return false;
+                    }
+                    return allowsTorusFluidInput(tank, supplied, selectedTorusRecipe());
                 }
             }
             return false;
@@ -2555,10 +2589,18 @@ public class FusionMachineBlockEntity extends BlockEntity implements PowerEndpoi
             if (fluid.isEmpty() || fluid.get().isNone()) {
                 return 0;
             }
+            FusionMachineBlockEntity machine = FusionMachineBlockEntity.this;
+            FusionRecipe torusRecipe = machine.kind == FusionMachineBlock.Kind.TORUS
+                    ? selectedTorusRecipe()
+                    : null;
             int remaining = resource.getAmount();
             int filled = 0;
             for (int index : receivingTankIndexes()) {
-                HbmFluidTank tank = FusionMachineBlockEntity.this.tanks[index];
+                HbmFluidTank tank = machine.tanks[index];
+                if (machine.kind == FusionMachineBlock.Kind.TORUS
+                        && !allowsTorusFluidInput(index, fluid.get(), torusRecipe)) {
+                    continue;
+                }
                 if (!tank.type().isNone() && tank.type() != fluid.get()) {
                     continue;
                 }

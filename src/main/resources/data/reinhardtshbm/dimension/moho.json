@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:moho",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "moho", "biomes": ["reinhardtshbm:moho_crag", "reinhardtshbm:moho_basalt", "reinhardtshbm:moho_lava_sea", "reinhardtshbm:moho_plateau", "minecraft:river"]},
+    "profile": "moho"
+  }
+}

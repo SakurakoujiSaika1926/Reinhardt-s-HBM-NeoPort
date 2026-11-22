@@ -11,7 +11,16 @@ import com.reinhardt.hbm.entity.ConveyorMovingItem;
 import com.reinhardt.hbm.entity.ConveyorMovingPackage;
 import com.reinhardt.hbm.entity.DigammaSpearEntity;
 import com.reinhardt.hbm.entity.LegacyDuckEntity;
-import com.reinhardt.hbm.entity.LegacyBomberEntity;
+import com.reinhardt.hbm.entity.LegacyMoonCowEntity;
+import com.reinhardt.hbm.entity.LegacyCelestialFishEntity;
+import com.reinhardt.hbm.entity.LegacyScutterfishEntity;
+import com.reinhardt.hbm.entity.LegacyScuttlecrabEntity;
+import com.reinhardt.hbm.entity.LegacySifterEelEntity;
+import com.reinhardt.hbm.entity.LegacyScrapFishEntity;
+import com.reinhardt.hbm.entity.LegacyDepthSquidEntity;
+import com.reinhardt.hbm.entity.LegacyTankbotEntity;
+import com.reinhardt.hbm.entity.LegacyWarBehemothEntity;
+import com.reinhardt.hbm.entity.BomberEntity;
 import com.reinhardt.hbm.entity.LegacyBossProjectileEntity;
 import com.reinhardt.hbm.entity.LegacyDeathBlastEntity;
 import com.reinhardt.hbm.entity.OrbitalLaserEntity;
@@ -21,19 +30,19 @@ import com.reinhardt.hbm.entity.LegacyChopperMineEntity;
 import com.reinhardt.hbm.entity.LegacyUfoEntity;
 import com.reinhardt.hbm.entity.LegacyWormBodyEntity;
 import com.reinhardt.hbm.entity.LegacyWormHeadEntity;
-import com.reinhardt.hbm.entity.LegacyBombletEntity;
+import com.reinhardt.hbm.entity.BombletEntity;
 import com.reinhardt.hbm.entity.ClusterSubmunitionEntity;
-import com.reinhardt.hbm.entity.LegacyBoxcarEntity;
+import com.reinhardt.hbm.entity.BoxcarEntity;
 import com.reinhardt.hbm.entity.LegacyBobmazonEntity;
 import com.reinhardt.hbm.entity.JeremyShellEntity;
 import com.reinhardt.hbm.entity.LegacyArtilleryShellEntity;
 import com.reinhardt.hbm.entity.LegacyBulletEntity;
 import com.reinhardt.hbm.entity.LegacyHimarsRocketEntity;
-import com.reinhardt.hbm.entity.LegacyLingeringFireEntity;
-import com.reinhardt.hbm.entity.LegacyMistEntity;
+import com.reinhardt.hbm.entity.LingeringFireEntity;
+import com.reinhardt.hbm.entity.MistEntity;
 import com.reinhardt.hbm.entity.LegacyDisperserCanisterEntity;
-import com.reinhardt.hbm.entity.LegacyAntimatterFlashEntity;
-import com.reinhardt.hbm.entity.LegacyShrapnelEntity;
+import com.reinhardt.hbm.entity.AntimatterFlashEntity;
+import com.reinhardt.hbm.entity.ShrapnelEntity;
 import com.reinhardt.hbm.entity.LegacyVortexEntity;
 import com.reinhardt.hbm.entity.LegacyBlackHoleEntity;
 import com.reinhardt.hbm.entity.LegacyEmpEntity;
@@ -53,6 +62,9 @@ import com.reinhardt.hbm.entity.LegacyGrenadeEntity;
 import com.reinhardt.hbm.entity.UniversalGrenadeEntity;
 import com.reinhardt.hbm.entity.SoyuzCapsuleEntity;
 import com.reinhardt.hbm.entity.SoyuzEntity;
+import com.reinhardt.hbm.entity.RideableRocketEntity;
+import com.reinhardt.hbm.entity.RideableRocketDummyEntity;
+import com.reinhardt.hbm.entity.DepressEntity;
 import com.reinhardt.hbm.entity.MinerRocketEntity;
 import com.reinhardt.hbm.entity.FireworksEntity;
 import com.reinhardt.hbm.entity.GlyphidEntity;
@@ -66,6 +78,11 @@ import com.reinhardt.hbm.entity.LegacyTaintedCreeperEntity;
 import com.reinhardt.hbm.entity.LegacyPhosgeneCreeperEntity;
 import com.reinhardt.hbm.entity.LegacyVolatileCreeperEntity;
 import com.reinhardt.hbm.entity.LegacyGoldCreeperEntity;
+import com.reinhardt.hbm.entity.LegacyFleshCreeperEntity;
+import com.reinhardt.hbm.entity.LegacyBFAngelEntity;
+import com.reinhardt.hbm.entity.LegacyCombatDropPodEntity;
+import com.reinhardt.hbm.entity.LegacySiegeUfoEntity;
+import com.reinhardt.hbm.entity.LegacySiegeCraftEntity;
 import com.reinhardt.hbm.entity.LegacyCyberCrabEntity;
 import com.reinhardt.hbm.entity.LegacyTeslaCrabEntity;
 import com.reinhardt.hbm.entity.LegacyTaintCrabEntity;
@@ -208,6 +225,49 @@ public final class HbmEntityTypes {
                     .clientTrackingRange(5)
                     .build("entity_fucc_a_ducc"));
 
+    /** 1.7.10 EntityMoonCow, naturally restricted by the celestial biome modifier. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyMoonCowEntity>> MOON_COW =
+            ENTITY_TYPES.register("entity_moon_cow", () -> EntityType.Builder
+                    .<LegacyMoonCowEntity>of(LegacyMoonCowEntity::new, MobCategory.CREATURE)
+                    .sized(0.9F, 1.4F)
+                    .clientTrackingRange(5)
+                    .build("entity_moon_cow"));
+
+    // Laythe's original water-creature set.  These ids are retained from
+    // EntityMappings rather than being folded into a generic "space fish".
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyScutterfishEntity>> SCUTTERFISH =
+            ENTITY_TYPES.register("entity_scutterfish", () -> EntityType.Builder
+                    .<LegacyScutterfishEntity>of(LegacyScutterfishEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(2.0F, 2.0F).clientTrackingRange(5).build("entity_scutterfish"));
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyScuttlecrabEntity>> SCUTTLECRAB =
+            ENTITY_TYPES.register("entity_scuttlecrab", () -> EntityType.Builder
+                    .<LegacyScuttlecrabEntity>of(LegacyScuttlecrabEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(0.6F, 1.8F).clientTrackingRange(5).build("entity_scuttlecrab"));
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyDepthSquidEntity>> DEPTH_SQUID =
+            ENTITY_TYPES.register("entity_depthsquid", () -> EntityType.Builder
+                    .<LegacyDepthSquidEntity>of(LegacyDepthSquidEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(0.95F, 0.95F).clientTrackingRange(5).build("entity_depthsquid"));
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyScrapFishEntity>> SCRAPFISH =
+            ENTITY_TYPES.register("entity_scrapfish", () -> EntityType.Builder
+                    .<LegacyScrapFishEntity>of(LegacyScrapFishEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(2.0F, 2.0F).clientTrackingRange(5).build("entity_scrapfish"));
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacySifterEelEntity>> SIFTER_EEL =
+            ENTITY_TYPES.register("entity_siftereel", () -> EntityType.Builder
+                    .<LegacySifterEelEntity>of(LegacySifterEelEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(2.0F, 2.0F).clientTrackingRange(5).build("entity_siftereel"));
+
+    // BiomeGenThatmo intentionally put both hostile machines into its
+    // creature list.  Preserve that source category instead of silently
+    // moving them into the global monster spawn table.
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyTankbotEntity>> TANKBOT =
+            ENTITY_TYPES.register("entity_tankbot", () -> EntityType.Builder
+                    .<LegacyTankbotEntity>of(LegacyTankbotEntity::new, MobCategory.CREATURE)
+                    .sized(2.45F, 3.25F).fireImmune().clientTrackingRange(24).build("entity_tankbot"));
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyWarBehemothEntity>> WAR_BEHEMOTH =
+            ENTITY_TYPES.register("entity_war_behemoth", () -> EntityType.Builder
+                    .<LegacyWarBehemothEntity>of(LegacyWarBehemothEntity::new, MobCategory.CREATURE)
+                    .sized(1.75F, 6.35F).clientTrackingRange(24).build("entity_war_behemoth"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<LegacyNuclearCreeperEntity>> NUCLEAR_CREEPER =
             ENTITY_TYPES.register("entity_mob_nuclear_creeper", () -> EntityType.Builder
                     .<LegacyNuclearCreeperEntity>of(LegacyNuclearCreeperEntity::new, MobCategory.MONSTER)
@@ -228,6 +288,11 @@ public final class HbmEntityTypes {
             ENTITY_TYPES.register("entity_mob_gold_creeper", () -> EntityType.Builder
                     .<LegacyGoldCreeperEntity>of(LegacyGoldCreeperEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.7F).clientTrackingRange(5).build("entity_mob_gold_creeper"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyFleshCreeperEntity>> FLESH_CREEPER =
+            ENTITY_TYPES.register("entity_mob_flesh_creeper", () -> EntityType.Builder
+                    .<LegacyFleshCreeperEntity>of(LegacyFleshCreeperEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F).clientTrackingRange(8).build("entity_mob_flesh_creeper"));
     public static final DeferredHolder<EntityType<?>, EntityType<LegacyCyberCrabEntity>> CYBER_CRAB =
             ENTITY_TYPES.register("entity_cyber_crab", () -> EntityType.Builder
                     .<LegacyCyberCrabEntity>of((type, level) -> new LegacyCyberCrabEntity(type, level, LegacyCyberCrabEntity.Kind.CYBER), MobCategory.MONSTER)
@@ -396,9 +461,9 @@ public final class HbmEntityTypes {
                     .setShouldReceiveVelocityUpdates(false)
                     .build("glyphid_waypoint"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyBomberEntity>> LEGACY_BOMBER =
+    public static final DeferredHolder<EntityType<?>, EntityType<BomberEntity>> BOMBER =
             ENTITY_TYPES.register("entity_bomber", () -> EntityType.Builder
-                    .<LegacyBomberEntity>of(LegacyBomberEntity::new, MobCategory.MISC)
+                    .<BomberEntity>of(BomberEntity::new, MobCategory.MISC)
                     .sized(8.0F, 4.0F)
                     .clientTrackingRange(63)
                     .updateInterval(1)
@@ -412,6 +477,37 @@ public final class HbmEntityTypes {
                     .clientTrackingRange(63)
                     .updateInterval(1)
                     .build("entity_ufo"));
+
+    /** Tiered invasion UFOs retained from the aerospace branch mappings. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacySiegeUfoEntity>> SIEGE_UFO =
+            ENTITY_TYPES.register("entity_meme_ufo", () -> EntityType.Builder
+                    .<LegacySiegeUfoEntity>of(LegacySiegeUfoEntity::new, MobCategory.MONSTER)
+                    .sized(1.5F, 1.0F).clientTrackingRange(63).updateInterval(1)
+                    .build("entity_meme_ufo"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacySiegeCraftEntity>> SIEGE_CRAFT =
+            ENTITY_TYPES.register("entity_micro_ufo", () -> EntityType.Builder
+                    .<LegacySiegeCraftEntity>of(LegacySiegeCraftEntity::new, MobCategory.MONSTER)
+                    .sized(7.0F, 1.0F).fireImmune().clientTrackingRange(63).updateInterval(1)
+                    .build("entity_micro_ufo"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyBFAngelEntity>> BFA_ANGEL =
+            ENTITY_TYPES.register("entity_ntm_bfa", () -> EntityType.Builder
+                    .<LegacyBFAngelEntity>of(LegacyBFAngelEntity::new, MobCategory.MONSTER)
+                    .sized(5.0F, 4.0F).fireImmune().clientTrackingRange(63).updateInterval(1)
+                    .build("entity_ntm_bfa"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LegacyCombatDropPodEntity>> COMBAT_DROP_POD =
+            ENTITY_TYPES.register("entity_combat_pod", () -> EntityType.Builder
+                    .<LegacyCombatDropPodEntity>of(LegacyCombatDropPodEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).fireImmune().clientTrackingRange(63).updateInterval(1)
+                    .build("entity_combat_pod"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DepressEntity>> DEPRESS =
+            ENTITY_TYPES.register("entity_depress", () -> EntityType.Builder
+                    .<DepressEntity>of(DepressEntity::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F).fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false).build("entity_depress"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<LegacyChopperEntity>> LEGACY_CHOPPER =
             ENTITY_TYPES.register("entity_hunter_chopper", () -> EntityType.Builder
@@ -485,9 +581,9 @@ public final class HbmEntityTypes {
                     .updateInterval(1)
                     .build("entity_death_ray_bolt"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyBombletEntity>> LEGACY_BOMBLET =
+    public static final DeferredHolder<EntityType<?>, EntityType<BombletEntity>> BOMBLET =
             ENTITY_TYPES.register("entity_bomblet", () -> EntityType.Builder
-                    .<LegacyBombletEntity>of(LegacyBombletEntity::new, MobCategory.MISC)
+                    .<BombletEntity>of(BombletEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(63)
                     .updateInterval(1)
@@ -503,9 +599,9 @@ public final class HbmEntityTypes {
                     .setShouldReceiveVelocityUpdates(false)
                     .build("entity_cluster_submunition"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyBoxcarEntity>> LEGACY_BOXCAR =
+    public static final DeferredHolder<EntityType<?>, EntityType<BoxcarEntity>> BOXCAR =
             ENTITY_TYPES.register("entity_boxcar", () -> EntityType.Builder
-                    .<LegacyBoxcarEntity>of(LegacyBoxcarEntity::new, MobCategory.MISC)
+                    .<BoxcarEntity>of(BoxcarEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .fireImmune()
                     .clientTrackingRange(63)
@@ -579,18 +675,18 @@ public final class HbmEntityTypes {
                     .updateInterval(1)
                     .build("entity_himars"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyLingeringFireEntity>> LEGACY_LINGERING_FIRE =
+    public static final DeferredHolder<EntityType<?>, EntityType<LingeringFireEntity>> LINGERING_FIRE =
             ENTITY_TYPES.register("entity_fire_lingering", () -> EntityType.Builder
-                    .<LegacyLingeringFireEntity>of(LegacyLingeringFireEntity::new, MobCategory.MISC)
+                    .<LingeringFireEntity>of(LingeringFireEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .setShouldReceiveVelocityUpdates(false)
                     .build("entity_fire_lingering"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyMistEntity>> LEGACY_MIST =
+    public static final DeferredHolder<EntityType<?>, EntityType<MistEntity>> MIST =
             ENTITY_TYPES.register("entity_mist", () -> EntityType.Builder
-                    .<LegacyMistEntity>of(LegacyMistEntity::new, MobCategory.MISC)
+                    .<MistEntity>of(MistEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(16)
                     .updateInterval(1)
@@ -605,9 +701,9 @@ public final class HbmEntityTypes {
                     .updateInterval(1)
                     .build("entity_disperser_canister"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyAntimatterFlashEntity>> ANTIMATTER_FLASH =
+    public static final DeferredHolder<EntityType<?>, EntityType<AntimatterFlashEntity>> ANTIMATTER_FLASH =
             ENTITY_TYPES.register("entity_antimatter_flash", () -> EntityType.Builder
-                    .<LegacyAntimatterFlashEntity>of(LegacyAntimatterFlashEntity::new, MobCategory.MISC)
+                    .<AntimatterFlashEntity>of(AntimatterFlashEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F)
                     .fireImmune()
                     .clientTrackingRange(128)
@@ -615,9 +711,9 @@ public final class HbmEntityTypes {
                     .setShouldReceiveVelocityUpdates(false)
                     .build("entity_antimatter_flash"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LegacyShrapnelEntity>> LEGACY_SHRAPNEL =
+    public static final DeferredHolder<EntityType<?>, EntityType<ShrapnelEntity>> SHRAPNEL =
             ENTITY_TYPES.register("entity_shrapnel", () -> EntityType.Builder
-                    .<LegacyShrapnelEntity>of(LegacyShrapnelEntity::new, MobCategory.MISC)
+                    .<ShrapnelEntity>of(ShrapnelEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .fireImmune()
                     .clientTrackingRange(63)
@@ -728,6 +824,21 @@ public final class HbmEntityTypes {
                     .updateInterval(1)
                     .build("entity_soyuz"));
 
+    /** Assembled 1.7.10 space rocket; separate from every missile entity. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RideableRocketEntity>> RIDEABLE_ROCKET =
+            ENTITY_TYPES.register("entity_rideable_rocket", () -> EntityType.Builder
+                    .<RideableRocketEntity>of(RideableRocketEntity::new, MobCategory.MISC)
+                    .sized(2.0F, 8.0F)
+                    .clientTrackingRange(63)
+                    .updateInterval(1)
+                    .build("entity_rideable_rocket"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RideableRocketDummyEntity>> RIDEABLE_ROCKET_DUMMY =
+            ENTITY_TYPES.register("entity_rideable_rocket_dummy", () -> EntityType.Builder
+                    .<RideableRocketDummyEntity>of(RideableRocketDummyEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 2.5F).fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false).build("entity_rideable_rocket_dummy"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<SoyuzCapsuleEntity>> SOYUZ_CAPSULE =
             ENTITY_TYPES.register("entity_soyuz_capsule", () -> EntityType.Builder
                     .<SoyuzCapsuleEntity>of(SoyuzCapsuleEntity::new, MobCategory.MISC)
@@ -768,11 +879,20 @@ public final class HbmEntityTypes {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(DUCK.get(), net.minecraft.world.entity.animal.Chicken.createAttributes().build());
+        event.put(MOON_COW.get(), net.minecraft.world.entity.animal.Cow.createAttributes().build());
+        event.put(SCUTTERFISH.get(), LegacyCelestialFishEntity.createAttributes().build());
+        event.put(SCUTTLECRAB.get(), LegacyScuttlecrabEntity.createAttributes().build());
+        event.put(DEPTH_SQUID.get(), net.minecraft.world.entity.animal.Squid.createAttributes().build());
+        event.put(SCRAPFISH.get(), LegacyCelestialFishEntity.createAttributes().build());
+        event.put(SIFTER_EEL.get(), LegacyCelestialFishEntity.createAttributes().build());
+        event.put(TANKBOT.get(), LegacyTankbotEntity.createAttributes().build());
+        event.put(WAR_BEHEMOTH.get(), LegacyWarBehemothEntity.createAttributes().build());
         event.put(NUCLEAR_CREEPER.get(), LegacyNuclearCreeperEntity.createAttributes().build());
         event.put(TAINTED_CREEPER.get(), LegacyTaintedCreeperEntity.createAttributes().build());
         event.put(PHOSGENE_CREEPER.get(), LegacyPhosgeneCreeperEntity.createAttributes().build());
         event.put(VOLATILE_CREEPER.get(), LegacyVolatileCreeperEntity.createAttributes().build());
         event.put(GOLD_CREEPER.get(), LegacyGoldCreeperEntity.createAttributes().build());
+        event.put(FLESH_CREEPER.get(), LegacyFleshCreeperEntity.createAttributes().build());
         event.put(CYBER_CRAB.get(), LegacyCyberCrabEntity.createAttributes(4.0D, 0.75D).build());
         event.put(TESLA_CRAB.get(), LegacyTeslaCrabEntity.createAttributes().build());
         event.put(TAINT_CRAB.get(), LegacyTaintCrabEntity.createAttributes().build());
@@ -798,6 +918,9 @@ public final class HbmEntityTypes {
         event.put(UNDEAD_SOLDIER.get(), LegacyUndeadSoldierEntity.createAttributes().build());
         event.put(PARASITE_MAGGOT.get(), ParasiteMaggotEntity.createAttributes().build());
         event.put(LEGACY_UFO.get(), LegacyUfoEntity.createAttributes().build());
+        event.put(SIEGE_UFO.get(), LegacySiegeUfoEntity.createAttributes().build());
+        event.put(SIEGE_CRAFT.get(), LegacySiegeCraftEntity.createAttributes().build());
+        event.put(BFA_ANGEL.get(), LegacyBFAngelEntity.createAttributes().build());
         event.put(LEGACY_CHOPPER.get(), LegacyChopperEntity.createAttributes().build());
         event.put(LEGACY_WORM_HEAD.get(), LegacyWormHeadEntity.createAttributes().build());
         event.put(LEGACY_WORM_BODY.get(), LegacyWormBodyEntity.createAttributes().build());
@@ -805,6 +928,38 @@ public final class HbmEntityTypes {
 
     @SubscribeEvent
     public static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(MOON_COW.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.animal.Animal::checkAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SCUTTERFISH.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SCUTTLECRAB.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(DEPTH_SQUID.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SCRAPFISH.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SIFTER_EEL.get(), SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(TANKBOT.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(WAR_BEHEMOTH.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(PHOSGENE_CREEPER.get(), SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> level.getLevel().dimension() == net.minecraft.world.level.Level.OVERWORLD

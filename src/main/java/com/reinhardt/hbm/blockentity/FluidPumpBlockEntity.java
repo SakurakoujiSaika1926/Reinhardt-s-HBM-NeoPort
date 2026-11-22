@@ -122,6 +122,16 @@ public class FluidPumpBlockEntity extends BlockEntity implements MenuProvider, F
         sync();
     }
 
+    public void applyGuiSettings(boolean hasBufferSize, int bufferSize, int pressure, int priorityOrdinal) {
+        if (hasBufferSize) {
+            this.bufferSize = Math.max(0, Math.min(MAX_BUFFER_SIZE, bufferSize));
+            this.tank.setCapacity(Math.max(this.tank.amount(), this.bufferSize));
+        }
+        this.tank.setPressure(Math.max(0, Math.min(5, pressure)));
+        this.priority = Priority.byOrdinal(priorityOrdinal);
+        sync();
+    }
+
     public void adjustBufferSize(int delta) {
         setBufferSize(bufferSize + delta);
     }

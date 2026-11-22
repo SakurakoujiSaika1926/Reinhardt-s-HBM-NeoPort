@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "half=lower": { "model": "reinhardtshbm:block/plant_tall_laythe_lower" },
+    "half=upper": { "model": "reinhardtshbm:block/plant_tall_laythe_upper" }
+  }
+}

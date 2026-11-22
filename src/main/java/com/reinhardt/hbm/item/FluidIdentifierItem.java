@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.block.FluidDuctBlock;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.FluidPipeBlockEntity;
 import com.reinhardt.hbm.client.screen.FluidIdentifierScreen;
@@ -235,14 +234,13 @@ public class FluidIdentifierItem extends Item {
         if (target instanceof MachineDummyBlockEntity dummy) {
             target = level.getBlockEntity(dummy.getCorePos());
         }
-        if (!(target instanceof LegacyMachineBlockEntity machine)
-                || !machine.machineId().equals("machine_turbofan")) {
+        if (!(target instanceof com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity machine)) {
             return false;
         }
 
         if (!level.isClientSide) {
             HbmFluidDefinition fluid = primary(stack);
-            if (machine.applyTurbofanFluidSetting(fluid)) {
+            if (machine.applyFluidSetting(fluid)) {
                 level.playSound(null, machine.getBlockPos(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                         SoundSource.BLOCKS, 0.25F, 1.2F);
             }

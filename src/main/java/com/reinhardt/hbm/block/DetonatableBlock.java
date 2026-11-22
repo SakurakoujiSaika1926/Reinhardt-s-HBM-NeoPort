@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.entity.TimedExplosiveEntity;
 import com.reinhardt.hbm.explosion.NukeExplosionManager;
 import net.minecraft.core.BlockPos;
@@ -184,7 +184,9 @@ public class DetonatableBlock extends Block {
         prime(server, pos, owner, 0, this.kind);
     }
 
-    public boolean canDropFromExplosion(net.minecraft.world.level.Explosion explosion) {
+    @Override
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos,
+                                        net.minecraft.world.level.Explosion explosion) {
         return false;
     }
 
@@ -230,9 +232,9 @@ public class DetonatableBlock extends Block {
         switch (kind) {
             case CORD -> level.explode(null, center.x, center.y, center.z,
                     1.5F, true, Level.ExplosionInteraction.TNT);
-            case CHARGE -> LegacyProjectileUtil.detonateExplosiveCharge(level, center, owner);
+            case CHARGE -> ProjectileUtil.detonateExplosiveCharge(level, center, owner);
             case NUKE -> NukeExplosionManager.scheduleMissileNuke(level, center.x, center.y, center.z);
-            case MINER -> LegacyProjectileUtil.detonateMiningCharge(level, center);
+            case MINER -> ProjectileUtil.detonateMiningCharge(level, center);
         }
     }
 

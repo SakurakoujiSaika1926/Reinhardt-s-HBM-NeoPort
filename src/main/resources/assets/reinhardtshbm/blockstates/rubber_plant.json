@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "kind=grass": { "model": "reinhardtshbm:block/rubber_plant_grass" },
+    "kind=fern": { "model": "reinhardtshbm:block/rubber_plant_fern" },
+    "kind=shrub": { "model": "reinhardtshbm:block/rubber_plant_shrub" }
+  }
+}

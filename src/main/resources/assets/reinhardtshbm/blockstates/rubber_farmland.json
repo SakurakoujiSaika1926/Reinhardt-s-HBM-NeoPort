@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "moisture=0": { "model": "reinhardtshbm:block/rubber_farmland" },
+    "moisture=1": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=2": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=3": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=4": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=5": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=6": { "model": "reinhardtshbm:block/rubber_farmland_moist" },
+    "moisture=7": { "model": "reinhardtshbm:block/rubber_farmland_moist" }
+  }
+}

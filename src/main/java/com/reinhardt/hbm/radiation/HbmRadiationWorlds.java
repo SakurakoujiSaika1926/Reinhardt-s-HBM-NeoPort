@@ -139,6 +139,11 @@ public final class HbmRadiationWorlds {
     }
 
     public static void invalidateResistanceSection(ServerLevel level, long sectionKey) {
+        invalidateAllResistance(level);
+    }
+
+    /** Clears cached containment after a batched terrain mutation. */
+    public static void invalidateAllResistance(ServerLevel level) {
         RadiationShielding.invalidateAll(level);
     }
 

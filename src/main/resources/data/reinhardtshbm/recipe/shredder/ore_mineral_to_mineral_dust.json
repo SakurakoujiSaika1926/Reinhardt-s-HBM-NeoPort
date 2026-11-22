@@ -1,0 +1,5 @@
+{
+  "type": "reinhardtshbm:shredder",
+  "ingredient": { "item": "reinhardtshbm:ore_mineral" },
+  "result": { "id": "reinhardtshbm:mineral_dust", "count": 1 }
+}

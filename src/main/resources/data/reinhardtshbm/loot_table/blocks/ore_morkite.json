@@ -1,0 +1,15 @@
+{
+  "random_sequence": "reinhardtshbm:blocks/ore_morkite",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "name": "reinhardtshbm:ore_morkite",
+          "type": "minecraft:item"
+        }
+      ]
+    }
+  ],
+  "type": "minecraft:block"
+}

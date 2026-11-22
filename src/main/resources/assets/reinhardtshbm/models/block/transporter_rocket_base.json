@@ -1,0 +1,6 @@
+{
+  "parent": "reinhardtshbm:block/transporter_rocket_world",
+  "visibility": {
+    "pipe": false
+  }
+}

@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 public final class HbmFluidDefinition {
@@ -150,6 +151,32 @@ public final class HbmFluidDefinition {
         return HbmFluidFuelProperties.forFluid(this);
     }
 
+    /**
+     * The two numbers carried by the old {@code FT_Rocket} trait.  Space
+     * machinery must consume this data rather than recognising a hand-picked
+     * list of fluid names: the legacy content intentionally let every fluid
+     * with an {@code FT_Rocket} trait propel cargo rockets.
+     */
+    public Optional<RocketFuelProperties> rocketFuelProperties() {
+        for (String token : this.rawTraits.split("\\|")) {
+            String[] values = token.trim().split(":");
+            if (values.length != 3 || !values[0].equalsIgnoreCase("ROCKET")) {
+                continue;
+            }
+            try {
+                int specificImpulseSeconds = Integer.parseInt(values[1]);
+                long thrustNewtons = Long.parseLong(values[2]);
+                if (specificImpulseSeconds > 0 && thrustNewtons > 0L) {
+                    return Optional.of(new RocketFuelProperties(specificImpulseSeconds, thrustNewtons));
+                }
+            } catch (NumberFormatException ignored) {
+                // Keep malformed legacy traits inert, exactly as the old
+                // trait parser did when it could not construct FT_Rocket.
+            }
+        }
+        return Optional.empty();
+    }
+
     public long flammableHeatEnergy() {
         return fuelProperties().flammableHeatEnergy();
     }
@@ -170,12 +197,15 @@ public final class HbmFluidDefinition {
         return traits;
     }
 
+    public record RocketFuelProperties(int specificImpulseSeconds, long thrustNewtons) {
+    }
+
     public boolean isNone() {
         return oldId == 0 || name.equals("none");
     }
 
     public boolean isVanillaMapped() {
-        return name.equals("water") || name.equals("lava");
+        return name.equals("water") || name.equals("lava") || name.equals("milk");
     }
 
     public boolean registersNeoForgeFluid() {
@@ -234,6 +264,12 @@ public final class HbmFluidDefinition {
             case "acid_fluid" -> "acid";
             case "toxic_fluid" -> "toxic";
             case "rad_lava_fluid" -> "rad_lava";
+            // These three fluids are rendered as actual planetary seas in the
+            // space branch.  They used bespoke still/flowing sprites in 1.7.10,
+            // so they must not fall through to the generic fluid tint.
+            case "mercury" -> "mercury";
+            case "bromine" -> "bromine";
+            case "ccl" -> "ccl";
             case "peroxide" -> "acid";
             case "schrabidic" -> "schrabidic_acid";
             case "sulfuric_acid" -> "sulfuric_acid";

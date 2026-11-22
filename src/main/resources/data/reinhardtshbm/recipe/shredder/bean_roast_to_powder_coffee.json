@@ -1,0 +1,5 @@
+{
+  "type": "reinhardtshbm:shredder",
+  "ingredient": { "item": "reinhardtshbm:bean_roast" },
+  "result": { "id": "reinhardtshbm:powder_coffee" }
+}

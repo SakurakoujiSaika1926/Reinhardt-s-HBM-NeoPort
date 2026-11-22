@@ -35,13 +35,5 @@
       "count": 1
     }
   ],
-  "result": {
-    "id": "reinhardtshbm:icf_component",
-    "components": {
-      "minecraft:custom_data": {
-        "variant": "structure"
-      },
-      "minecraft:custom_model_data": 3
-    }
-  }
+  "result": { "id": "reinhardtshbm:icf_component_structure" }
 }

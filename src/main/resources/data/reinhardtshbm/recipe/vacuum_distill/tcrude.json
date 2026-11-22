@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:vacuum_distill",
+  "group": "vacuum_distill.tcrude",
+  "input": { "fluid": "tcrude", "amount": 100 },
+  "outputs": [
+    { "fluid": "halolight", "amount": 40 },
+    { "fluid": "chloromethane", "amount": 25 },
+    { "fluid": "hcl", "amount": 20 },
+    { "fluid": "hgas", "amount": 15 }
+  ],
+  "power": 10000
+}

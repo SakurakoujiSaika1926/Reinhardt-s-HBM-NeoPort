@@ -1,9 +1,10 @@
 package com.reinhardt.hbm.menu;
 
 import com.reinhardt.hbm.block.FluidBarrelBlock;
+import com.reinhardt.hbm.blockentity.BigAssTankBlockEntity;
 import com.reinhardt.hbm.blockentity.FluidTankBlockEntity;
+import com.reinhardt.hbm.blockentity.LargeFluidTankBlockEntity;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
-import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -57,12 +58,16 @@ public class FluidTankMenu extends AbstractContainerMenu {
         this.data = data;
         this.barrel = barrel;
 
-        this.addSlot(new ValidatedSlot(container, FluidTankBlockEntity.ID_SLOT, 8, 17));
-        this.addSlot(new TakeOnlySlot(container, FluidTankBlockEntity.ID_RESULT_SLOT, 8, 53));
-        this.addSlot(new ValidatedSlot(container, FluidTankBlockEntity.INPUT_CONTAINER_SLOT, 35, 17));
-        this.addSlot(new TakeOnlySlot(container, FluidTankBlockEntity.INPUT_CONTAINER_RESULT_SLOT, 35, 53));
-        this.addSlot(new ValidatedSlot(container, FluidTankBlockEntity.OUTPUT_CONTAINER_SLOT, 125, 17));
-        this.addSlot(new TakeOnlySlot(container, FluidTankBlockEntity.OUTPUT_CONTAINER_RESULT_SLOT, 125, 53));
+        // Both 1.7.10 tank GUIs used ordinary Slot instances for all six
+        // machine slots.  The machine itself decides whether an item can be
+        // processed, so manual placement must not hide or reject items based
+        // on the current fluid, pressure, result-slot state, or container type.
+        this.addSlot(new Slot(container, FluidTankBlockEntity.ID_SLOT, 8, 17));
+        this.addSlot(new Slot(container, FluidTankBlockEntity.ID_RESULT_SLOT, 8, 53));
+        this.addSlot(new Slot(container, FluidTankBlockEntity.INPUT_CONTAINER_SLOT, 35, 17));
+        this.addSlot(new Slot(container, FluidTankBlockEntity.INPUT_CONTAINER_RESULT_SLOT, 35, 53));
+        this.addSlot(new Slot(container, FluidTankBlockEntity.OUTPUT_CONTAINER_SLOT, 125, 17));
+        this.addSlot(new Slot(container, FluidTankBlockEntity.OUTPUT_CONTAINER_RESULT_SLOT, 125, 53));
         addPlayerInventory(playerInventory, 8, 84);
         addDataSlots(data);
     }
@@ -82,24 +87,13 @@ public class FluidTankMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, PLAYER_INVENTORY_START, HOTBAR_END, true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (stack.getItem() instanceof FluidIdentifierItem) {
-            if (!moveItemStackTo(stack, FluidTankBlockEntity.ID_SLOT, FluidTankBlockEntity.ID_SLOT + 1, false)) {
+        } else {
+            // Match the old container's quick-move ranges: the standard tank
+            // targets slots 0..4, while the barrel targets slots 0..5.
+            int machineEnd = this.barrel ? MACHINE_SLOT_COUNT : MACHINE_SLOT_COUNT - 1;
+            if (!moveItemStackTo(stack, 0, machineEnd, false)) {
                 return ItemStack.EMPTY;
             }
-        } else if (this.container.canPlaceItem(FluidTankBlockEntity.INPUT_CONTAINER_SLOT, stack)) {
-            if (!moveItemStackTo(stack, FluidTankBlockEntity.INPUT_CONTAINER_SLOT, FluidTankBlockEntity.INPUT_CONTAINER_SLOT + 1, false)) {
-                return ItemStack.EMPTY;
-            }
-        } else if (this.container.canPlaceItem(FluidTankBlockEntity.OUTPUT_CONTAINER_SLOT, stack)) {
-            if (!moveItemStackTo(stack, FluidTankBlockEntity.OUTPUT_CONTAINER_SLOT, FluidTankBlockEntity.OUTPUT_CONTAINER_SLOT + 1, false)) {
-                return ItemStack.EMPTY;
-            }
-        } else if (index < PLAYER_INVENTORY_END) {
-            if (!moveItemStackTo(stack, HOTBAR_START, HOTBAR_END, false)) {
-                return ItemStack.EMPTY;
-            }
-        } else if (!moveItemStackTo(stack, PLAYER_INVENTORY_START, PLAYER_INVENTORY_END, false)) {
-            return ItemStack.EMPTY;
         }
 
         if (stack.isEmpty()) {
@@ -180,28 +174,9 @@ public class FluidTankMenu extends AbstractContainerMenu {
     }
 
     private static boolean isBarrel(FluidTankBlockEntity tank) {
-        return tank != null && tank.getBlockState().getBlock() instanceof FluidBarrelBlock;
+        return tank != null && (tank.getBlockState().getBlock() instanceof FluidBarrelBlock
+                || tank instanceof BigAssTankBlockEntity
+                || tank instanceof LargeFluidTankBlockEntity);
     }
 
-    private static class ValidatedSlot extends Slot {
-        private ValidatedSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return this.container.canPlaceItem(this.index, stack);
-        }
-    }
-
-    private static final class TakeOnlySlot extends Slot {
-        private TakeOnlySlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return false;
-        }
-    }
 }

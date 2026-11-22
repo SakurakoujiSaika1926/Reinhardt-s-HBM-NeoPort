@@ -2,6 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.PipeAnchorBlock;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
+import com.reinhardt.hbm.pneumatic.PneumaticNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,9 +41,28 @@ public final class PipeAnchorBlockEntity extends FluidPipeBlockEntity {
         return getBlockState().getValue(PipeAnchorBlock.FACING).getOpposite();
     }
 
+    public PipeAnchorBlock.Kind kind() {
+        return getBlockState().getBlock() instanceof PipeAnchorBlock anchor
+                ? anchor.kind() : PipeAnchorBlock.Kind.FLUID;
+    }
+
+    public boolean isPneumaticAnchor() {
+        return kind() == PipeAnchorBlock.Kind.PNEUMATIC;
+    }
+
     @Override
     public boolean canConnectFrom(Direction direction, HbmFluidDefinition fluid) {
-        return direction == externalDirection() && canConnect(fluid);
+        return !isPneumaticAnchor() && direction == externalDirection() && canConnect(fluid);
+    }
+
+    @Override
+    public boolean canConnect(HbmFluidDefinition fluid) {
+        return !isPneumaticAnchor() && super.canConnect(fluid);
+    }
+
+    @Override
+    public boolean isExhaustPipe() {
+        return kind() == PipeAnchorBlock.Kind.EXHAUST || super.isExhaustPipe();
     }
 
     @Override
@@ -84,11 +104,22 @@ public final class PipeAnchorBlockEntity extends FluidPipeBlockEntity {
         for (BlockPos link : links) {
             if (isDominant(worldPosition, link)
                     && level.getBlockEntity(link) instanceof PipeAnchorBlockEntity other
-                    && type() == other.type()) {
+                    && canRenderLinkTo(other)) {
                 visibleLinks.add(link.immutable());
             }
         }
-        return new RenderInputs(state, List.copyOf(visibleLinks), facing, type().color());
+        return new RenderInputs(state, List.copyOf(visibleLinks), facing, renderColor());
+    }
+
+    private boolean canRenderLinkTo(PipeAnchorBlockEntity other) {
+        if (kind() != other.kind()) {
+            return false;
+        }
+        return kind() != PipeAnchorBlock.Kind.FLUID || type() == other.type();
+    }
+
+    private int renderColor() {
+        return kind() == PipeAnchorBlock.Kind.FLUID ? type().color() : 0xFFFFFFFF;
     }
 
     public void publishClientRenderSnapshot(RenderSnapshot snapshot) {
@@ -111,7 +142,16 @@ public final class PipeAnchorBlockEntity extends FluidPipeBlockEntity {
 
     @Override
     public void markNetworkChanged() {
-        super.markNetworkChanged();
+        if (isPneumaticAnchor()) {
+            setChanged();
+            if (level != null) {
+                PneumaticNetworkManager.invalidate(level, worldPosition);
+                BlockState state = level.getBlockState(worldPosition);
+                level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+            }
+        } else {
+            super.markNetworkChanged();
+        }
         if (level != null && level.isClientSide) {
             clientRenderSnapshotDirty = true;
             markClientEndpointChanged(level, worldPosition);
@@ -194,7 +234,11 @@ public final class PipeAnchorBlockEntity extends FluidPipeBlockEntity {
 
     @Override
     public void onLoad() {
-        super.onLoad();
+        if (isPneumaticAnchor()) {
+            PneumaticNetworkManager.invalidate(level, worldPosition);
+        } else {
+            super.onLoad();
+        }
         clientRenderSnapshotDirty = true;
         if (level != null && level.isClientSide) {
             CLIENT_INSTANCES.add(this);

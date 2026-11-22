@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 public final class LegacyDeathBlastEntityRenderer extends EntityRenderer<LegacyDeathBlastEntity> {
     private static final ResourceLocation SPHERE_LOCATION =
             ReinhardtsHBM.id("models/entity/death_blast_sphere.obj");
-    private static final LegacyEntityObjMesh SPHERE = LegacyEntityObjMesh.load(SPHERE_LOCATION);
+    private static final EntityObjMesh SPHERE = EntityObjMesh.load(SPHERE_LOCATION);
     private static final double SPHERE_MODEL_RADIUS = SPHERE.maximumFaceRadius(0.0D, 0.0D, 0.0D);
     private static final double OUTER_SHELL_FACTOR = 1.25D * Math.pow(1.05D, 7.0D);
 

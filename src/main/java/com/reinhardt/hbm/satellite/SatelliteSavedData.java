@@ -51,6 +51,7 @@ public final class SatelliteSavedData extends SavedData {
     private static final int SCIENCE_COOLDOWN = 15 * 60 * 20;
     private static final int SENSOR_DURATION = 100 * 60 * 60 * 20;
     private static final int DEATH_RAY_CHARGE_TICKS = 5 * 60 * 20;
+    private static final int SATELLITE_LASER_PANEL_COOLDOWN_TICKS = 10 * 20;
     private static final int PRECISION_LASER_CHARGE_TICKS = 5 * 20;
     private static final double MINER_SPEED = 1.0D / (15 * 60 * 20);
     private static final String DRIVE_DISK_EMPTY = "drive_disk_empty";
@@ -107,14 +108,6 @@ public final class SatelliteSavedData extends SavedData {
             setDirty();
             return activated;
         }
-        if (record.kind == SatelliteKind.LASER) {
-            record.targetX = target.getX();
-            record.targetZ = target.getZ();
-            boolean fired = record.canFireDeathRay(level);
-            record.fireDeathRay(level, target.getX(), target.getZ());
-            setDirty();
-            return fired;
-        }
         if (record.kind == SatelliteKind.PRECISION_LASER) {
             record.targetX = target.getX();
             record.targetZ = target.getZ();
@@ -125,10 +118,10 @@ public final class SatelliteSavedData extends SavedData {
         return false;
     }
 
-    /** The four 1.7.10 satellites that override SatelliteBase.onCoordAction. */
+    /** Old coordinate actions, plus the separately added precision satellite. */
     public boolean supportsCoordinateAction(SatelliteRecord record) {
         return switch (record.kind) {
-            case RESONATOR, HORIZONS, LASER, PRECISION_LASER -> true;
+            case RESONATOR, HORIZONS, PRECISION_LASER -> true;
             default -> false;
         };
     }
@@ -136,10 +129,11 @@ public final class SatelliteSavedData extends SavedData {
     /** Execute the old laser satellite's panel click cooldown. */
     public boolean performPanelAction(ServerLevel level, SatelliteRecord record, BlockPos target) {
         if (record.kind != SatelliteKind.LASER
-                || record.lastOperation + DEATH_RAY_CHARGE_TICKS >= level.getGameTime()) {
+                || record.lastPanelOperation != Long.MIN_VALUE
+                && record.lastPanelOperation + SATELLITE_LASER_PANEL_COOLDOWN_TICKS >= level.getGameTime()) {
             return false;
         }
-        record.lastOperation = level.getGameTime();
+        record.lastPanelOperation = level.getGameTime();
         setDirty();
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ());
         // SatelliteLaser assigned the integer X/Z target directly to
@@ -240,6 +234,7 @@ public final class SatelliteSavedData extends SavedData {
         RELAY("relay"),
         MINER("miner"),
         LUNAR_MINER("lunar_miner"),
+        DYSON_RELAY("dyson_relay"),
         HORIZONS("horizons"),
         PRECISION_LASER("precision_laser"),
         DETECTOR("detector"),
@@ -275,6 +270,7 @@ public final class SatelliteSavedData extends SavedData {
             if (stack.is(HbmItems.SAT_FOEQ.get()) || stack.is(HbmItems.SATELLITE_RELAY.get())) return RELAY;
             if (stack.is(HbmItems.SAT_MINER.get()) || stack.is(HbmItems.SATELLITE_MINER_ASTRO.get())) return MINER;
             if (stack.is(HbmItems.SAT_LUNAR_MINER.get()) || stack.is(HbmItems.SATELLITE_MINER_LUNAR.get())) return LUNAR_MINER;
+            if (stack.is(HbmItems.SAT_DYSON_RELAY.get())) return DYSON_RELAY;
             if (stack.is(HbmItems.SAT_GERALD.get())) return HORIZONS;
             if (stack.is(HbmItems.SATELLITE_PRECISION_LASER.get())) return PRECISION_LASER;
             if (stack.is(HbmItems.SATELLITE_DETECTOR.get())) return DETECTOR;
@@ -288,6 +284,7 @@ public final class SatelliteSavedData extends SavedData {
     public static final class SatelliteRecord {
         private final SatelliteKind kind;
         private long lastOperation;
+        private long lastPanelOperation = Long.MIN_VALUE;
         private boolean used;
         private int targetX;
         private int targetZ;
@@ -315,6 +312,8 @@ public final class SatelliteSavedData extends SavedData {
         private static SatelliteRecord load(SatelliteKind kind, CompoundTag tag, HolderLookup.Provider registries) {
             SatelliteRecord record = new SatelliteRecord(kind);
             record.lastOperation = tag.getLong("lastOperation");
+            record.lastPanelOperation = tag.contains("lastPanelOperation")
+                    ? tag.getLong("lastPanelOperation") : Long.MIN_VALUE;
             record.used = tag.getBoolean("used");
             record.targetX = tag.getInt("targetX");
             record.targetZ = tag.getInt("targetZ");
@@ -344,6 +343,9 @@ public final class SatelliteSavedData extends SavedData {
         private void save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putString("kind", this.kind.id);
             tag.putLong("lastOperation", this.lastOperation);
+            if (this.lastPanelOperation != Long.MIN_VALUE) {
+                tag.putLong("lastPanelOperation", this.lastPanelOperation);
+            }
             tag.putBoolean("used", this.used);
             tag.putInt("targetX", this.targetX);
             tag.putInt("targetZ", this.targetZ);
@@ -510,6 +512,7 @@ public final class SatelliteSavedData extends SavedData {
                 case RELAY -> "DIMENSIONAL_RELAY";
                 case MINER -> "ASTEROID_MINER";
                 case LUNAR_MINER -> "LUNAR_MINER";
+                case DYSON_RELAY -> "DYSON_RELAY";
                 case HORIZONS -> "PAYLOAD_UNKNOWN";
                 case PRECISION_LASER -> "ORBITAL_TATOO_REMOVER";
                 case DETECTOR -> "UWB_EMISSION_DETECTOR";
@@ -797,10 +800,11 @@ public final class SatelliteSavedData extends SavedData {
             List<SatelliteInfoLine> lines = new ArrayList<>();
             lines.add(SatelliteInfoLine.of(satelliteTranslationKey()));
             if (this.kind == SatelliteKind.LASER || this.kind == SatelliteKind.PRECISION_LASER) {
-                int charge = this.kind == SatelliteKind.LASER
-                        ? DEATH_RAY_CHARGE_TICKS : PRECISION_LASER_CHARGE_TICKS;
-                int remaining = (int) ((this.lastOperation + charge) - level.getGameTime());
-                lines.add(remaining < 0
+                int remaining = this.kind == SatelliteKind.LASER
+                        ? this.lastPanelOperation == Long.MIN_VALUE ? 0
+                        : (int) ((this.lastPanelOperation + SATELLITE_LASER_PANEL_COOLDOWN_TICKS) - level.getGameTime())
+                        : (int) ((this.lastOperation + PRECISION_LASER_CHARGE_TICKS) - level.getGameTime());
+                lines.add(remaining <= 0
                         ? SatelliteInfoLine.of("satellite.reinhardtshbm.ready")
                         : SatelliteInfoLine.of("satellite.reinhardtshbm.cooldown", remaining / 20));
             } else if (this.kind == SatelliteKind.HORIZONS) {
@@ -843,6 +847,7 @@ public final class SatelliteSavedData extends SavedData {
                 case RELAY -> "item.reinhardtshbm.satellite_relay";
                 case MINER -> "item.reinhardtshbm.satellite_miner_astro";
                 case LUNAR_MINER -> "item.reinhardtshbm.satellite_miner_lunar";
+                case DYSON_RELAY -> "item.reinhardtshbm.satellite.dyson_relay";
                 case HORIZONS -> "item.reinhardtshbm.sat_gerald";
                 case PRECISION_LASER -> "item.reinhardtshbm.satellite_precision_laser";
                 case DETECTOR -> "item.reinhardtshbm.satellite_detector";

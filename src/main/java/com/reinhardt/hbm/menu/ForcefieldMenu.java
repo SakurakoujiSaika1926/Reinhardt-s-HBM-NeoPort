@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.ForcefieldMachineBlockEntity;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -27,17 +27,17 @@ public final class ForcefieldMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
 
     public ForcefieldMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(ForcefieldMachineBlockEntity.DATA_COUNT));
     }
 
-    public ForcefieldMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public ForcefieldMenu(int containerId, Inventory inventory, ForcefieldMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private ForcefieldMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.FORCEFIELD.get(), containerId);
         checkContainerSize(container, SLOT_COUNT);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, ForcefieldMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity entity ? entity.getBlockPos().immutable() : BlockPos.ZERO;
@@ -51,7 +51,7 @@ public final class ForcefieldMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == 0 && this.container instanceof LegacyMachineBlockEntity machine && stillValid(player)) {
+        if (id == 0 && this.container instanceof ForcefieldMachineBlockEntity machine && stillValid(player)) {
             machine.toggleForcefield();
             return true;
         }
@@ -88,16 +88,16 @@ public final class ForcefieldMenu extends AbstractContainerMenu {
     public boolean enabled() { return this.data.get(4) != 0; }
     public BlockPos blockPos() { return this.blockPos; }
 
-    private static LegacyMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
+    private static Container findMachine(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine ? machine : null;
+        return entity instanceof ForcefieldMachineBlockEntity machine ? machine : null;
     }
 
-    private static Container unwrap(LegacyMachineBlockEntity machine) {
+    private static Container unwrap(ForcefieldMachineBlockEntity machine) {
         return machine == null ? new SimpleContainer(SLOT_COUNT) : machine;
     }
 
-    private ForcefieldMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine, ContainerData data) {
+    private ForcefieldMenu(int containerId, Inventory inventory, ForcefieldMachineBlockEntity machine, ContainerData data) {
         this(containerId, inventory, unwrap(machine), data);
     }
 

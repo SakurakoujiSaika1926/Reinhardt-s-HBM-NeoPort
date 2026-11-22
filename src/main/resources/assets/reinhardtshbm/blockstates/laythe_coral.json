@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "variant=0": { "model": "reinhardtshbm:block/laythe_coral_tube" },
+    "variant=1": { "model": "reinhardtshbm:block/laythe_coral_brain" },
+    "variant=2": { "model": "reinhardtshbm:block/laythe_coral_bubble" },
+    "variant=3": { "model": "reinhardtshbm:block/laythe_coral_fire" },
+    "variant=4": { "model": "reinhardtshbm:block/laythe_coral_horn" }
+  }
+}

@@ -6,6 +6,7 @@ import com.reinhardt.hbm.fluid.HbmFluidTank;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.BedrockOreBaseItem;
 import com.reinhardt.hbm.item.BedrockOreItem;
+import com.reinhardt.hbm.item.CelestialBedrockOres;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
 import com.reinhardt.hbm.menu.OreSlopperMenu;
@@ -20,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -71,11 +73,18 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final HbmFluidTank waterTank = new HbmFluidTank(water(), TANK_CAPACITY);
     private final HbmFluidTank slopTank = new HbmFluidTank(slop(), TANK_CAPACITY);
-    private final double[] ores = new double[BedrockOreItem.Type.values().length];
+    /** Source 1.7.10 persisted one buffer per globally registered celestial fraction. */
+    private final double[] ores = new double[CelestialBedrockOres.definitions().size()];
+    /**
+     * A short-lived save-compatibility buffer for pre-celestial-port worlds.
+     * The old six modern variants are emitted unchanged; newly slopped input
+     * exclusively uses the literal celestial table above.
+     */
+    private final double[] legacyOres = new double[BedrockOreItem.Type.values().length];
     private long power;
     private long lastInput;
     private long consumption = CONSUMPTION_BASE;
-    private int progress;
+    private float progress;
     private int processTime = 600;
     private int waterUsed = WATER_USED_BASE;
     private boolean processing;
@@ -96,7 +105,7 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
             return switch (index) {
                 case 0 -> (int) OreSlopperBlockEntity.this.power;
                 case 1 -> (int) OreSlopperBlockEntity.this.lastInput;
-                case 2 -> OreSlopperBlockEntity.this.progress;
+                case 2 -> Float.floatToIntBits(OreSlopperBlockEntity.this.progress);
                 case 3 -> OreSlopperBlockEntity.this.processTime;
                 case 4 -> (int) OreSlopperBlockEntity.this.consumption;
                 case 5 -> OreSlopperBlockEntity.this.processing ? 1 : 0;
@@ -114,7 +123,7 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
             switch (index) {
                 case 0 -> OreSlopperBlockEntity.this.power = value;
                 case 1 -> OreSlopperBlockEntity.this.lastInput = value;
-                case 2 -> OreSlopperBlockEntity.this.progress = value;
+                case 2 -> OreSlopperBlockEntity.this.progress = Float.intBitsToFloat(value);
                 case 3 -> OreSlopperBlockEntity.this.processTime = Math.max(1, value);
                 case 4 -> OreSlopperBlockEntity.this.consumption = value;
                 case 5 -> OreSlopperBlockEntity.this.processing = value != 0;
@@ -361,11 +370,14 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
         tag.putLong("Power", this.power);
         tag.putLong("LastInput", this.lastInput);
         tag.putLong("Consumption", this.consumption);
-        tag.putInt("Progress", this.progress);
+        tag.putFloat("Progress", this.progress);
         tag.putInt("ProcessTime", this.processTime);
         tag.putBoolean("Processing", this.processing);
         for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
-            tag.putDouble("Ore" + type.ordinal(), this.ores[type.ordinal()]);
+            tag.putDouble("Ore" + type.ordinal(), this.legacyOres[type.ordinal()]);
+        }
+        for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions()) {
+            tag.putDouble("CelestialOre" + definition.index(), this.ores[definition.index()]);
         }
     }
 
@@ -393,11 +405,23 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
         this.power = tag.getLong("Power");
         this.lastInput = tag.getLong("LastInput");
         this.consumption = tag.contains("Consumption") ? tag.getLong("Consumption") : CONSUMPTION_BASE;
-        this.progress = tag.getInt("Progress");
         this.processTime = tag.contains("ProcessTime") ? Math.max(1, tag.getInt("ProcessTime")) : 600;
+        if (tag.contains("Progress", Tag.TAG_FLOAT)) {
+            this.progress = tag.getFloat("Progress");
+        } else {
+            // Earlier NeoForge builds persisted elapsed integer ticks. Convert
+            // that fraction before returning to the exact 1.7.10 float timer.
+            this.progress = (float) tag.getInt("Progress") / this.processTime;
+        }
+        if (!Float.isFinite(this.progress) || this.progress < 0.0F || this.progress >= 1.0F) {
+            this.progress = 0.0F;
+        }
         this.processing = tag.getBoolean("Processing");
         for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
-            this.ores[type.ordinal()] = tag.getDouble("Ore" + type.ordinal());
+            this.legacyOres[type.ordinal()] = tag.getDouble("Ore" + type.ordinal());
+        }
+        for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions()) {
+            this.ores[definition.index()] = tag.getDouble("CelestialOre" + definition.index());
         }
     }
 
@@ -412,10 +436,10 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
 
         if (canSlop()) {
             this.power -= this.consumption;
-            this.progress++;
+            this.progress += 1.0F / this.processTime;
             this.processing = true;
-            while (this.progress >= this.processTime && canSlop()) {
-                this.progress -= this.processTime;
+            while (this.progress >= 1.0F && canSlop()) {
+                this.progress -= 1.0F;
                 processOneOre();
             }
             damageEntitiesInShredder();
@@ -548,8 +572,15 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
             return;
         }
         double efficiency = 1.0D + upgradeLevel(MachineUpgradeItem.UpgradeType.EFFECT) * 0.1D;
-        for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
-            this.ores[type.ordinal()] += BedrockOreBaseItem.getOreAmount(input, type) * efficiency;
+        if (!BedrockOreBaseItem.hasBodyTag(input)) {
+            for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
+                this.legacyOres[type.ordinal()] += BedrockOreBaseItem.getLegacyOreAmount(input, type) * efficiency;
+            }
+        } else {
+            CelestialBedrockOres.Body body = BedrockOreBaseItem.bodyOf(input);
+            for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions(body)) {
+                this.ores[definition.index()] += BedrockOreBaseItem.getOreAmount(input, definition) * efficiency;
+            }
         }
         input.shrink(1);
         if (input.isEmpty()) {
@@ -560,13 +591,27 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
     }
 
     private void emitStoredOreItems() {
+        // Do not strand items already buffered by builds made before the
+        // body-specific 1.7.10 definitions were restored.
         for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
-            while (this.ores[type.ordinal()] >= 1.0D) {
+            while (this.legacyOres[type.ordinal()] >= 1.0D) {
                 ItemStack output = BedrockOreItem.stackFor(HbmItems.BEDROCK_ORE_NEW, BedrockOreItem.Grade.BASE, type);
                 if (!insertOutput(output)) {
-                    return;
+                    // The 1.7.10 loop stopped this ore type only, then still
+                    // attempted to emit the remaining stored fractions.
+                    break;
                 }
-                this.ores[type.ordinal()] -= 1.0D;
+                this.legacyOres[type.ordinal()] -= 1.0D;
+            }
+        }
+        for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions()) {
+            while (this.ores[definition.index()] >= 1.0D) {
+                ItemStack output = BedrockOreItem.stackFor(HbmItems.BEDROCK_ORE_NEW,
+                        BedrockOreItem.Grade.BASE, definition);
+                if (!insertOutput(output)) {
+                    break;
+                }
+                this.ores[definition.index()] -= 1.0D;
             }
         }
     }
@@ -601,7 +646,10 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
         ItemStack identifier = this.items.get(FLUID_ID_SLOT);
         if (identifier.getItem() instanceof FluidIdentifierItem) {
             HbmFluidDefinition fluid = FluidIdentifierItem.primary(identifier);
-            if (fluid == water()) {
+            if (fluid != null) {
+                // 1.7.10's FluidTank.setType accepted any fluid identifier and
+                // emptied the tank when its type changed. Processing remains
+                // water-only through canSlop().
                 this.waterTank.setType(fluid);
             }
         }
@@ -662,41 +710,41 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
     private static List<Port> oreSlopperPorts(BlockPos core, Direction facing) {
         return switch (facing) {
             case NORTH -> List.of(
-                    new Port(core.offset(0, 0, -4), Direction.NORTH),
-                    new Port(core.offset(0, 0, 4), Direction.SOUTH),
-                    new Port(core.offset(2, 0, 0), Direction.EAST),
-                    new Port(core.offset(-2, 0, 0), Direction.WEST),
-                    new Port(core.offset(2, 0, -2), Direction.EAST),
-                    new Port(core.offset(-2, 0, -2), Direction.WEST),
-                    new Port(core.offset(2, 0, 2), Direction.EAST),
-                    new Port(core.offset(-2, 0, 2), Direction.WEST));
+                    new Port(core.offset(0, 0, -3), Direction.NORTH),
+                    new Port(core.offset(0, 0, 3), Direction.SOUTH),
+                    new Port(core.offset(1, 0, 0), Direction.EAST),
+                    new Port(core.offset(-1, 0, 0), Direction.WEST),
+                    new Port(core.offset(1, 0, -2), Direction.EAST),
+                    new Port(core.offset(-1, 0, -2), Direction.WEST),
+                    new Port(core.offset(1, 0, 2), Direction.EAST),
+                    new Port(core.offset(-1, 0, 2), Direction.WEST));
             case EAST -> List.of(
-                    new Port(core.offset(4, 0, 0), Direction.EAST),
-                    new Port(core.offset(-4, 0, 0), Direction.WEST),
-                    new Port(core.offset(0, 0, 2), Direction.SOUTH),
-                    new Port(core.offset(0, 0, -2), Direction.NORTH),
-                    new Port(core.offset(2, 0, 2), Direction.SOUTH),
-                    new Port(core.offset(2, 0, -2), Direction.NORTH),
-                    new Port(core.offset(-2, 0, 2), Direction.SOUTH),
-                    new Port(core.offset(-2, 0, -2), Direction.NORTH));
+                    new Port(core.offset(3, 0, 0), Direction.EAST),
+                    new Port(core.offset(-3, 0, 0), Direction.WEST),
+                    new Port(core.offset(0, 0, 1), Direction.SOUTH),
+                    new Port(core.offset(0, 0, -1), Direction.NORTH),
+                    new Port(core.offset(2, 0, 1), Direction.SOUTH),
+                    new Port(core.offset(2, 0, -1), Direction.NORTH),
+                    new Port(core.offset(-2, 0, 1), Direction.SOUTH),
+                    new Port(core.offset(-2, 0, -1), Direction.NORTH));
             case SOUTH -> List.of(
-                    new Port(core.offset(0, 0, 4), Direction.SOUTH),
-                    new Port(core.offset(0, 0, -4), Direction.NORTH),
-                    new Port(core.offset(-2, 0, 0), Direction.WEST),
-                    new Port(core.offset(2, 0, 0), Direction.EAST),
-                    new Port(core.offset(-2, 0, 2), Direction.WEST),
-                    new Port(core.offset(2, 0, 2), Direction.EAST),
-                    new Port(core.offset(-2, 0, -2), Direction.WEST),
-                    new Port(core.offset(2, 0, -2), Direction.EAST));
+                    new Port(core.offset(0, 0, 3), Direction.SOUTH),
+                    new Port(core.offset(0, 0, -3), Direction.NORTH),
+                    new Port(core.offset(-1, 0, 0), Direction.WEST),
+                    new Port(core.offset(1, 0, 0), Direction.EAST),
+                    new Port(core.offset(-1, 0, 2), Direction.WEST),
+                    new Port(core.offset(1, 0, 2), Direction.EAST),
+                    new Port(core.offset(-1, 0, -2), Direction.WEST),
+                    new Port(core.offset(1, 0, -2), Direction.EAST));
             case WEST -> List.of(
-                    new Port(core.offset(-4, 0, 0), Direction.WEST),
-                    new Port(core.offset(4, 0, 0), Direction.EAST),
-                    new Port(core.offset(0, 0, -2), Direction.NORTH),
-                    new Port(core.offset(0, 0, 2), Direction.SOUTH),
-                    new Port(core.offset(-2, 0, -2), Direction.NORTH),
-                    new Port(core.offset(-2, 0, 2), Direction.SOUTH),
-                    new Port(core.offset(2, 0, -2), Direction.NORTH),
-                    new Port(core.offset(2, 0, 2), Direction.SOUTH));
+                    new Port(core.offset(-3, 0, 0), Direction.WEST),
+                    new Port(core.offset(3, 0, 0), Direction.EAST),
+                    new Port(core.offset(0, 0, -1), Direction.NORTH),
+                    new Port(core.offset(0, 0, 1), Direction.SOUTH),
+                    new Port(core.offset(-2, 0, -1), Direction.NORTH),
+                    new Port(core.offset(-2, 0, 1), Direction.SOUTH),
+                    new Port(core.offset(2, 0, -1), Direction.NORTH),
+                    new Port(core.offset(2, 0, 1), Direction.SOUTH));
             case UP, DOWN -> throw new IllegalArgumentException("Ore slopper direction must be horizontal: " + facing);
         };
     }

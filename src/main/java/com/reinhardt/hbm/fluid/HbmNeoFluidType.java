@@ -26,6 +26,10 @@ public class HbmNeoFluidType extends FluidType {
             case "corium_fluid" -> 600_000;
             case "volcanic_lava_fluid", "rad_lava_fluid" -> 3000;
             case "sulfuric_acid" -> 1840;
+            // Exact GenericFluid values from the 1.7.10 space branch.  These are
+            // terrain fluids (Eve/Ike/Tekto), not merely machine-tank definitions.
+            case "mercury", "ccl" -> 1840;
+            case "bromine" -> 3000;
             default -> definition.hasTrait(HbmFluidTrait.GASEOUS) ? -1000 : definition.hasTrait(HbmFluidTrait.VISCOUS) ? 2000 : 1000;
         };
         int viscosity = switch (definition.name()) {
@@ -35,6 +39,8 @@ public class HbmNeoFluidType extends FluidType {
             case "schrabidic" -> 500;
             case "corium_fluid" -> 12_000;
             case "sulfuric_acid" -> 1000;
+            case "mercury", "ccl" -> 1000;
+            case "bromine" -> 3000;
             default -> definition.hasTrait(HbmFluidTrait.VISCOUS) ? 6000 : 1000;
         };
         int light = switch (definition.name()) {

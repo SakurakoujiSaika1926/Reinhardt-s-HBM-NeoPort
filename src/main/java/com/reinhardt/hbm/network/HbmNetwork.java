@@ -19,6 +19,10 @@ public final class HbmNetwork {
         registrar.playToServer(JetpackControlPayload.TYPE, JetpackControlPayload.STREAM_CODEC, JetpackControlPayload::handle);
         registrar.playToServer(ArmorDashPayload.TYPE, ArmorDashPayload.STREAM_CODEC, ArmorDashPayload::handle);
         registrar.playToServer(ToggleHeaterPayload.TYPE, ToggleHeaterPayload.STREAM_CODEC, ToggleHeaterPayload::handle);
+        registrar.playToServer(OilburnerRatePayload.TYPE, OilburnerRatePayload.STREAM_CODEC,
+                OilburnerRatePayload::handle);
+        registrar.playToServer(FluidPumpControlPayload.TYPE, FluidPumpControlPayload.STREAM_CODEC,
+                FluidPumpControlPayload::handle);
         registrar.playToServer(HeatExchangerControlPayload.TYPE, HeatExchangerControlPayload.STREAM_CODEC, HeatExchangerControlPayload::handle);
         registrar.playToServer(GasTurbineControlPayload.TYPE, GasTurbineControlPayload.STREAM_CODEC, GasTurbineControlPayload::handle);
         registrar.playToServer(WoodBurnerControlPayload.TYPE, WoodBurnerControlPayload.STREAM_CODEC, WoodBurnerControlPayload::handle);
@@ -28,6 +32,10 @@ public final class HbmNetwork {
         registrar.playToServer(CompressorControlPayload.TYPE, CompressorControlPayload.STREAM_CODEC, CompressorControlPayload::handle);
         registrar.playToServer(FunnelControlPayload.TYPE, FunnelControlPayload.STREAM_CODEC, FunnelControlPayload::handle);
         registrar.playToServer(MissileAssemblyControlPayload.TYPE, MissileAssemblyControlPayload.STREAM_CODEC, MissileAssemblyControlPayload::handle);
+        registrar.playToServer(RocketAssemblyControlPayload.TYPE, RocketAssemblyControlPayload.STREAM_CODEC, RocketAssemblyControlPayload::handle);
+        registrar.playToServer(RocketLaunchPadControlPayload.TYPE, RocketLaunchPadControlPayload.STREAM_CODEC, RocketLaunchPadControlPayload::handle);
+        registrar.playToServer(OrbitalStationLauncherControlPayload.TYPE, OrbitalStationLauncherControlPayload.STREAM_CODEC, OrbitalStationLauncherControlPayload::handle);
+        registrar.playToServer(OrbitalStationComputerControlPayload.TYPE, OrbitalStationComputerControlPayload.STREAM_CODEC, OrbitalStationComputerControlPayload::handle);
         registrar.playToServer(RadarControlPayload.TYPE, RadarControlPayload.STREAM_CODEC, RadarControlPayload::handle);
         registrar.playToServer(RadarCommandPayload.TYPE, RadarCommandPayload.STREAM_CODEC, RadarCommandPayload::handle);
         registrar.playToServer(FusionMachineControlPayload.TYPE, FusionMachineControlPayload.STREAM_CODEC, FusionMachineControlPayload::handle);
@@ -43,6 +51,8 @@ public final class HbmNetwork {
         registrar.playToServer(ParticleAcceleratorControlPayload.TYPE, ParticleAcceleratorControlPayload.STREAM_CODEC, ParticleAcceleratorControlPayload::handle);
         registrar.playToServer(BatteryReddControlPayload.TYPE, BatteryReddControlPayload.STREAM_CODEC, BatteryReddControlPayload::handle);
         registrar.playToServer(BatterySocketControlPayload.TYPE, BatterySocketControlPayload.STREAM_CODEC, BatterySocketControlPayload::handle);
+        registrar.playToServer(NetworkSeparatorControlPayload.TYPE, NetworkSeparatorControlPayload.STREAM_CODEC,
+                NetworkSeparatorControlPayload::handle);
         registrar.playToServer(DfcControlPayload.TYPE, DfcControlPayload.STREAM_CODEC, DfcControlPayload::handle);
         registrar.playToServer(TurretJeremyControlPayload.TYPE, TurretJeremyControlPayload.STREAM_CODEC, TurretJeremyControlPayload::handle);
         registrar.playToServer(TurretChekhovControlPayload.TYPE, TurretChekhovControlPayload.STREAM_CODEC, TurretChekhovControlPayload::handle);
@@ -52,26 +62,39 @@ public final class HbmNetwork {
         registrar.playToServer(SetRttyDesignatorChannelPayload.TYPE, SetRttyDesignatorChannelPayload.STREAM_CODEC, SetRttyDesignatorChannelPayload::handle);
         registrar.playToServer(RadioRecControlPayload.TYPE, RadioRecControlPayload.STREAM_CODEC, RadioRecControlPayload::handle);
         registrar.playToServer(RttyConfigPayload.TYPE, RttyConfigPayload.STREAM_CODEC, RttyConfigPayload::handle);
+        registrar.playToServer(RttyRelayControlPayload.TYPE, RttyRelayControlPayload.STREAM_CODEC,
+                RttyRelayControlPayload::handle);
         registrar.playToServer(RadioTelexControlPayload.TYPE, RadioTelexControlPayload.STREAM_CODEC, RadioTelexControlPayload::handle);
         registrar.playToServer(AutocalControlPayload.TYPE, AutocalControlPayload.STREAM_CODEC, AutocalControlPayload::handle);
         registrar.playToServer(BobmazonOrderPayload.TYPE, BobmazonOrderPayload.STREAM_CODEC, BobmazonOrderPayload::handle);
         registrar.playToServer(PortableCrateOpenPayload.TYPE, PortableCrateOpenPayload.STREAM_CODEC, PortableCrateOpenPayload::handle);
+        registrar.playToServer(ManualDesignatorActionPayload.TYPE, ManualDesignatorActionPayload.STREAM_CODEC, ManualDesignatorActionPayload::handle);
         registrar.playToServer(SatellitePanelClickPayload.TYPE, SatellitePanelClickPayload.STREAM_CODEC, SatellitePanelClickPayload::handle);
         registrar.playToServer(SatelliteCoordinateActionPayload.TYPE, SatelliteCoordinateActionPayload.STREAM_CODEC, SatelliteCoordinateActionPayload::handle);
+        registrar.playToServer(TeleLinkCoordinateActionPayload.TYPE, TeleLinkCoordinateActionPayload.STREAM_CODEC, TeleLinkCoordinateActionPayload::handle);
+        registrar.playToServer(TransporterLinkerActionPayload.TYPE, TransporterLinkerActionPayload.STREAM_CODEC, TransporterLinkerActionPayload::handle);
+        registrar.playToServer(TransporterRocketControlPayload.TYPE, TransporterRocketControlPayload.STREAM_CODEC, TransporterRocketControlPayload::handle);
         registrar.playToClient(PlayerInformPayload.TYPE, PlayerInformPayload.STREAM_CODEC, PlayerInformPayload::handle);
+        registrar.playToClient(SurveyMarkersPayload.TYPE, SurveyMarkersPayload.STREAM_CODEC, SurveyMarkersPayload::handle);
         registrar.playToClient(PollutionSyncPayload.TYPE, PollutionSyncPayload.STREAM_CODEC, PollutionSyncPayload::handle);
         registrar.playToClient(TomImpactSyncPayload.TYPE, TomImpactSyncPayload.STREAM_CODEC, TomImpactSyncPayload::handle);
         registrar.playToClient(BatteryReddSyncPayload.TYPE, BatteryReddSyncPayload.STREAM_CODEC, BatteryReddSyncPayload::handle);
-        registrar.playToClient(LegacyExplosionEffectPayload.TYPE, LegacyExplosionEffectPayload.STREAM_CODEC, LegacyExplosionEffectPayload::handle);
-        registrar.playToClient(LegacySmallExplosionEffectPayload.TYPE, LegacySmallExplosionEffectPayload.STREAM_CODEC, LegacySmallExplosionEffectPayload::handle);
+        registrar.playToClient(ExplosionEffectPayload.TYPE, ExplosionEffectPayload.STREAM_CODEC, ExplosionEffectPayload::handle);
+        registrar.playToClient(SmallExplosionEffectPayload.TYPE, SmallExplosionEffectPayload.STREAM_CODEC, SmallExplosionEffectPayload::handle);
         registrar.playToClient(TurretCasingEffectPayload.TYPE, TurretCasingEffectPayload.STREAM_CODEC, TurretCasingEffectPayload::handle);
         registrar.playToClient(TurretMuzzleFlashPayload.TYPE, TurretMuzzleFlashPayload.STREAM_CODEC, TurretMuzzleFlashPayload::handle);
         registrar.playToClient(MaxwellGibEffectPayload.TYPE, MaxwellGibEffectPayload.STREAM_CODEC, MaxwellGibEffectPayload::handle);
         registrar.playToClient(LandmineEffectPayload.TYPE, LandmineEffectPayload.STREAM_CODEC, LandmineEffectPayload::handle);
         registrar.playToClient(SirenSoundPayload.TYPE, SirenSoundPayload.STREAM_CODEC, SirenSoundPayload::handle);
         registrar.playToClient(PressAnimationPayload.TYPE, PressAnimationPayload.STREAM_CODEC, PressAnimationPayload::handle);
+        registrar.playToClient(RbmkRenderSyncPayload.TYPE, RbmkRenderSyncPayload.STREAM_CODEC, RbmkRenderSyncPayload::handle);
         registrar.playToClient(SatellitePanelOpenPayload.TYPE, SatellitePanelOpenPayload.STREAM_CODEC, SatellitePanelOpenPayload::handle);
         registrar.playToClient(SatelliteCoordinateOpenPayload.TYPE, SatelliteCoordinateOpenPayload.STREAM_CODEC, SatelliteCoordinateOpenPayload::handle);
+        registrar.playToClient(ManualDesignatorOpenPayload.TYPE, ManualDesignatorOpenPayload.STREAM_CODEC, ManualDesignatorOpenPayload::handle);
+        registrar.playToClient(TeleLinkCoordinateOpenPayload.TYPE, TeleLinkCoordinateOpenPayload.STREAM_CODEC, TeleLinkCoordinateOpenPayload::handle);
+        registrar.playToClient(TransporterLinkerOpenPayload.TYPE, TransporterLinkerOpenPayload.STREAM_CODEC, TransporterLinkerOpenPayload::handle);
         registrar.playToClient(PwrPrinterOpenPayload.TYPE, PwrPrinterOpenPayload.STREAM_CODEC, PwrPrinterOpenPayload::handle);
+        registrar.playToClient(OrbitalStationGravityPayload.TYPE, OrbitalStationGravityPayload.STREAM_CODEC,
+                OrbitalStationGravityPayload::handle);
     }
 }

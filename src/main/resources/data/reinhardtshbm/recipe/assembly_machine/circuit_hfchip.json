@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.hfChip",
+  "duration": 100,
+  "power": 2000,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:nugget_hafnium" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_gaas" }, "count": 1 },
+    { "ingredient": { "tag": "c:wires/gold" }, "count": 2 }
+  ],
+  "result": { "id": "reinhardtshbm:circuit_hfchip" }
+}

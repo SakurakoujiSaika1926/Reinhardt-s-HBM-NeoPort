@@ -130,6 +130,9 @@ public final class SoyuzLaunchpadMenu extends AbstractContainerMenu {
     public boolean hasJetFuel() { return keroseneAmount() >= SoyuzLaunchpadBlockEntity.FUEL_REQUIRED; }
     public boolean hasOxidizer() { return oxygenAmount() >= SoyuzLaunchpadBlockEntity.FUEL_REQUIRED; }
     public boolean hasPower() { return energy() >= SoyuzLaunchpadBlockEntity.CONSUMPTION; }
+    public boolean hasMachineItem(int machineSlot) {
+        return machineSlot >= 0 && machineSlot < MACHINE_SLOTS && this.slots.get(machineSlot).hasItem();
+    }
     public int orbitalState() {
         return this.container instanceof SoyuzLaunchpadBlockEntity launchpad
                 ? launchpad.orbitalState() : 0;

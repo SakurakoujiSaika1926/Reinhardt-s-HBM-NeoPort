@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
@@ -29,17 +29,17 @@ public final class TurbofanMenu extends AbstractContainerMenu {
 
     public TurbofanMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()),
-                new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new SimpleContainerData(TurbofanMachineBlockEntity.DATA_COUNT));
     }
 
-    public TurbofanMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public TurbofanMenu(int containerId, Inventory inventory, TurbofanMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private TurbofanMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.TURBOFAN.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, TurbofanMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity entity ? entity.getBlockPos().immutable() : BlockPos.ZERO;
@@ -109,7 +109,7 @@ public final class TurbofanMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_turbofan")
+        return entity instanceof TurbofanMachineBlockEntity machine && machine.machineId().equals("machine_turbofan")
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 

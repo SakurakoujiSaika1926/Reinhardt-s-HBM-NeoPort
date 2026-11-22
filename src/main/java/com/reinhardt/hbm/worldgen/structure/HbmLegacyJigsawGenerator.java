@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.worldgen.structure;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.block.ConcreteColoredBlock;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,13 +19,33 @@ final class HbmLegacyJigsawGenerator {
     private static final String PROFILE_BRICKS = "bricks";
     private static final String PROFILE_CRATES = "crates";
     private static final String PROFILE_OOZE = "ooze";
-    private static final Map<String, Pool> METEOR_POOLS = meteorPools();
+    private static final String PROFILE_DRES_LAB_TILES = "dres_lab_tiles";
+    private static final String PROFILE_MINMUS_CONCRETE = "minmus_concrete";
+    private static final String PROFILE_THATMO_CONCRETE = "thatmo_concrete";
+    /**
+     * Pool definitions are a direct port of the source dimension generators.
+     * Keying them by structure id keeps the shared old NBT connection format
+     * intact while preventing one celestial structure from borrowing another
+     * body's pool names (all of which commonly use names such as "default").
+     */
+    private static final Map<String, Map<String, Pool>> JIGSAW_POOLS = jigsawPools();
 
     private HbmLegacyJigsawGenerator() {
     }
 
     static boolean canGenerate(HbmLegacyStructureSelection.SelectedStructure selected) {
-        return selected.jigsaw() && "meteor_dungeon".equals(selected.spawnName());
+        return selected.jigsaw() && JIGSAW_POOLS.containsKey(selected.spawnName());
+    }
+
+    /** Parse every piece that can be reached by a legacy celestial jigsaw pool. */
+    static void validateTemplates() {
+        for (Map<String, Pool> pools : JIGSAW_POOLS.values()) {
+            for (Pool pool : pools.values()) {
+                for (Entry entry : pool.entries) {
+                    HbmLegacyNbtTemplate.get(entry.piece.templateName);
+                }
+            }
+        }
     }
 
     static List<HbmLegacyNbtPiece> generate(
@@ -37,7 +58,12 @@ final class HbmLegacyJigsawGenerator {
             return List.of();
         }
 
-        Pool startPool = METEOR_POOLS.get(selected.startPool());
+        Map<String, Pool> pools = JIGSAW_POOLS.get(selected.spawnName());
+        if (pools == null) {
+            return List.of();
+        }
+
+        Pool startPool = pools.get(selected.startPool());
         if (startPool == null) {
             return List.of();
         }
@@ -81,14 +107,14 @@ final class HbmLegacyJigsawGenerator {
                         continue;
                     }
 
-                    Pool sourcePool = METEOR_POOLS.get(fromConnection.poolName());
+                    Pool sourcePool = pools.get(fromConnection.poolName());
                     if (sourcePool == null) {
                         ReinhardtsHBM.LOGGER.warn("[Jigsaw] Jigsaw block points to invalid pool: {}", fromConnection.poolName());
                         continue;
                     }
 
                     if (fallbacksOnly) {
-                        addFallback(selected, components, sourcePool, fromComponent, fromConnection, random);
+                        addFallback(selected, pools, components, sourcePool, fromComponent, fromConnection, random);
                         continue;
                     }
 
@@ -112,7 +138,7 @@ final class HbmLegacyJigsawGenerator {
                     if (sourcePool.fallback != null) {
                         BlockPos target = connectionTargetPosition(fromComponent, fromConnection);
                         if (!insideAny(components, target, fromComponent)) {
-                            addFallback(selected, components, sourcePool, fromComponent, fromConnection, random);
+                            addFallback(selected, pools, components, sourcePool, fromComponent, fromConnection, random);
                         }
                     }
                 }
@@ -141,8 +167,52 @@ final class HbmLegacyJigsawGenerator {
             case PROFILE_BRICKS -> replaceBricks(blockName, state, random);
             case PROFILE_CRATES -> replaceCrates(blockName, state, random);
             case PROFILE_OOZE -> replaceOoze(blockName, state, random);
+            case PROFILE_DRES_LAB_TILES -> replaceDresLabTiles(blockName, state, random);
+            case PROFILE_MINMUS_CONCRETE -> replaceMinmusConcrete(blockName, state);
+            case PROFILE_THATMO_CONCRETE -> replaceThatmoConcrete(blockName, state, random);
             default -> state;
         };
+    }
+
+    /** Source {@code LabTiles(0.2F)}: 80% intact, 10% cracked, 10% broken. */
+    private static BlockState replaceDresLabTiles(String blockName, BlockState state, RandomSource random) {
+        if (!"reinhardtshbm:tile_lab".equals(blockName)) {
+            return state;
+        }
+        float chance = random.nextFloat();
+        if (chance < 0.8F) {
+            return HbmBlocks.TILE_LAB.get().defaultBlockState();
+        }
+        return chance < 0.9F
+                ? HbmBlocks.TILE_LAB_CRACKED.get().defaultBlockState()
+                : HbmBlocks.TILE_LAB_BROKEN.get().defaultBlockState();
+    }
+
+    /** Source Minmus base replaces every colored-concrete cell with ext meta 6. */
+    private static BlockState replaceMinmusConcrete(String blockName, BlockState state) {
+        if (!"reinhardtshbm:concrete_colored".equals(blockName)) {
+            return state;
+        }
+        return HbmBlocks.CONCRETE_COLORED_EXT.get().defaultBlockState()
+                .setValue(ConcreteColoredBlock.META, 6);
+    }
+
+    /** Source Thatmo trench selector randomizes the cracked concrete-brick input. */
+    private static BlockState replaceThatmoConcrete(String blockName, BlockState state, RandomSource random) {
+        if (!"reinhardtshbm:brick_concrete_cracked".equals(blockName)) {
+            return state;
+        }
+        float chance = random.nextFloat();
+        if (chance < 0.4F) {
+            return HbmBlocks.BRICK_CONCRETE.get().defaultBlockState();
+        }
+        if (chance < 0.7F) {
+            return HbmBlocks.BRICK_CONCRETE_MOSSY.get().defaultBlockState();
+        }
+        if (chance < 0.9F) {
+            return HbmBlocks.BRICK_CONCRETE_CRACKED.get().defaultBlockState();
+        }
+        return HbmBlocks.BRICK_CONCRETE_BROKEN.get().defaultBlockState();
     }
 
     private static BlockState replaceCrates(String blockName, BlockState state, RandomSource random) {
@@ -193,6 +263,7 @@ final class HbmLegacyJigsawGenerator {
 
     private static void addFallback(
             HbmLegacyStructureSelection.SelectedStructure selected,
+            Map<String, Pool> pools,
             List<Component> components,
             Pool sourcePool,
             Component fromComponent,
@@ -203,7 +274,7 @@ final class HbmLegacyJigsawGenerator {
             return;
         }
 
-        Pool fallback = METEOR_POOLS.get(sourcePool.fallback);
+        Pool fallback = pools.get(sourcePool.fallback);
         if (fallback == null) {
             return;
         }
@@ -344,6 +415,17 @@ final class HbmLegacyJigsawGenerator {
         }
     }
 
+    private static Map<String, Map<String, Pool>> jigsawPools() {
+        Map<String, Map<String, Pool>> pools = new HashMap<>();
+        pools.put("meteor_dungeon", meteorPools());
+        pools.put("mun_base", munPools(false));
+        pools.put("minmus_base", munPools(true));
+        pools.put("moho_base", mohoPools());
+        pools.put("dres_rbmk", dresPools());
+        pools.put("city", thatmoCityPools());
+        return Map.copyOf(pools);
+    }
+
     private static Map<String, Pool> meteorPools() {
         Map<String, Pool> pools = new HashMap<>();
         pools.put("start", pool().add(piece("meteor_core", "meteor/meteor-core", PROFILE_BRICKS), 1));
@@ -392,6 +474,84 @@ final class HbmLegacyJigsawGenerator {
         pools.put("fallback", pool().add(piece("meteor_fallback", "meteor/meteor-fallback", PROFILE_BRICKS), 1));
         pools.put("roomback", pool().add(piece("meteor_room_fallback", "meteor/room10/room-fallback", PROFILE_BRICKS), 1));
         pools.put("headback", pool().add(piece("meteor_loot_fallback", "meteor/room10/headloot/loot-fallback", PROFILE_CRATES), 1));
+        return Map.copyOf(pools);
+    }
+
+    private static Map<String, Pool> munPools(boolean minmus) {
+        String replacement = minmus ? PROFILE_MINMUS_CONCRETE : "";
+        String flagTemplate = minmus ? "munbase/flag-uk" : "munbase/flag";
+        String prefix = minmus ? "minmus" : "mun";
+        Map<String, Pool> pools = new HashMap<>();
+        pools.put("start", pool().add(piece(prefix + "_base", "munbase/base", replacement, -1, true), 1));
+        pools.put("default", pool()
+                .add(piece(prefix + "_base", "munbase/base", replacement, -1, true), 1)
+                .add(piece(prefix + "_flag", flagTemplate, replacement, -1, true), 2)
+                .add(piece(prefix + "_panels", "munbase/panels", replacement, -1, true), 6)
+                .add(piece(prefix + "_stardar", "munbase/stardar", replacement, -1, true), 1)
+                .add(piece(prefix + "_tanks", "munbase/tanks", replacement, -1, true), 6));
+        pools.put("connect", pool()
+                .add(piece(prefix + "_connector_1", "munbase/connector-1", replacement), 1)
+                .add(piece(prefix + "_connector_2", "munbase/connector-2", replacement), 1)
+                .add(piece(prefix + "_connector_3", "munbase/connector-3", replacement), 1)
+                .add(piece(prefix + "_connector_s", "munbase/connector-s", replacement), 1)
+                .add(piece(prefix + "_connector_l", "munbase/connector-l", replacement), 1)
+                .add(piece(prefix + "_connector_t", "munbase/connector-t", replacement), 1));
+        return Map.copyOf(pools);
+    }
+
+    private static Map<String, Pool> mohoPools() {
+        Map<String, Pool> pools = new HashMap<>();
+        pools.put("start", pool().add(piece("moho_core", "mohobase/moho-core", "", -11, false), 1));
+        pools.put("default", pool()
+                .add(piece("moho_corner_lab", "mohobase/moho-corner-lab", "", -14, false), 2)
+                .add(piece("moho_corner_heffer", "mohobase/moho-corner-heffer", "", -17, false), 2)
+                .add(piece("moho_corner_extension", "mohobase/moho-corner-extension", "", -11, false), 1)
+                .add(piece("moho_corner_empty", "mohobase/moho-corner-empty", "", -11, false), 1)
+                .fallback("fallback"));
+        pools.put("room", pool()
+                .add(piece("moho_room_tape", "mohobase/moho-room-tape", "", -11, false), 1)
+                .add(piece("moho_room_reception", "mohobase/moho-room-reception", "", -11, false), 1)
+                .add(piece("moho_room_kitchen", "mohobase/moho-room-kitchen", "", -11, false), 1)
+                .fallback("room"));
+        pools.put("fallback", pool().add(piece("moho_fall", "mohobase/moho-corner-cap", "", -11, false), 1));
+        pools.put("snorkel", pool().add(piece("moho_snorkel", "mohobase/moho-snorkel", "", -11, false), 1));
+        return Map.copyOf(pools);
+    }
+
+    private static Map<String, Pool> dresPools() {
+        Map<String, Pool> pools = new HashMap<>();
+        pools.put("start", pool().add(piece("dres_core", "dresbmk/core", PROFILE_DRES_LAB_TILES), 1));
+        pools.put("default", pool()
+                .add(piece("dres_t", "dresbmk/t", PROFILE_DRES_LAB_TILES), 1)
+                .add(piece("dres_airlock", "dresbmk/airlock", PROFILE_DRES_LAB_TILES), 1)
+                .add(piece("dres_dome", "dresbmk/dome", PROFILE_DRES_LAB_TILES), 1)
+                .add(piece("dres_pool", "dresbmk/pool", PROFILE_DRES_LAB_TILES), 1)
+                .fallback("inback"));
+        pools.put("outside", pool()
+                .add(piece("dres_balcony", "dresbmk/balcony", PROFILE_DRES_LAB_TILES), 1)
+                .add(piece("dres_pad", "dresbmk/pad", PROFILE_DRES_LAB_TILES), 1)
+                .fallback("outback"));
+        pools.put("reactor", pool()
+                .add(piece("dres_hall_starbmk", "dresbmk/hall/starbmk", PROFILE_DRES_LAB_TILES), 5)
+                .add(piece("dres_hall_breeder", "dresbmk/hall/breeder", PROFILE_DRES_LAB_TILES), 1));
+        pools.put("inback", pool().add(piece("dres_incap", "dresbmk/incap", PROFILE_DRES_LAB_TILES), 1));
+        pools.put("outback", pool().add(piece("dres_outcap", "dresbmk/outcap", PROFILE_DRES_LAB_TILES), 1));
+        return Map.copyOf(pools);
+    }
+
+    private static Map<String, Pool> thatmoCityPools() {
+        Map<String, Pool> pools = new HashMap<>();
+        pools.put("default", pool()
+                .add(piece("intersection", "intersection", "", 0, true), 1)
+                .add(piece("road_1", "road", "", 0, true), 1)
+                .add(piece("curve_1", "curve", "", 0, true), 1)
+                .add(piece("tshape", "tshapeintersex", "", 0, true), 1)
+                .add(piece("block1", "block1", "", 0, true), 1)
+                .add(piece("block2", "block2", "", 0, true), 1)
+                .add(piece("pfmfac", "pfmfactory", "", 0, true), 1));
+        pools.put("roadsonly", pool()
+                .add(piece("road_2", "road", "", 0, true), 1)
+                .add(piece("curve_2", "curve", "", 0, true), 1));
         return Map.copyOf(pools);
     }
 

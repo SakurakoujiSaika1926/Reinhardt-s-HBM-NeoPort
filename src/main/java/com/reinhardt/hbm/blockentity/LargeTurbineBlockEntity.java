@@ -14,6 +14,7 @@ import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
+import com.reinhardt.hbm.util.HbmFluidContainerTransfer;
 import com.reinhardt.hbm.util.FluidCopiable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -507,16 +508,15 @@ public class LargeTurbineBlockEntity extends BlockEntity implements PowerEndpoin
         }
 
         ItemStack output = this.items[OUTPUT_CONTAINER_SLOT];
-        if (isEmptyFluidContainer(output) && this.items[OUTPUT_CONTAINER_RESULT_SLOT].isEmpty()) {
-            HbmFluidContainerItem item = (HbmFluidContainerItem) output.getItem();
-            HbmFluidDefinition fluid = this.outputTank.type();
-            if (!fluid.isNone() && item.kind().allows(fluid) && this.outputTank.amount() >= item.kind().capacity()) {
-                this.outputTank.drain(fluid, item.kind().capacity(), false);
-                output.shrink(1);
-                this.items[OUTPUT_CONTAINER_RESULT_SLOT] = fullContainerFor(item.kind(), fluid);
-                if (output.isEmpty()) {
-                    this.items[OUTPUT_CONTAINER_SLOT] = ItemStack.EMPTY;
-                }
+        if (!output.isEmpty() && this.items[OUTPUT_CONTAINER_RESULT_SLOT].isEmpty()
+                && HbmFluidContainerTransfer.fillFromTank(
+                output,
+                this.outputTank,
+                result -> this.items[OUTPUT_CONTAINER_RESULT_SLOT].isEmpty(),
+                result -> this.items[OUTPUT_CONTAINER_RESULT_SLOT] = result.copy()
+        )) {
+            if (output.isEmpty()) {
+                this.items[OUTPUT_CONTAINER_SLOT] = ItemStack.EMPTY;
             }
         }
     }
@@ -579,7 +579,7 @@ public class LargeTurbineBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private boolean isEmptyFluidContainer(ItemStack stack) {
-        return stack.getItem() instanceof HbmFluidContainerItem item && !item.isFilledContainer();
+        return HbmFluidContainerTransfer.canFillFromTank(stack, this.outputTank);
     }
 
     private boolean allowsPort(BlockPos queriedPos, @Nullable Direction side) {
@@ -608,20 +608,6 @@ public class LargeTurbineBlockEntity extends BlockEntity implements PowerEndpoin
     private Direction facing(LevelAccessor level) {
         BlockState state = level.getBlockState(this.worldPosition);
         return state.hasProperty(LargeMachineBlock.FACING) ? state.getValue(LargeMachineBlock.FACING) : Direction.NORTH;
-    }
-
-    private static ItemStack fullContainerFor(HbmFluidContainerItem.Kind kind, HbmFluidDefinition fluid) {
-        return switch (kind) {
-            case CANISTER -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.CANISTER_FULL::get, fluid);
-            case GAS_TANK -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.GAS_FULL::get, fluid);
-            case FLUID_TANK -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.FLUID_TANK_FULL::get, fluid);
-            case LEAD_TANK -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.FLUID_TANK_LEAD_FULL::get, fluid);
-            case FLUID_BARREL -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.FLUID_BARREL_FULL::get, fluid);
-            case FLUID_PACK -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.FLUID_PACK_FULL::get, fluid);
-            case DISPERSER -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.DISPERSER_CANISTER::get, fluid);
-            case GLYPHID_GLAND -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.GLYPHID_GLAND::get, fluid);
-            case CELL -> HbmFluidContainerItem.makeFull(com.reinhardt.hbm.registry.HbmItems.CELL_TRITIUM::get, fluid);
-        };
     }
 
     private static void drop(Level level, BlockPos pos, ItemStack stack) {

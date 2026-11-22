@@ -9,6 +9,7 @@ import com.reinhardt.hbm.fluid.HbmFluidTank;
 import com.reinhardt.hbm.fluid.HbmThermalConversions;
 import com.reinhardt.hbm.integration.create.HbmCreateBoilerHeatHooks;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
+import com.reinhardt.hbm.item.MachineUpgradeItem;
 import com.reinhardt.hbm.menu.HeaterMenu;
 import com.reinhardt.hbm.pollution.HbmPollution;
 import com.reinhardt.hbm.pollution.HbmPollutionConstants;
@@ -55,7 +56,8 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     public static final int OILBURNER_INPUT_SLOT = 0;
     public static final int OILBURNER_OUTPUT_SLOT = 1;
     public static final int OILBURNER_IDENTIFIER_SLOT = 2;
-    public static final int OILBURNER_SLOT_COUNT = 3;
+    public static final int OILBURNER_UPGRADE_SLOT = 3;
+    public static final int OILBURNER_SLOT_COUNT = 4;
     public static final int HEATEX_IDENTIFIER_SLOT = 0;
     public static final int HEATEX_SLOT_COUNT = 1;
     public static final int MAX_HEAT = 100_000;
@@ -72,7 +74,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
      */
     public static final int CREATE_BOILER_TU_PER_HEAT_LEVEL = 50;
     public static final int CREATE_BOILER_MAX_HEAT_LEVEL = 18;
-    public static final int DATA_COUNT = 21;
+    public static final int DATA_COUNT = 22;
     private static final double OVEN_HEAT_PULL_EFFICIENCY = 0.5D;
     private static final double ELECTRIC_HEAT_PULL_EFFICIENCY = 0.85D;
     private static final int SMOKE_BUFFER_CAPACITY = 50;
@@ -84,6 +86,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     private ItemStack fuelA = ItemStack.EMPTY;
     private ItemStack fuelB = ItemStack.EMPTY;
     private ItemStack fluidIdentifier = ItemStack.EMPTY;
+    private ItemStack oilburnerUpgrade = ItemStack.EMPTY;
     private final HbmFluidTank oilTank = new HbmFluidTank(defaultOilburnerFluid(), OILBURNER_TANK_CAPACITY);
     private final HbmFluidTank smokeTank = new HbmFluidTank(smokeFluid(), SMOKE_BUFFER_CAPACITY);
     private final HbmFluidTank smokeLeadedTank = new HbmFluidTank(smokeLeadedFluid(), SMOKE_BUFFER_CAPACITY);
@@ -138,6 +141,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
                 case 18 -> HeaterBlockEntity.this.heatExOutputTank.capacity();
                 case 19 -> HeaterBlockEntity.this.heatExchangerAmountToCool;
                 case 20 -> HeaterBlockEntity.this.heatExchangerTickDelay;
+                case 21 -> HeaterBlockEntity.this.oilburnerMaxBurnRate();
                 default -> 0;
             };
         }
@@ -243,7 +247,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     public void cycleSetting(boolean reverse) {
         if (this.kind == Kind.OILBURNER || this.kind == Kind.ELECTRIC) {
             int min = this.kind == Kind.ELECTRIC ? 0 : OILBURNER_MIN_BURN_RATE;
-            int max = this.kind == Kind.ELECTRIC ? 10 : OILBURNER_MAX_BURN_RATE;
+            int max = this.kind == Kind.ELECTRIC ? 10 : oilburnerMaxBurnRate();
             this.setting += reverse ? -1 : 1;
             if (this.setting > max) {
                 this.setting = min;
@@ -317,6 +321,19 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         return this.heatExchangerFluid;
     }
 
+    public boolean setHeatExchangerFluidFromIdentifier(HbmFluidDefinition fluid) {
+        if (this.kind != Kind.HEATEX || HbmThermalConversions.heatExchangerCoolingStep(fluid).isEmpty()) {
+            return false;
+        }
+        setConfiguredHeatExchangerFluid(fluid);
+        if (this.fluidIdentifier.getItem() instanceof FluidIdentifierItem) {
+            FluidIdentifierItem.setType(this.fluidIdentifier, fluid, true);
+        }
+        setChanged();
+        syncToClient();
+        return true;
+    }
+
     public int heatExchangerAmountToCool() {
         return this.heatExchangerAmountToCool;
     }
@@ -374,7 +391,22 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     }
 
     public int maxHeat() {
-        return maxHeat(this.kind);
+        return this.kind == Kind.OILBURNER
+                ? OVEN_MAX_HEAT * (oilburnerMaxBurnRate() / OILBURNER_MAX_BURN_RATE)
+                : maxHeat(this.kind);
+    }
+
+    public int oilburnerMaxBurnRate() {
+        return OILBURNER_MAX_BURN_RATE * (oilburnerOverdriveLevel() + 1);
+    }
+
+    public void setOilburnerBurnRate(int value) {
+        if (this.kind != Kind.OILBURNER) {
+            return;
+        }
+        this.setting = Math.max(OILBURNER_MIN_BURN_RATE, Math.min(oilburnerMaxBurnRate(), value));
+        setChanged();
+        syncToClient();
     }
 
     public static int maxHeatForKind(int kindOrdinal) {
@@ -457,7 +489,9 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         if (this.kind == Kind.HEATEX) {
             return this.fluidIdentifier.isEmpty();
         }
-        return this.fuelA.isEmpty() && this.fuelB.isEmpty() && (this.kind != Kind.OILBURNER || this.fluidIdentifier.isEmpty());
+        return this.fuelA.isEmpty() && this.fuelB.isEmpty()
+                && (this.kind != Kind.OILBURNER
+                || this.fluidIdentifier.isEmpty() && this.oilburnerUpgrade.isEmpty());
     }
 
     @Override
@@ -466,6 +500,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             case 0 -> this.kind == Kind.HEATEX ? this.fluidIdentifier : this.fuelA;
             case 1 -> this.fuelB;
             case 2 -> this.kind == Kind.OILBURNER ? this.fluidIdentifier : ItemStack.EMPTY;
+            case OILBURNER_UPGRADE_SLOT -> this.kind == Kind.OILBURNER ? this.oilburnerUpgrade : ItemStack.EMPTY;
             default -> ItemStack.EMPTY;
         };
     }
@@ -495,6 +530,8 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             this.fuelB = ItemStack.EMPTY;
         } else if (slot == 2 && this.kind == Kind.OILBURNER) {
             this.fluidIdentifier = ItemStack.EMPTY;
+        } else if (slot == OILBURNER_UPGRADE_SLOT && this.kind == Kind.OILBURNER) {
+            this.oilburnerUpgrade = ItemStack.EMPTY;
         }
         return removed;
     }
@@ -512,6 +549,9 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             this.fuelB = stack;
         } else if (slot == 2 && this.kind == Kind.OILBURNER) {
             this.fluidIdentifier = stack;
+        } else if (slot == OILBURNER_UPGRADE_SLOT && this.kind == Kind.OILBURNER) {
+            this.oilburnerUpgrade = stack;
+            clampOilburnerStateToUpgrades();
         }
         if (!stack.isEmpty() && stack.getCount() > this.getMaxStackSize(stack)) {
             stack.setCount(this.getMaxStackSize(stack));
@@ -528,7 +568,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         }
         if (this.kind == Kind.OILBURNER) {
             return switch (slot) {
-                case OILBURNER_INPUT_SLOT -> HbmFluidContainerTransfer.canDrainIntoTank(
+                case OILBURNER_INPUT_SLOT -> HbmFluidContainerTransfer.canInsertIntoInputSlot(
                         stack,
                         this.oilTank,
                         this::acceptsConfiguredOilburnerFluid,
@@ -536,6 +576,8 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
                 );
                 case OILBURNER_IDENTIFIER_SLOT -> stack.getItem() instanceof FluidIdentifierItem
                         && isOilburnerFluid(FluidIdentifierItem.primary(stack));
+                case OILBURNER_UPGRADE_SLOT -> MachineUpgradeItem.isMachineUpgrade(stack)
+                        && MachineUpgradeItem.upgradeType(stack) == MachineUpgradeItem.UpgradeType.OVERDRIVE;
                 default -> false;
             };
         }
@@ -574,6 +616,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         this.fuelA = ItemStack.EMPTY;
         this.fuelB = ItemStack.EMPTY;
         this.fluidIdentifier = ItemStack.EMPTY;
+        this.oilburnerUpgrade = ItemStack.EMPTY;
         if (this.kind == Kind.HEATEX) {
             setConfiguredHeatExchangerFluid(HbmFluids.none());
         }
@@ -613,9 +656,11 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
             drop(level, pos, this.fuelB);
         }
         drop(level, pos, this.fluidIdentifier);
+        drop(level, pos, this.oilburnerUpgrade);
         this.fuelA = ItemStack.EMPTY;
         this.fuelB = ItemStack.EMPTY;
         this.fluidIdentifier = ItemStack.EMPTY;
+        this.oilburnerUpgrade = ItemStack.EMPTY;
     }
 
     @Override
@@ -625,6 +670,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         tag.put("FuelA", this.fuelA.saveOptional(registries));
         tag.put("FuelB", this.fuelB.saveOptional(registries));
         tag.put("FluidIdentifier", this.fluidIdentifier.saveOptional(registries));
+        tag.put("OilburnerUpgrade", this.oilburnerUpgrade.saveOptional(registries));
         tag.putString("OilburnerFluid", this.oilburnerFluid.name());
         tag.put("OilTank", this.oilTank.save());
         tag.putString("HeatExchangerFluid", this.heatExchangerFluid.name());
@@ -651,6 +697,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         this.fuelA = ItemStack.parseOptional(registries, tag.getCompound("FuelA"));
         this.fuelB = ItemStack.parseOptional(registries, tag.getCompound("FuelB"));
         this.fluidIdentifier = ItemStack.parseOptional(registries, tag.getCompound("FluidIdentifier"));
+        this.oilburnerUpgrade = ItemStack.parseOptional(registries, tag.getCompound("OilburnerUpgrade"));
         HbmFluidDefinition savedOilburnerFluid = HbmFluids.byName(tag.getString("OilburnerFluid"))
                 .filter(HeaterBlockEntity::isOilburnerFluid)
                 .orElse(HbmFluids.none());
@@ -697,7 +744,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         this.setting = switch (this.kind) {
             case OILBURNER -> Math.max(
                     OILBURNER_MIN_BURN_RATE,
-                    Math.min(OILBURNER_MAX_BURN_RATE, savedSetting)
+                    Math.min(oilburnerMaxBurnRate(), savedSetting)
             );
             case ELECTRIC -> Math.max(0, Math.min(10, savedSetting));
             default -> Math.max(0, savedSetting);
@@ -709,6 +756,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         this.burnHeat = tag.getInt("BurnHeat");
         this.playersUsing = tag.getInt("PlayersUsing");
         this.clientActive = tag.getBoolean("ClientActive");
+        clampOilburnerStateToUpgrades();
     }
 
     @Override
@@ -814,6 +862,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     }
 
     private void tickOilburner() {
+        clampOilburnerStateToUpgrades();
         boolean changed = tickOilburnerContainers();
         int heatPerMillibucket = flammableHeatPerMillibucket(this.oilburnerFluid);
         int burnRate = this.oilTank.type() == this.oilburnerFluid ? Math.min(this.setting, this.oilTank.amount()) : 0;
@@ -823,7 +872,7 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
         if (this.enabled && this.heatEnergy < maxHeat() && heatPerMillibucket > 0 && burnRate > 0) {
             this.oilTank.drain(this.oilTank.type(), burnRate, false);
             if (this.level != null && this.level.getGameTime() % 5L == 0L) {
-                HbmPollution.bufferedLegacyPolluteFluid(this.level, this.worldPosition, this.oilburnerFluid, HbmPollution.ReleaseType.BURN, burnRate, this::smokeTank);
+                HbmPollution.bufferedPolluteFluidIntoTanks(this.level, this.worldPosition, this.oilburnerFluid, HbmPollution.ReleaseType.BURN, this::smokeTank);
             }
             this.burnHeat = heatPerMillibucket * burnRate;
             addHeat(this.burnHeat);
@@ -1343,7 +1392,25 @@ public class HeaterBlockEntity extends BlockEntity implements HeatSourceBlockEnt
     }
 
     private static int maxHeat(Kind kind) {
-        return kind == Kind.OVEN ? OVEN_MAX_HEAT : MAX_HEAT;
+        return kind == Kind.OVEN || kind == Kind.OILBURNER ? OVEN_MAX_HEAT : MAX_HEAT;
+    }
+
+    private int oilburnerOverdriveLevel() {
+        ItemStack upgrade = this.oilburnerUpgrade;
+        if (!MachineUpgradeItem.isMachineUpgrade(upgrade)
+                || MachineUpgradeItem.upgradeType(upgrade) != MachineUpgradeItem.UpgradeType.OVERDRIVE) {
+            return 0;
+        }
+        return Math.min(3, Math.max(0, MachineUpgradeItem.upgradeTier(upgrade)));
+    }
+
+    private void clampOilburnerStateToUpgrades() {
+        if (this.kind != Kind.OILBURNER) {
+            return;
+        }
+        this.setting = Math.max(OILBURNER_MIN_BURN_RATE,
+                Math.min(oilburnerMaxBurnRate(), this.setting));
+        this.heatEnergy = Math.min(maxHeat(), this.heatEnergy);
     }
 
     private static HbmFluidDefinition defaultOilburnerFluid() {

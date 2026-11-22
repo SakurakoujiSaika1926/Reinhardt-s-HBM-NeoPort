@@ -21,3 +21,14 @@ flattening review in [ITEM_PORTING_GATES.md](ITEM_PORTING_GATES.md).
 Use the same registry path unless there is a strong compatibility reason not to. For example, old `ingot_uranium` remains `reinhardtshbm:ingot_uranium`.
 
 The namespace changes from legacy `hbm` to `reinhardtshbm` for this project. Cross-mod compatibility aliases can be added later through tags, recipes, or optional remapping logic.
+
+## Localisation stays legacy-faithful
+
+`en_us.json` and `zh_cn.json` values are migrated from the old HBM language files on purpose, including names that read awkwardly in Chinese (for example `machine_annihilator` = 焚毁炉, `machine_autosaw` = 自动嗡嗡锯). Players coming from 1.7.10/1.12.2 search for the names they already know, so these strings must not be retranslated or "polished" as part of a code refactor.
+
+Rules:
+
+- A machine, item, or block refactor must keep its existing translation key and value; only add keys for genuinely new content.
+- Renaming a display string requires an explicit request; it is never a side effect of porting work.
+- The `validateLangFiles` parity check (en/zh key sets must match) stays, but value wording is out of scope for refactors.
+

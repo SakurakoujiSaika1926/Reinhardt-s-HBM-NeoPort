@@ -1,0 +1,14 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.algaefilm",
+  "duration": 100,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:plates/aluminium" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:saltleaf" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:fan" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:steel_beam" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:fence_metal" }, "count": 2 }
+  ],
+  "result": { "id": "reinhardtshbm:algae_film" }
+}

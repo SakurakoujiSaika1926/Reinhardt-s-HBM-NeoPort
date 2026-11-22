@@ -1,0 +1,16 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.rocketassembly",
+  "blueprint_pools": ["528.aluminium"],
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:plates/cast_steel" }, "count": 8 },
+    { "ingredient": { "tag": "c:pipes/steel" }, "count": 12 },
+    { "ingredient": { "tag": "c:concretes" }, "count": 16 },
+    { "ingredient": { "tag": "c:ingots/plastic" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:steel_scaffold" }, "count": 64 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_basic" }, "count": 4 }
+  ],
+  "result": { "id": "reinhardtshbm:machine_rocket_assembly" }
+}

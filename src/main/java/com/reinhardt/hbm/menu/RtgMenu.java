@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AbstractMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RtgMachineBlockEntity;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -24,17 +25,17 @@ public final class RtgMenu extends AbstractContainerMenu {
 
     public RtgMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()),
-                new net.minecraft.world.inventory.SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new net.minecraft.world.inventory.SimpleContainerData(AbstractMachineBlockEntity.DATA_COUNT));
     }
 
-    public RtgMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public RtgMenu(int containerId, Inventory inventory, AbstractMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private RtgMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.RTG_GREY.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, AbstractMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity entity ? entity.getBlockPos().immutable() : BlockPos.ZERO;
@@ -85,7 +86,8 @@ public final class RtgMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_rtg_grey")
+        return entity instanceof AbstractMachineBlockEntity machine
+                && RtgMachineBlockEntity.MACHINE_ID.equals(machine.machineId())
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 

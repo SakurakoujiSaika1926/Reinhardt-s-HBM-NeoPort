@@ -91,6 +91,10 @@ public class FluidPumpMenu extends AbstractContainerMenu {
         return this.data.get(5) != 0;
     }
 
+    public BlockPos blockPos() {
+        return this.pump == null ? BlockPos.ZERO : this.pump.getBlockPos();
+    }
+
     private static FluidPumpBlockEntity getPump(Inventory playerInventory, BlockPos pos) {
         BlockEntity blockEntity = playerInventory.player.level().getBlockEntity(pos);
         return blockEntity instanceof FluidPumpBlockEntity pump ? pump : null;

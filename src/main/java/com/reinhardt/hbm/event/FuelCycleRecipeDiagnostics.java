@@ -123,6 +123,27 @@ final class FuelCycleRecipeDiagnostics {
     }
 
     private static void validatePwrCycle(MinecraftServer server, ServerLevel level) {
+        // All three 1.7.10 PWR item states inherited ItemEnumMulti's default
+        // 64-stack limit.  This is also essential because the controller
+        // writes one hot rod per completed burn into a single output slot.
+        validatePwrStackSize("fresh", HbmItems.PWR_FUEL.get());
+        validatePwrStackSize("hot", HbmItems.PWR_FUEL_HOT.get());
+        validatePwrStackSize("depleted", HbmItems.PWR_FUEL_DEPLETED.get());
+
+        // The legacy BFB enum constructor failed to assign its supplied
+        // 250M yield parameter, so both variants effectively used the field
+        // default of one billion. Preserve the old runtime behavior rather
+        // than the unused constructor argument.
+        for (String id : List.of("bfb_am_mix", "bfb_pu241")) {
+            PwrFuelItem.Fuel fuel = PwrFuelItem.FUELS.stream()
+                    .filter(candidate -> candidate.id().equals(id))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Missing PWR BFB fuel " + id));
+            if (Double.compare(fuel.yield(), 1_000_000_000D) != 0) {
+                throw new IllegalStateException("PWR BFB fuel lifetime diverges from 1.7.10 for " + id);
+            }
+        }
+
         List<RecipeHolder<PurexRecipe>> purex = server.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.PUREX.get());
         for (int index = 0; index < PwrFuelItem.FUELS.size(); index++) {
@@ -146,6 +167,12 @@ final class FuelCycleRecipeDiagnostics {
                             .filter(recipe -> firstInputAccepts(recipe, cooled))
                             .count()
             );
+        }
+    }
+
+    private static void validatePwrStackSize(String state, Item item) {
+        if (new ItemStack(item).getMaxStackSize() != 64) {
+            throw new IllegalStateException("PWR " + state + " fuel stack limit must be 64");
         }
     }
 
@@ -353,6 +380,9 @@ final class FuelCycleRecipeDiagnostics {
                 "lep", "les", "men", "mep", "mes", "meu", "mox", "pu238be", "thmeu", "ueu",
                 "uzh", "zfb_am_mix", "zfb_bismuth", "zfb_pu241"
         )) {
+            states.put(id, 10);
+        }
+        for (String id : List.of("bk247", "lecm", "mecm", "hecm")) {
             states.put(id, 10);
         }
         return Map.copyOf(states);

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 public final class ClusterSubmunitionEntityRenderer extends EntityRenderer<ClusterSubmunitionEntity> {
     private static final ResourceLocation MODEL_LOCATION = ReinhardtsHBM.id("models/entity/legacy_fatman.obj");
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/entity/legacy_cluster_submunition.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(MODEL_LOCATION);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(MODEL_LOCATION);
     private static final double VISUAL_RADIUS = buildVisualRadius();
 
     public ClusterSubmunitionEntityRenderer(EntityRendererProvider.Context context) {

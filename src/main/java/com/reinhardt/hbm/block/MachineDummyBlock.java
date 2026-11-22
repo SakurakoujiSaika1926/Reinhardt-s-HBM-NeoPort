@@ -1,10 +1,13 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericEmitterBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyMenuAccess;
 import com.reinhardt.hbm.blockentity.ClientRenderNeighborSnapshot;
 import com.reinhardt.hbm.event.LegacyMobSpawnEvents;
 import com.reinhardt.hbm.blockentity.CatalyticCrackerBlockEntity;
+import com.reinhardt.hbm.blockentity.AlkylationBlockEntity;
 import com.reinhardt.hbm.blockentity.CentrifugeBlockEntity;
 import com.reinhardt.hbm.blockentity.CombustionEngineBlockEntity;
 import com.reinhardt.hbm.blockentity.ConveyorPressBlockEntity;
@@ -25,7 +28,7 @@ import com.reinhardt.hbm.blockentity.IndustrialTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.LeviathanTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyTurretBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyTurretType;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.OreSlopperBlockEntity;
 import com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity;
 import com.reinhardt.hbm.blockentity.RadarScreenBlockEntity;
@@ -41,6 +44,7 @@ import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.FoundryMoldItem;
 import com.reinhardt.hbm.item.ScrewdriverItem;
 import com.reinhardt.hbm.item.WiringRedCopperItem;
+import com.reinhardt.hbm.item.TransporterLinkerItem;
 import com.reinhardt.hbm.blockentity.StirlingGeneratorBlockEntity;
 import com.reinhardt.hbm.blockentity.LanternBehemothBlockEntity;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
@@ -75,6 +79,17 @@ public class MachineDummyBlock extends Block implements EntityBlock {
     private static final VoxelShape CENTRIFUGE_TOWER = Shapes.box(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
     private static final VoxelShape GAS_CENTRIFUGE_TOWER = Shapes.box(0.0625D, 0.0D, 0.0625D, 0.9375D, 1.0D, 0.9375D);
     private static final ThreadLocal<Boolean> SUPPRESS_CORE_DESTROY = ThreadLocal.withInitial(() -> false);
+    private static final ClassValue<Boolean> RENDER_CHUNK_REGION_CLASSES = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+                if (current.getSimpleName().equals("RenderChunkRegion")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
 
     public MachineDummyBlock(Properties properties) {
         super(LargeMachineBlock.nonOccludingMachineProperties(properties));
@@ -88,13 +103,12 @@ public class MachineDummyBlock extends Block implements EntityBlock {
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
         if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
-                && dummy.core() instanceof LegacyMachineBlockEntity machine
-                && machine.machineId().equals("machine_radar_large")) {
+                && dummy.core() instanceof RadarMachineBlockEntity radar && radar.isLarge()) {
             BlockPos delta = pos.subtract(dummy.getCorePos());
             // TileEntityMachineRadarLarge#getConPos: exactly +/-2 on the two horizontal core axes.
             if ((Math.abs(delta.getX()) == 2 && delta.getY() == 0 && delta.getZ() == 0)
                     || (Math.abs(delta.getZ()) == 2 && delta.getY() == 0 && delta.getX() == 0)) {
-            return machine.radarRedPower();
+                return radar.radarRedPower();
             }
         }
         return 0;
@@ -179,6 +193,30 @@ public class MachineDummyBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
+            BlockPos corePos = dummy.getCorePos();
+            BlockState coreState = level.getBlockState(corePos);
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.NetworkSeparatorBlockEntity
+                    && coreState.getBlock() instanceof com.reinhardt.hbm.block.NetworkSeparatorBlock separatorBlock) {
+                return separatorBlock.useWithoutItem(coreState, level, corePos, player,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.OrbitalStationLauncherBlockEntity
+                    && coreState.getBlock() instanceof OrbitalStationLauncherBlock launcherBlock) {
+                if (!launcherBlock.acceptsActivation(corePos, pos)) return InteractionResult.PASS;
+                return launcherBlock.useWithoutItem(coreState, level, corePos, player,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.OrbitalStationPortBlockEntity
+                    && coreState.getBlock() instanceof OrbitalStationPortBlock portBlock) {
+                // 1.7.10 intentionally returned false for the outer rim of
+                // a station docking port so players could still place blocks
+                // against it.  Only the central 3×2 area forwards to core.
+                if (!portBlock.acceptsActivation(corePos, pos)) return InteractionResult.PASS;
+                return portBlock.useWithoutItem(coreState, level, corePos, player,
+                        hitResult.withPosition(corePos));
+            }
+        }
         if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity part
                 && level.getBlockEntity(part.getCorePos()) instanceof com.reinhardt.hbm.blockentity.LauncherBlockEntity launcher) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -263,17 +301,8 @@ public class MachineDummyBlock extends Block implements EntityBlock {
                 screen.openLinkedRadar(serverPlayer, pos, corePos);
                 return InteractionResult.CONSUME;
             }
-            if (coreEntity instanceof LegacyMachineBlockEntity machine
-                    && machine.handleEmptyHandInteraction(player)) {
+            if (coreEntity instanceof com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity machine) {
                 markFbiTarget(player, machine);
-                return InteractionResult.CONSUME;
-            }
-            if (coreEntity instanceof LegacyMachineBlockEntity machine) {
-                markFbiTarget(player, machine);
-            }
-            if (coreEntity instanceof LegacyMachineBlockEntity machine
-                    && machine.machineId().equals("machine_orbus") && player.isCrouching()) {
-                return InteractionResult.CONSUME;
             }
             if (coreEntity instanceof FractionTowerBlockEntity tower) {
                 FractionTowerBlock.printTowerInfo(player, corePos, tower);
@@ -325,6 +354,44 @@ public class MachineDummyBlock extends Block implements EntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
+        if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
+            BlockPos corePos = dummy.getCorePos();
+            BlockState coreState = level.getBlockState(corePos);
+            // Both atmospheric terraforming machines accepted their selector
+            // tools on every old BlockDummyable cell, not only at the core.
+            if (level.getBlockEntity(corePos) instanceof AtmosphericCompressorBlockEntity
+                    && coreState.getBlock() instanceof AtmosphericCompressorBlock compressorBlock) {
+                return compressorBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof AtmosphericEmitterBlockEntity
+                    && coreState.getBlock() instanceof AtmosphericEmitterBlock emitterBlock) {
+                return emitterBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.TransporterRocketBlockEntity
+                    && coreState.getBlock() instanceof TransporterRocketBlock transporterBlock
+                    && stack.getItem() instanceof TransporterLinkerItem) {
+                return transporterBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.OrbitalStationLauncherBlockEntity
+                    && coreState.getBlock() instanceof OrbitalStationLauncherBlock launcherBlock) {
+                if (!launcherBlock.acceptsActivation(corePos, pos)) {
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
+                return launcherBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (level.getBlockEntity(corePos) instanceof com.reinhardt.hbm.blockentity.OrbitalStationPortBlockEntity
+                    && coreState.getBlock() instanceof OrbitalStationPortBlock portBlock) {
+                if (!portBlock.acceptsActivation(corePos, pos)) {
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
+                return portBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+        }
         if (VendingMachineBlock.isCoinToken(stack)
                 && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
             BlockPos corePos = dummy.getCorePos();
@@ -382,14 +449,9 @@ public class MachineDummyBlock extends Block implements EntityBlock {
                 && level.getBlockEntity(dummy.getCorePos()) instanceof RbmkComponentBlockEntity rbmk) {
             markFbiTarget(player, rbmk.kind());
         }
-        if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
-                && level.getBlockEntity(dummy.getCorePos()) instanceof LegacyMachineBlockEntity machine
-                && machine.handleItemInteraction(player, stack)) {
-            markFbiTarget(player, machine);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
-                && level.getBlockEntity(dummy.getCorePos()) instanceof LegacyMachineBlockEntity machine) {
+                && level.getBlockEntity(dummy.getCorePos())
+                        instanceof com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity machine) {
             markFbiTarget(player, machine);
         }
         if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
@@ -454,8 +516,7 @@ public class MachineDummyBlock extends Block implements EntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (player.isShiftKeyDown()
-                && stack.getItem() instanceof FluidIdentifierItem
+        if (stack.getItem() instanceof FluidIdentifierItem
                 && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
                 && level.getBlockEntity(dummy.getCorePos()) instanceof FluidTankBlockEntity tank) {
             if (!level.isClientSide) {
@@ -479,6 +540,19 @@ public class MachineDummyBlock extends Block implements EntityBlock {
                 && level.getBlockEntity(dummy.getCorePos()) instanceof CatalyticCrackerBlockEntity cracker) {
             if (!level.isClientSide) {
                 CatalyticCrackerBlock.applyIdentifier(player, stack, cracker);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.getItem() instanceof FluidIdentifierItem
+                && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
+                && level.getBlockEntity(dummy.getCorePos()) instanceof AlkylationBlockEntity alkylation) {
+            if (!level.isClientSide && alkylation.applyFluidIdentifier(FluidIdentifierItem.primary(stack))) {
+                level.playSound(null, dummy.getCorePos(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        SoundSource.BLOCKS, 0.25F, 1.2F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "chat.reinhardtshbm.changed_fluid_type",
+                        net.minecraft.network.chat.Component.translatable(
+                                FluidIdentifierItem.primary(stack).translationKey())), false);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -520,10 +594,9 @@ public class MachineDummyBlock extends Block implements EntityBlock {
         }
         if (stack.getItem() instanceof FluidIdentifierItem
                 && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
-                && level.getBlockEntity(dummy.getCorePos()) instanceof LegacyMachineBlockEntity machine
-                && machine.machineId().equals("machine_turbofan")) {
+                && level.getBlockEntity(dummy.getCorePos()) instanceof com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity machine) {
             if (!level.isClientSide) {
-                machine.pasteFluidSetting(FluidIdentifierItem.primary(stack), level, player, dummy.getCorePos());
+                machine.applyFluidSetting(FluidIdentifierItem.primary(stack));
                 level.playSound(null, dummy.getCorePos(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                         SoundSource.BLOCKS, 0.25F, 1.2F);
             }
@@ -531,6 +604,23 @@ public class MachineDummyBlock extends Block implements EntityBlock {
         }
         if (ScrewdriverItem.isScrewdriver(stack)) {
             return ScrewdriverItem.useItemOnHeater(stack, level, player, hand, pos);
+        }
+        if (stack.getItem() instanceof FluidIdentifierItem
+                && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
+            BlockPos corePos = dummy.getCorePos();
+            BlockState coreState = level.getBlockState(corePos);
+            if (coreState.getBlock() instanceof FluidTankBlock tankBlock) {
+                return tankBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (coreState.getBlock() instanceof HeaterBlock heaterBlock) {
+                return heaterBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
+            if (coreState.getBlock() instanceof GeothermalHeatExchangerBlock exchangerBlock) {
+                return exchangerBlock.useItemOn(stack, coreState, level, corePos, player, hand,
+                        hitResult.withPosition(corePos));
+            }
         }
         if (stack.getItem() instanceof FluidIdentifierItem
                 && level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
@@ -674,10 +764,8 @@ public class MachineDummyBlock extends Block implements EntityBlock {
         }
     }
 
-    private static void markFbiTarget(Player player, LegacyMachineBlockEntity machine) {
-        if (!player.level().isClientSide && !player.isCrouching() && player instanceof ServerPlayer serverPlayer
-                && (machine.machineId().equals("machine_missile_assembly")
-                || machine.machineId().equals("machine_radiolysis"))) {
+    private static void markFbiTarget(Player player, com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity machine) {
+        if (!player.level().isClientSide && !player.isCrouching() && player instanceof ServerPlayer serverPlayer) {
             LegacyMobSpawnEvents.markFbi(serverPlayer);
         }
     }
@@ -695,11 +783,20 @@ public class MachineDummyBlock extends Block implements EntityBlock {
     private static VoxelShape shapeFor(BlockGetter level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy) {
             BlockPos corePos = dummy.getCorePos();
+            // Chunk compilation passes a RenderChunkRegion backed by exactly
+            // the center chunk and its 8 neighbors. A stale multiblock link
+            // must not be used as an unchecked region index. Keep this guard
+            // render-region-only so normal Level shape queries retain support
+            // for large machines whose footprint spans more than one chunk.
+            if (RENDER_CHUNK_REGION_CLASSES.get(level.getClass())
+                    && !isWithinShapeLookupWindow(pos, corePos)) {
+                return FULL_BLOCK;
+            }
             BlockState coreState = level.getBlockState(corePos);
             BlockPos offsetFromCore = pos.subtract(corePos);
             int yOffset = offsetFromCore.getY();
             BlockEntity core = level.getBlockEntity(corePos);
-            if (core instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_sawmill")) {
+            if (core instanceof com.reinhardt.hbm.blockentity.SawmillMachineBlockEntity) {
                 return SawmillBlock.shapeForPart(
                         coreState.getValue(LargeMachineBlock.FACING), offsetFromCore);
             }
@@ -764,6 +861,12 @@ public class MachineDummyBlock extends Block implements EntityBlock {
             return FULL_BLOCK;
         }
         return FULL_BLOCK;
+    }
+
+    private static boolean isWithinShapeLookupWindow(BlockPos pos, BlockPos corePos) {
+        int chunkDeltaX = (corePos.getX() >> 4) - (pos.getX() >> 4);
+        int chunkDeltaZ = (corePos.getZ() >> 4) - (pos.getZ() >> 4);
+        return Math.abs(chunkDeltaX) <= 1 && Math.abs(chunkDeltaZ) <= 1;
     }
 
 }

@@ -25,9 +25,9 @@ public class LegacyWormEntityRenderer<E extends Entity> extends EntityRenderer<E
     private static final ResourceLocation HEAD_TEXTURE = ReinhardtsHBM.id("textures/entity/mark_zero_head.png");
     private static final ResourceLocation BODY_TEXTURE = ReinhardtsHBM.id("textures/entity/mark_zero_body.png");
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final LegacyEntityObjMesh HEAD_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh HEAD_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/bot_prime_head.obj"));
-    private static final LegacyEntityObjMesh BODY_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BODY_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/bot_prime_body.obj"));
     private static final double HEAD_RADIUS = rotationSafeRadius(
             HEAD_BOUNDS_MODEL.maximumFaceRadius(0.0D, 0.0D, 0.0D));

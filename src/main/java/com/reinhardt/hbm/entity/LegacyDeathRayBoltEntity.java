@@ -31,7 +31,7 @@ import java.util.Optional;
 /**
  * The exact MASKMAN_BOLT profile emitted by the old orbital death ray.
  *
- * <p>This is deliberately not represented by {@link LegacyShrapnelEntity}:
+ * <p>This is deliberately not represented by {@link ShrapnelEntity}:
  * the old bolt has no gravity or drag, penetrates entities, ricochets from
  * blocks with a fixed two-percent chance, and creates a non-griefing
  * half-strength VNT explosion when it stops.</p>
@@ -108,7 +108,7 @@ public final class LegacyDeathRayBoltEntity extends Entity {
         // only the nearest victim or consuming the bolt.
         for (EntityHitResult entityHit : findEntityHits(start, entityEnd)) {
             float damage = MIN_DAMAGE + random.nextFloat() * (MAX_DAMAGE - MIN_DAMAGE);
-            LegacyProjectileUtil.hurtNoIFrame(entityHit.getEntity(),
+            ProjectileUtil.hurtNoIFrame(entityHit.getEntity(),
                     level().damageSources().source(HbmDamageTypes.LASER), damage);
         }
 
@@ -158,7 +158,7 @@ public final class LegacyDeathRayBoltEntity extends Entity {
         BlockPos blockPos = hit.getBlockPos();
         BlockState state = level().getBlockState(blockPos);
 
-        LegacyProjectileUtil.deathRayBoltImpactExplosion(
+        ProjectileUtil.deathRayBoltImpactExplosion(
                 this, hit.getLocation(), IMPACT_EXPLOSION_SIZE);
 
         Block block = state.getBlock();

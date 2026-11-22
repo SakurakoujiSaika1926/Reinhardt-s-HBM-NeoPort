@@ -1,6 +1,6 @@
 {
     "textures":  {
-                     "layer0":  "reinhardtshbm:item/elec_pickaxe"
+                     "layer0":  "reinhardtshbm:item/elec_drill_anim"
                  },
-    "parent":  "minecraft:item/generated"
+    "parent":  "minecraft:item/handheld"
 }

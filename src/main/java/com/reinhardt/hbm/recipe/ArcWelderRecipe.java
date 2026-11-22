@@ -79,26 +79,128 @@ public record ArcWelderRecipe(
     }
 
     public static boolean matchesGroup(List<ItemStack> stacks, List<CountedIngredient> ingredients) {
-        List<CountedIngredient> remaining = new ArrayList<>(ingredients);
-        for (ItemStack stack : stacks) {
-            if (stack.isEmpty()) {
-                continue;
-            }
+        return plannedConsumption(stacks, ingredients).isPresent();
+    }
 
-            boolean matched = false;
-            for (int index = 0; index < remaining.size(); index++) {
-                CountedIngredient ingredient = remaining.get(index);
-                if (stack.getCount() >= ingredient.count() && ingredient.ingredient().test(stack)) {
-                    remaining.remove(index);
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                return false;
+    /**
+     * Returns the exact item count to take from each supplied slot for one
+     * recipe cycle. Unlike the old one-stack-per-ingredient check, this
+     * accepts an ingredient spread over several matching stacks. That is
+     * important for automation: a pattern provider is free to split a large
+     * order into normal 64-item stacks.
+     *
+     * <p>The small max-flow allocation also handles overlapping tags without
+     * making slot order decide whether a valid recipe can run. Non-empty input
+     * stacks must still match at least one declared ingredient, so unrelated
+     * items cannot be silently accepted as recipe overflow.</p>
+     */
+    public static Optional<int[]> plannedConsumption(List<ItemStack> stacks, List<CountedIngredient> ingredients) {
+        int stackCount = stacks.size();
+        int ingredientCount = ingredients.size();
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty() && ingredients.stream().noneMatch(ingredient -> ingredient.ingredient().test(stack))) {
+                return Optional.empty();
             }
         }
-        return remaining.isEmpty();
+
+        int source = 0;
+        int ingredientStart = 1;
+        int stackStart = ingredientStart + ingredientCount;
+        int sink = stackStart + stackCount;
+        List<List<FlowEdge>> network = new ArrayList<>(sink + 1);
+        for (int node = 0; node <= sink; node++) {
+            network.add(new ArrayList<>());
+        }
+
+        @SuppressWarnings("unchecked")
+        List<FlowEdge>[] ingredientEdges = new List[ingredientCount];
+        int required = 0;
+        for (int ingredientIndex = 0; ingredientIndex < ingredientCount; ingredientIndex++) {
+            CountedIngredient ingredient = ingredients.get(ingredientIndex);
+            required += ingredient.count();
+            addFlowEdge(network, source, ingredientStart + ingredientIndex, ingredient.count());
+            ingredientEdges[ingredientIndex] = new ArrayList<>(stackCount);
+            for (int stackIndex = 0; stackIndex < stackCount; stackIndex++) {
+                ItemStack stack = stacks.get(stackIndex);
+                if (!stack.isEmpty() && ingredient.ingredient().test(stack)) {
+                    ingredientEdges[ingredientIndex].add(addFlowEdge(
+                            network,
+                            ingredientStart + ingredientIndex,
+                            stackStart + stackIndex,
+                            Math.min(ingredient.count(), stack.getCount())
+                    ));
+                } else {
+                    ingredientEdges[ingredientIndex].add(null);
+                }
+            }
+        }
+        for (int stackIndex = 0; stackIndex < stackCount; stackIndex++) {
+            addFlowEdge(network, stackStart + stackIndex, sink, Math.max(0, stacks.get(stackIndex).getCount()));
+        }
+
+        int fulfilled = 0;
+        while (fulfilled < required) {
+            int pushed = pushFlow(network, source, sink, required - fulfilled, new boolean[network.size()]);
+            if (pushed <= 0) {
+                return Optional.empty();
+            }
+            fulfilled += pushed;
+        }
+
+        int[] consumed = new int[stackCount];
+        for (int ingredientIndex = 0; ingredientIndex < ingredientCount; ingredientIndex++) {
+            for (int stackIndex = 0; stackIndex < stackCount; stackIndex++) {
+                FlowEdge edge = ingredientEdges[ingredientIndex].get(stackIndex);
+                if (edge != null) {
+                    consumed[stackIndex] += edge.initialCapacity - edge.remainingCapacity;
+                }
+            }
+        }
+        return Optional.of(consumed);
+    }
+
+    private static FlowEdge addFlowEdge(List<List<FlowEdge>> network, int from, int to, int capacity) {
+        List<FlowEdge> outgoing = network.get(from);
+        List<FlowEdge> incoming = network.get(to);
+        FlowEdge forward = new FlowEdge(to, incoming.size(), capacity, capacity);
+        FlowEdge backward = new FlowEdge(from, outgoing.size(), 0, 0);
+        outgoing.add(forward);
+        incoming.add(backward);
+        return forward;
+    }
+
+    private static int pushFlow(List<List<FlowEdge>> network, int node, int sink, int limit, boolean[] visited) {
+        if (node == sink) {
+            return limit;
+        }
+        visited[node] = true;
+        for (FlowEdge edge : network.get(node)) {
+            if (edge.remainingCapacity <= 0 || visited[edge.to]) {
+                continue;
+            }
+            int pushed = pushFlow(network, edge.to, sink, Math.min(limit, edge.remainingCapacity), visited);
+            if (pushed <= 0) {
+                continue;
+            }
+            edge.remainingCapacity -= pushed;
+            network.get(edge.to).get(edge.reverseIndex).remainingCapacity += pushed;
+            return pushed;
+        }
+        return 0;
+    }
+
+    private static final class FlowEdge {
+        private final int to;
+        private final int reverseIndex;
+        private final int initialCapacity;
+        private int remainingCapacity;
+
+        private FlowEdge(int to, int reverseIndex, int remainingCapacity, int initialCapacity) {
+            this.to = to;
+            this.reverseIndex = reverseIndex;
+            this.remainingCapacity = remainingCapacity;
+            this.initialCapacity = initialCapacity;
+        }
     }
 
     private static void addIngredients(NonNullList<Ingredient> list, List<CountedIngredient> ingredients) {

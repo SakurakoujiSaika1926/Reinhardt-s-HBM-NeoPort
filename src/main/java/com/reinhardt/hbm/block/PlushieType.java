@@ -5,7 +5,11 @@ public enum PlushieType {
     YOMI("yomi", "Yomi", "Hi! Can I be your rabbit friend?"),
     NUMBER_NINE("numbernine", "Number Nine", "None of y'all deserve coal."),
     HUNDUN("hundun", "Hundun", "混沌"),
-    DERG("derg", "Dragon", "Squeeze him.");
+    DERG("derg", "Dragon", "Squeeze him."),
+    // Appended rather than inserted so existing saved Derg plushies retain
+    // their serialized ordinal from the first NeoForge releases.
+    TETO("teto", "Kasane Teto", "please help I've been trapped in her basement for da-"),
+    FATO("fato", "FAT TETO", "pls don't bully me");
 
     private final String id;
     private final String label;

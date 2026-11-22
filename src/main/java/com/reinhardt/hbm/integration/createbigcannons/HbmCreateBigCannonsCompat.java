@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.integration.createbigcannons;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.entity.LegacyMistEntity;
+import com.reinhardt.hbm.entity.MistEntity;
 import com.reinhardt.hbm.pollution.HbmPollution;
 import com.reinhardt.hbm.pollution.HbmPollutionType;
 import com.reinhardt.hbm.registry.HbmFluids;
@@ -198,12 +198,12 @@ public final class HbmCreateBigCannonsCompat {
 
     private static void spawnMustardGasMist(Level level, Vec3 hitLocation, int fluidAmountMb) {
         Vec3 cloudBase = hitLocation.add(0.0D, LEGACY_MUSTARD_MIST_Y_OFFSET, 0.0D);
-        level.addFreshEntity(new LegacyMistEntity(
+        level.addFreshEntity(new MistEntity(
                 level,
                 cloudBase.x,
                 cloudBase.y,
                 cloudBase.z,
-                LegacyMistEntity.MistType.MUSTARD,
+                MistEntity.MistType.MUSTARD,
                 LEGACY_MUSTARD_MIST_WIDTH,
                 LEGACY_MUSTARD_MIST_HEIGHT
         ));

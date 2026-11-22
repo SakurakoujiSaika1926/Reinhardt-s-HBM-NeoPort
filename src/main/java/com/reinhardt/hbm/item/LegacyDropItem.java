@@ -2,7 +2,7 @@ package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.entity.LegacyBlackHoleEntity;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.explosion.LegacyChaosEffects;
 import com.reinhardt.hbm.explosion.NukeExplosionManager;
 import com.reinhardt.hbm.entity.LegacyVortexEntity;
@@ -70,7 +70,7 @@ public final class LegacyDropItem extends Item {
         switch (this.kind) {
             case PELLET_ANTIMATTER -> {
                 if (HbmConfig.DROPPED_ANTIMATTER_CELL_EFFECT.get()) {
-                    LegacyProjectileUtil.antimatterExplosion(
+                    ProjectileUtil.antimatterExplosion(
                             (ServerLevel) level, entity.position(), 20.0F, entity);
                 }
             }
@@ -166,6 +166,7 @@ public final class LegacyDropItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         switch (this.kind) {
+            case BLACK_HOLE -> tooltip.add(Component.translatable("tooltip.reinhardtshbm.black_hole"));
             case PELLET_ANTIMATTER -> tooltip.add(Component.literal("Very heavy antimatter cluster.").withStyle(ChatFormatting.RED));
             case DETONATOR_DE -> tooltip.add(Component.literal("Explodes when dropped!").withStyle(ChatFormatting.RED));
             case DETONATOR_DEADMAN -> tooltip.add(Component.literal("Shift right-click to set position, drop to detonate!").withStyle(ChatFormatting.RED));

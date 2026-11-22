@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "reinhardtshbm:block/crane_in",
+    "up": "reinhardtshbm:block/crane_out",
+    "north": "reinhardtshbm:block/crane_out_side_down",
+    "south": "reinhardtshbm:block/crane_out_side_down",
+    "west": "reinhardtshbm:block/crane_out_side_down",
+    "east": "reinhardtshbm:block/crane_out_side_down",
+    "particle": "reinhardtshbm:block/crane_side"
+  }
+}

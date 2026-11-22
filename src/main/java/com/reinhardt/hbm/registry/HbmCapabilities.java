@@ -5,7 +5,13 @@ import com.reinhardt.hbm.capability.NativeEnergyStorage;
 import com.reinhardt.hbm.block.PileGraphiteBlock;
 import com.reinhardt.hbm.blockentity.AssemblyFactoryBlockEntity;
 import com.reinhardt.hbm.blockentity.AssemblyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AbstractMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.AirCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.AirScrubberBlockEntity;
+import com.reinhardt.hbm.blockentity.AirVentBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericEmitterBlockEntity;
+import com.reinhardt.hbm.blockentity.AlgaeFilmBlockEntity;
 import com.reinhardt.hbm.blockentity.AmmoPressBlockEntity;
 import com.reinhardt.hbm.blockentity.ArcWelderBlockEntity;
 import com.reinhardt.hbm.blockentity.ArcFurnaceBlockEntity;
@@ -16,6 +22,7 @@ import com.reinhardt.hbm.blockentity.BrickFurnaceBlockEntity;
 import com.reinhardt.hbm.blockentity.BigAssTankBlockEntity;
 import com.reinhardt.hbm.blockentity.CatalyticCrackerBlockEntity;
 import com.reinhardt.hbm.blockentity.CatalyticReformerBlockEntity;
+import com.reinhardt.hbm.blockentity.AlkylationBlockEntity;
 import com.reinhardt.hbm.blockentity.HydrotreaterBlockEntity;
 import com.reinhardt.hbm.blockentity.ChimneyBlockEntity;
 import com.reinhardt.hbm.blockentity.CentrifugeBlockEntity;
@@ -72,15 +79,27 @@ import com.reinhardt.hbm.blockentity.LargeTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.LargeFluidTankBlockEntity;
 import com.reinhardt.hbm.blockentity.LeviathanTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyTurretBlockEntity;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PyroOvenMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AnnihilatorMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PrecisionAssemblerMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbusMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.LiquefactorBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineBlastFurnaceBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
+import com.reinhardt.hbm.blockentity.TransporterRocketBlockEntity;
+import com.reinhardt.hbm.blockentity.ThresherMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutosawMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.SawmillMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutocrafterMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbitalStationLauncherBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineKeyForgeBlockEntity;
 import com.reinhardt.hbm.blockentity.MixerBlockEntity;
+import com.reinhardt.hbm.blockentity.MilkReformerBlockEntity;
 import com.reinhardt.hbm.blockentity.OilDerrickBlockEntity;
 import com.reinhardt.hbm.blockentity.OreSlopperBlockEntity;
 import com.reinhardt.hbm.blockentity.RockMillBlockEntity;
+import com.reinhardt.hbm.blockentity.RadiatorBlockEntity;
 import com.reinhardt.hbm.blockentity.SatelliteDockBlockEntity;
 import com.reinhardt.hbm.blockentity.SatelliteLinkerBlockEntity;
 import com.reinhardt.hbm.blockentity.SupercomputerBlockEntity;
@@ -107,6 +126,7 @@ import com.reinhardt.hbm.blockentity.SolderingStationBlockEntity;
 import com.reinhardt.hbm.blockentity.SoyuzCapsuleBlockEntity;
 import com.reinhardt.hbm.blockentity.LambdaLaunchpadBlockEntity;
 import com.reinhardt.hbm.blockentity.SoyuzLaunchpadBlockEntity;
+import com.reinhardt.hbm.blockentity.RocketLaunchPadBlockEntity;
 import com.reinhardt.hbm.blockentity.SmallBoilerBlockEntity;
 import com.reinhardt.hbm.blockentity.SolarBoilerBlockEntity;
 import com.reinhardt.hbm.blockentity.SteamCondenserBlockEntity;
@@ -211,6 +231,18 @@ public final class HbmCapabilities {
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.TRANSPORTER_ROCKET.get(),
+                (transporter, side) -> null
+        );
+        // TileEntityDysonLauncher exposes only slot 0; the satellite chip is
+        // intentionally manual-only, exactly as in 1.7.10.
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.DYSON_LAUNCHER.get(),
+                (launcher, side) -> new SidedInvWrapper(launcher, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.CONVEYOR_PRESS.get(),
                 (press, side) -> new SidedInvWrapper(press, side)
         );
@@ -266,6 +298,11 @@ public final class HbmCapabilities {
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.ME_ASSEMBLY_PATTERN_PROVIDER.get(),
+                (provider, side) -> provider.returnItemHandler()
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.ASSEMBLY_FACTORY.get(),
                 HbmCapabilities::assemblyFactoryItemHandler
         );
@@ -306,6 +343,11 @@ public final class HbmCapabilities {
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.MILK_REFORMER.get(),
+                (reformer, side) -> new SidedInvWrapper(reformer, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.ELECTRIC_FURNACE.get(),
                 HbmCapabilities::electricFurnaceItemHandler
         );
@@ -338,6 +380,16 @@ public final class HbmCapabilities {
                 Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.SOYUZ_LAUNCHPAD.get(),
                 (launchpad, side) -> new SidedInvWrapper(launchpad, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.ROCKET_LAUNCH_PAD.get(),
+                (launchpad, side) -> new SidedInvWrapper(launchpad, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.ORBITAL_STATION_LAUNCHER.get(),
+                (launcher, side) -> new SidedInvWrapper(launcher, side)
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
@@ -389,12 +441,67 @@ public final class HbmCapabilities {
                 HbmBlockEntities.LEGACY_TURRET.get(),
                 HbmCapabilities::legacyTurretItemHandler
         );
+
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
-                HbmBlockEntities.LEGACY_MACHINE.get(),
+                HbmBlockEntities.RTG_MACHINE.get(),
                 (machine, side) -> new SidedInvWrapper(machine, side)
         );
         event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.SAWMILL_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.RADGEN_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.AUTOCRAFTER_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.FORCEFIELD_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.RADAR_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.RADAR_LARGE_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.RADIOLYSIS_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.PYROOVEN_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.TURBOFAN_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.ANNIHILATOR_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                HbmBlockEntities.PRECASS_MACHINE.get(),
+                (machine, side) -> new SidedInvWrapper(machine, side)
+        );        event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.LARGE_TURBINE.get(),
                 HbmCapabilities::largeTurbineItemHandler
@@ -696,6 +803,11 @@ public final class HbmCapabilities {
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.MILK_REFORMER.get(),
+                (reformer, side) -> reformer.fluidHandler(reformer.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.FLUID_PIPE.get(),
                 (pipe, side) -> pipe.fluidHandler(side)
         );
@@ -707,7 +819,7 @@ public final class HbmCapabilities {
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.PIPE_ANCHOR.get(),
-                (anchor, side) -> anchor.fluidHandler(side)
+                (anchor, side) -> anchor.kind().carriesFluids() ? anchor.fluidHandler(side) : null
         );
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
@@ -724,10 +836,17 @@ public final class HbmCapabilities {
                 HbmBlockEntities.LEGACY_TURRET.get(),
                 (turret, side) -> turret.fluidHandler(turret.getBlockPos(), side)
         );
+
+
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
-                HbmBlockEntities.LEGACY_MACHINE.get(),
-                (machine, side) -> machine.fluidHandler(machine.getBlockPos(), side)
+                HbmBlockEntities.THRESHER_MACHINE.get(),
+                ThresherMachineBlockEntity::fluidHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.AUTOSAW_MACHINE.get(),
+                AutosawMachineBlockEntity::fluidHandler
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
@@ -743,6 +862,24 @@ public final class HbmCapabilities {
                 Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.SOYUZ_LAUNCHPAD.get(),
                 (launcher, side) -> launcher.fluidHandler(launcher.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ROCKET_LAUNCH_PAD.get(),
+                (launcher, side) -> launcher.fluidHandler(launcher.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.TRANSPORTER_ROCKET.get(),
+                (transporter, side) -> null
+        );
+        // Unlike a planetary pad, the source orbital launcher exposes fluids
+        // only through the twelve edge cells registered by getPorts(); its
+        // core has no direct tank capability.
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ORBITAL_STATION_LAUNCHER.get(),
+                (launcher, side) -> null
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
@@ -768,6 +905,26 @@ public final class HbmCapabilities {
                 Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.DEUTERIUM_TOWER.get(),
                 (tower, side) -> tower.fluidHandler(tower.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ATMO_TOWER.get(),
+                (tower, side) -> tower.fluidHandler(tower.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ATMOSPHERIC_COMPRESSOR.get(),
+                (compressor, side) -> compressor.fluidHandler(compressor.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ATMOSPHERIC_EMITTER.get(),
+                (emitter, side) -> emitter.fluidHandler(emitter.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.RADIATOR.get(),
+                (radiator, side) -> radiator.fluidHandler(radiator.getBlockPos(), side)
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
@@ -808,6 +965,21 @@ public final class HbmCapabilities {
                 Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.AIR_COMPRESSOR.get(),
                 HbmCapabilities::airCompressorFluidHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.AIR_SCRUBBER.get(),
+                AirScrubberBlockEntity::fluidHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.AIR_VENT.get(),
+                AirVentBlockEntity::fluidHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ALGAE_FILM.get(),
+                (film, side) -> film.fluidHandler(side)
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
@@ -1016,6 +1188,11 @@ public final class HbmCapabilities {
         );
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
+                HbmBlockEntities.ALKYLATION.get(),
+                (alkylation, side) -> alkylation.fluidHandler(alkylation.getBlockPos(), side)
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.FRACTION_TOWER.get(),
                 (tower, side) -> tower.fluidHandler(tower.getBlockPos(), side)
         );
@@ -1137,7 +1314,7 @@ public final class HbmCapabilities {
                     if (stack.getItem() instanceof FixedFluidBarrelBlockItem barrel) {
                         return barrel.createFluidHandler(stack);
                     }
-                    if (stack.getItem() instanceof com.reinhardt.hbm.item.LegacyChainsawItem chainsaw) {
+                    if (stack.getItem() instanceof com.reinhardt.hbm.item.ChainsawItem chainsaw) {
                         return chainsaw.createFluidHandler(stack);
                     }
                     if (stack.getItem() instanceof BlowtorchItem blowtorch) {
@@ -1256,6 +1433,15 @@ public final class HbmCapabilities {
                 return null;
             }
         }
+        if (endpoint instanceof RocketLaunchPadBlockEntity launchpad) {
+            if (side == null) {
+                if (!launchpad.isAutomationPort(pos)) {
+                    return null;
+                }
+            } else if (!endpoint.canConnectPower(level, pos.relative(side), side)) {
+                return null;
+            }
+        }
         if (endpoint instanceof RockMillBlockEntity mill) {
             if (side == null) {
                 if (!mill.isAutomationPort(pos)) {
@@ -1343,6 +1529,9 @@ public final class HbmCapabilities {
         BlockEntity core = dummyCore(dummy);
         BlockPos accessorPos = dummy.getBlockPos();
         Direction accessorSide = side;
+        if (core instanceof CyclotronBlockEntity cyclotron) {
+            return cyclotron.isItemAutomationPort(accessorPos) ? new SidedInvWrapper(dummy, side) : null;
+        }
         if (core instanceof PressBlockEntity press && press.kind() == PressBlockEntity.Kind.FIRE) {
             // PressBlockEntity and the dummy proxy apply the same physical-tier
             // slot policy. A normal handler is required because the middle tier
@@ -1365,6 +1554,14 @@ public final class HbmCapabilities {
         if (core instanceof ExcavatorBlockEntity excavator) {
             return excavator.isAutomationPort(accessorPos) ? new SidedInvWrapper(dummy, side) : null;
         }
+        if (core instanceof OreSlopperBlockEntity slopper) {
+            // 1.7.10's PortDef/PIFIFO layer exposed both the bedrock-ore
+            // input and processed-ore outputs on each of the eight external
+            // slopper ports.  Do not fall through to the generic insert-only
+            // proxy, otherwise automation can feed it but can never retrieve
+            // a finished ore stack.
+            return slopper.isAutomationPort(accessorPos) ? new SidedInvWrapper(dummy, side) : null;
+        }
         if (core instanceof RockMillBlockEntity mill) {
             return mill.allowsAutomationPort(accessorPos, accessorSide)
                     ? new SidedInvWrapper(dummy, side) : null;
@@ -1385,6 +1582,15 @@ public final class HbmCapabilities {
         if (core instanceof SoyuzLaunchpadBlockEntity launchpad) {
             return launchpad.allowsAutomationPort(accessorPos, accessorSide)
                     ? new SidedInvWrapper(dummy, side) : null;
+        }
+        if (core instanceof RocketLaunchPadBlockEntity launchpad) {
+            return launchpad.allowsAutomationPort(accessorPos, accessorSide)
+                    ? new SidedInvWrapper(dummy, side) : null;
+        }
+        if (core instanceof TransporterRocketBlockEntity) {
+            // Its item ports are direct legacy inventory probes two blocks
+            // outside the pad, never block capabilities on pad dummies.
+            return null;
         }
         if (core instanceof com.reinhardt.hbm.blockentity.LauncherBlockEntity launcher) {
             return launcher.kind() == com.reinhardt.hbm.blockentity.LauncherBlockEntity.Kind.PAD_RUSTED
@@ -1418,10 +1624,19 @@ public final class HbmCapabilities {
         if (core instanceof SolderingStationBlockEntity solderingStation) {
             return solderingStation.allowsAutomationPort(accessorPos) ? new SidedInvWrapper(dummy, side) : null;
         }
-        if (core instanceof LegacyMachineBlockEntity machine) {
-            return machine.slotCount() == 0 || !machine.allowsItemAutomationPort(accessorPos)
+        if (core instanceof OrbusMachineBlockEntity orbus) {
+            return orbus.allowsAutomationPort(accessorPos) ? new SidedInvWrapper(dummy, side) : null;
+        }
+        if (core instanceof AbstractMachineBlockEntity machine) {
+            return !machine.allowsAutomationPort(accessorPos)
                     ? null
                     : new SidedInvWrapper(dummy, side);
+        }
+        if (core instanceof OrbitalStationLauncherBlockEntity) {
+            // TileEntityOrbitalStationLauncher inherits the source machine
+            // inventory's normal sided item contract; unlike fluid, item
+            // access is not limited to its twelve ModulePortMan edge ports.
+            return new SidedInvWrapper(dummy, side);
         }
         if (!allowsDummyAutomationPort(dummy, core)) {
             return null;
@@ -1714,7 +1929,9 @@ public final class HbmCapabilities {
         return new SidedInvWrapper(centrifuge, side);
     }
 
+    @Nullable
     private static IItemHandler cyclotronItemHandler(CyclotronBlockEntity cyclotron, @Nullable Direction side) {
+        // The legacy core itself exposed output extraction, but not inputs or battery slots.
         return new SidedInvWrapper(cyclotron, side);
     }
 
@@ -1860,6 +2077,9 @@ public final class HbmCapabilities {
             // port-specific, so do not collapse it to the core position.
             return rbmk.fluidHandler(accessorPos, accessorSide);
         }
+        if (core instanceof AirScrubberBlockEntity scrubber) {
+            return scrubber.fluidHandler(accessorSide);
+        }
         if (core instanceof FusionMachineBlockEntity fusion) {
             return fusion.fluidHandler(accessorPos, accessorSide);
         }
@@ -1902,11 +2122,26 @@ public final class HbmCapabilities {
         if (core instanceof DeuteriumExtractorBlockEntity extractor) {
             return extractor.fluidHandler(accessorPos, accessorSide);
         }
+        if (core instanceof AtmosphericCompressorBlockEntity compressor) {
+            return compressor.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof AtmosphericEmitterBlockEntity emitter) {
+            return emitter.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof TransporterRocketBlockEntity transporter) {
+            return transporter.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof RadiatorBlockEntity radiator) {
+            return radiator.fluidHandler(accessorPos, accessorSide);
+        }
         if (core instanceof CompressorBlockEntity compressor) {
             return compressor.fluidHandler(accessorPos, accessorSide);
         }
         if (core instanceof MixerBlockEntity mixer) {
             return mixer.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof MilkReformerBlockEntity reformer) {
+            return reformer.fluidHandler(accessorPos, accessorSide);
         }
         if (core instanceof OilDerrickBlockEntity derrick) {
             return derrick.fluidHandler(accessorPos, accessorSide);
@@ -1950,6 +2185,9 @@ public final class HbmCapabilities {
         if (core instanceof HydrotreaterBlockEntity hydrotreater) {
             return hydrotreater.fluidHandler(accessorPos, accessorSide);
         }
+        if (core instanceof AlkylationBlockEntity alkylation) {
+            return alkylation.fluidHandler(accessorPos, accessorSide);
+        }
         if (core instanceof FractionTowerBlockEntity tower) {
             return tower.fluidHandler(accessorPos, accessorSide);
         }
@@ -1989,6 +2227,12 @@ public final class HbmCapabilities {
         if (core instanceof SoyuzLaunchpadBlockEntity launchpad) {
             return launchpad.fluidHandler(accessorPos, accessorSide);
         }
+        if (core instanceof RocketLaunchPadBlockEntity launchpad) {
+            return launchpad.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof OrbitalStationLauncherBlockEntity launcher) {
+            return launcher.isFluidPort(accessorPos, accessorSide) ? launcher.fluidHandler(accessorSide) : null;
+        }
         if (core instanceof com.reinhardt.hbm.blockentity.LauncherBlockEntity launcher) {
             return launcher.fluidHandler(accessorPos, accessorSide);
         }
@@ -2025,9 +2269,22 @@ public final class HbmCapabilities {
         if (core instanceof LegacyTurretBlockEntity turret) {
             return turret.fluidHandler(accessorPos, accessorSide);
         }
-        if (core instanceof LegacyMachineBlockEntity machine) {
-            return machine.fluidHandler(accessorPos, accessorSide);
+        if (core instanceof OrbusMachineBlockEntity orbus) {
+            return orbus.fluidHandler(accessorPos, accessorSide);
         }
+        if (core instanceof PyroOvenMachineBlockEntity oven) {
+            return oven.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof TurbofanMachineBlockEntity turbofan) {
+            return turbofan.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof AnnihilatorMachineBlockEntity annihilator) {
+            return annihilator.fluidHandler(accessorPos, accessorSide);
+        }
+        if (core instanceof PrecisionAssemblerMachineBlockEntity assembler) {
+            return assembler.fluidHandler(accessorPos, accessorSide);
+        }
+
         if (core instanceof ChemicalPlantBlockEntity chemicalPlant && allowsDummyAutomationPort(dummy, core)) {
             return chemicalPlant.fluidHandler(accessorSide);
         }

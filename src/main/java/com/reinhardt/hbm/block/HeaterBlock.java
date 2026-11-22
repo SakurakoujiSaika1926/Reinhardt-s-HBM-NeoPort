@@ -1,9 +1,13 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.HeaterBlockEntity;
+import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.ScrewdriverItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -254,6 +258,16 @@ public class HeaterBlock extends LargeMachineBlock implements EntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
+        if (this.kind == HeaterBlockEntity.Kind.HEATEX && stack.getItem() instanceof FluidIdentifierItem) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof HeaterBlockEntity heater
+                    && heater.setHeatExchangerFluidFromIdentifier(FluidIdentifierItem.primary(stack))) {
+                level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.25F, 1.2F);
+                player.displayClientMessage(Component.translatable(
+                        "chat.reinhardtshbm.changed_fluid_type",
+                        Component.translatable(FluidIdentifierItem.primary(stack).translationKey())), false);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (ScrewdriverItem.isScrewdriver(stack)) {
             return ScrewdriverItem.useItemOnHeater(stack, level, player, hand, pos);
         }

@@ -48,11 +48,15 @@ public class GroundwaterPumpBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos targetPos = placeContext.getClickedPos();
         BlockPos corePos = targetPos.relative(facing.getOpposite());
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, pumpBlock.machineOccupiedPositions(corePos, facing));
+        targetPos = corePos.relative(facing);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, targetPos);
 
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return InteractionResult.FAIL;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(placeContext)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, placeContext)) {
             return InteractionResult.FAIL;
         }
         if (!pumpBlock.canPlaceMachineFootprintAt(level, corePos, facing, placeContext)) {

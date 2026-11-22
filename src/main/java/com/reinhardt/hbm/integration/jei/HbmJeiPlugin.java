@@ -4,12 +4,10 @@ import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.client.screen.ArcWelderScreen;
 import com.reinhardt.hbm.client.screen.ArcFurnaceScreen;
 import com.reinhardt.hbm.client.screen.AmmoPressScreen;
-import com.reinhardt.hbm.client.screen.ArmorTableScreen;
 import com.reinhardt.hbm.client.screen.CompressorScreen;
 import com.reinhardt.hbm.client.screen.CustomMachineScreen;
 import com.reinhardt.hbm.client.screen.CyclotronScreen;
 import com.reinhardt.hbm.client.screen.ExposureChamberScreen;
-import com.reinhardt.hbm.client.screen.FusionMachineScreen;
 import com.reinhardt.hbm.client.screen.HydrotreaterScreen;
 import com.reinhardt.hbm.client.screen.IronFurnaceScreen;
 import com.reinhardt.hbm.client.screen.MixerScreen;
@@ -19,7 +17,13 @@ import com.reinhardt.hbm.client.screen.PyroOvenScreen;
 import com.reinhardt.hbm.client.screen.RockMillScreen;
 import com.reinhardt.hbm.client.screen.SteelFurnaceScreen;
 import com.reinhardt.hbm.client.screen.SupercomputerScreen;
+import com.reinhardt.hbm.item.BedrockOreBaseItem;
+import com.reinhardt.hbm.item.BedrockOreItem;
+import com.reinhardt.hbm.item.BlueprintItem;
+import com.reinhardt.hbm.item.BlueprintFolderItem;
+import com.reinhardt.hbm.item.CelestialBedrockOres;
 import com.reinhardt.hbm.recipe.ArcWelderRecipe;
+import com.reinhardt.hbm.recipe.AlkylationRecipe;
 import com.reinhardt.hbm.recipe.ArcFurnaceRecipe;
 import com.reinhardt.hbm.recipe.AmmoPressRecipe;
 import com.reinhardt.hbm.recipe.AssemblyMachineRecipe;
@@ -28,6 +32,8 @@ import com.reinhardt.hbm.recipe.BlastFurnaceRecipe;
 import com.reinhardt.hbm.recipe.BdclRecipe;
 import com.reinhardt.hbm.recipe.BreederReactorRecipe;
 import com.reinhardt.hbm.recipe.CentrifugeRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.BedrockOreShredderProcessing;
 import com.reinhardt.hbm.recipe.ChemicalPlantRecipe;
 import com.reinhardt.hbm.recipe.CokerRecipe;
 import com.reinhardt.hbm.recipe.CombinationOvenRecipe;
@@ -35,6 +41,7 @@ import com.reinhardt.hbm.recipe.CompressorRecipe;
 import com.reinhardt.hbm.recipe.CustomMachineRecipe;
 import com.reinhardt.hbm.recipe.CrackingRecipe;
 import com.reinhardt.hbm.recipe.CrystallizerRecipe;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
 import com.reinhardt.hbm.recipe.CrucibleRecipe;
 import com.reinhardt.hbm.recipe.CyclotronRecipe;
 import com.reinhardt.hbm.recipe.ElectrolyzerFluidRecipe;
@@ -48,6 +55,7 @@ import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.recipe.GasCentrifugeRecipe;
 import com.reinhardt.hbm.recipe.LiquefactionRecipe;
 import com.reinhardt.hbm.recipe.MixerRecipe;
+import com.reinhardt.hbm.recipe.MilkReformerRecipe;
 import com.reinhardt.hbm.recipe.ParticleAcceleratorRecipe;
 import com.reinhardt.hbm.recipe.PlasmaForgeRecipe;
 import com.reinhardt.hbm.recipe.PrecisionAssemblerRecipe;
@@ -106,6 +114,7 @@ import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -155,6 +164,8 @@ public class HbmJeiPlugin implements IModPlugin {
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("custom_machine"));
     public static final RecipeType<RecipeHolder<MixerRecipe>> MIXER =
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("mixer"));
+    public static final RecipeType<RecipeHolder<MilkReformerRecipe>> MILK_REFORMER =
+            RecipeType.createRecipeHolderType(ReinhardtsHBM.id("milk_reformer"));
     public static final RecipeType<RecipeHolder<CrystallizerRecipe>> CRYSTALLIZER =
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("crystallizer"));
     public static final RecipeType<RecipeHolder<CyclotronRecipe>> CYCLOTRON =
@@ -251,12 +262,16 @@ public class HbmJeiPlugin implements IModPlugin {
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("reforming"));
     public static final RecipeType<RecipeHolder<HydrotreatingRecipe>> HYDROTREATING =
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("hydrotreating"));
+    public static final RecipeType<RecipeHolder<AlkylationRecipe>> ALKYLATION =
+            RecipeType.createRecipeHolderType(ReinhardtsHBM.id("alkylation"));
     public static final RecipeType<RecipeHolder<BlastFurnaceRecipe>> BLAST_FURNACE =
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("blast_furnace"));
     public static final RecipeType<RecipeHolder<BlastFurnaceFuelRecipe>> BLAST_FURNACE_FUEL =
             RecipeType.createRecipeHolderType(ReinhardtsHBM.id("blast_furnace_fuel"));
     public static final RecipeType<FoundryCastingJeiRecipe> CRUCIBLE_CASTING =
             RecipeType.create(ReinhardtsHBM.MOD_ID, "crucible_foundry", FoundryCastingJeiRecipe.class);
+    public static final RecipeType<FoundrySmeltingJeiRecipe> FOUNDRY_SMELTING =
+            RecipeType.create(ReinhardtsHBM.MOD_ID, "crucible_smelting", FoundrySmeltingJeiRecipe.class);
     public static final RecipeType<AnvilConstructionRecipe> ANVIL_CONSTRUCTION =
             RecipeType.create(ReinhardtsHBM.MOD_ID, "anvil_construction", AnvilConstructionRecipe.class);
     public static final RecipeType<AnvilSmithingRecipe> ANVIL_SMITHING =
@@ -271,6 +286,8 @@ public class HbmJeiPlugin implements IModPlugin {
             RecipeType.create(ReinhardtsHBM.MOD_ID, "icf_construction", IcfConstructionJeiRecipe.class);
     public static final RecipeType<IcfToolingJeiRecipe> ICF_TOOLING =
             RecipeType.create(ReinhardtsHBM.MOD_ID, "icf_tooling", IcfToolingJeiRecipe.class);
+    public static final RecipeType<IcfWorkJeiRecipe> ICF_WORK =
+            RecipeType.create(ReinhardtsHBM.MOD_ID, "icf_work", IcfWorkJeiRecipe.class);
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -282,12 +299,15 @@ public class HbmJeiPlugin implements IModPlugin {
         List<ItemStack> hidden = runtime.getIngredientManager()
                 .getAllIngredients(VanillaTypes.ITEM_STACK)
                 .stream()
-                .filter(LegacyContentVisibility::isJeiHidden)
+                .filter(stack -> LegacyContentVisibility.isJeiHidden(stack)
+                        || stack.is(HbmItems.BEDROCK_ORE_BASE.get()) && !BedrockOreBaseItem.hasOreData(stack))
                 .toList();
-        runtime.getIngredientManager().removeIngredientsAtRuntime(
-                VanillaTypes.ITEM_STACK,
-                hidden
-        );
+        if (!hidden.isEmpty()) {
+            runtime.getIngredientManager().removeIngredientsAtRuntime(
+                    VanillaTypes.ITEM_STACK,
+                    hidden
+            );
+        }
     }
 
     @Override
@@ -312,6 +332,10 @@ public class HbmJeiPlugin implements IModPlugin {
                 .map(definition -> HbmFluids.toNeoStack(definition, 1_000))
                 .filter(stack -> !stack.isEmpty())
                 .toList());
+        registration.addExtraIngredients(
+                VanillaTypes.ITEM_STACK,
+                List.of(BedrockOreBaseItem.previewStack(HbmItems.BEDROCK_ORE_BASE))
+        );
     }
 
     @Override
@@ -326,6 +350,8 @@ public class HbmJeiPlugin implements IModPlugin {
 
     private static boolean needsComponentSubtype(Item item) {
         return item instanceof ScrapsItem
+                || item instanceof BedrockOreBaseItem
+                || item instanceof BedrockOreItem
                 || item instanceof LegacyVariantItem
                 || item instanceof LegacyVariantBlockItem
                 || item instanceof NuclearWasteItem
@@ -334,6 +360,8 @@ public class HbmJeiPlugin implements IModPlugin {
                 || item instanceof WatzPelletItem
                 || item instanceof HbmFluidDuctItem
                 || item instanceof FluidIdentifierItem
+                || item == HbmItems.BLUEPRINTS.get()
+                || item instanceof BlueprintFolderItem
                 || item instanceof HbmFluidContainerItem container && container.isFilledContainer();
     }
 
@@ -345,6 +373,29 @@ public class HbmJeiPlugin implements IModPlugin {
             }
             return materialSubtype(contents.material())
                     + (ScrapsItem.isLiquid(stack) ? ":liquid" : ":solid");
+        }
+        if (stack.getItem() instanceof BedrockOreBaseItem) {
+            if (BedrockOreBaseItem.hasLegacyOreData(stack)) {
+                StringBuilder subtype = new StringBuilder("bedrock_ore_base:legacy");
+                for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
+                    subtype.append(':').append(BedrockOreBaseItem.getLegacyOreAmount(stack, type));
+                }
+                return subtype.toString();
+            }
+            CelestialBedrockOres.Body body = BedrockOreBaseItem.bodyOf(stack);
+            StringBuilder subtype = new StringBuilder("bedrock_ore_base:").append(body.id());
+            for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions(body)) {
+                subtype.append(':').append(BedrockOreBaseItem.getOreAmount(stack, definition));
+            }
+            return subtype.toString();
+        }
+        if (stack.getItem() instanceof BedrockOreItem) {
+            BedrockOreItem.Grade grade = BedrockOreItem.gradeOf(stack);
+            CelestialBedrockOres.Definition definition = BedrockOreItem.definitionOf(stack);
+            if (definition != null) {
+                return "bedrock_ore_new:celestial:" + definition.id() + ":" + grade.id();
+            }
+            return "bedrock_ore_new:legacy:" + BedrockOreItem.typeOf(stack).id() + ":" + grade.id();
         }
         if (stack.getItem() instanceof LegacyVariantItem legacyVariant) {
             return "variant:" + legacyVariant.variant(stack).id();
@@ -381,6 +432,13 @@ public class HbmJeiPlugin implements IModPlugin {
                     + ":"
                     + FluidIdentifierItem.secondary(stack).name();
         }
+        if (BlueprintItem.isBlueprint(stack)) {
+            return "blueprint:" + BlueprintItem.pool(stack).orElse("unassigned");
+        }
+        if (stack.getItem() instanceof BlueprintFolderItem) {
+            var modelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+            return "blueprint_folder:" + (modelData == null ? 0 : modelData.value());
+        }
         if (stack.getItem() instanceof HbmFluidContainerItem container && container.isFilledContainer()) {
             return "fluid:" + HbmFluidContainerItem.fluid(stack).name();
         }
@@ -413,6 +471,7 @@ public class HbmJeiPlugin implements IModPlugin {
                 new CompressorRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new CustomMachineRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new MixerRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new MilkReformerRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new AmmoPressRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new CrystallizerRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new CyclotronRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
@@ -447,6 +506,7 @@ public class HbmJeiPlugin implements IModPlugin {
                 new FusionBreederItemRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new RbmkOutgasserRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new CrucibleRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new FoundrySmeltingRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new RefineryRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new VacuumDistillRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new CokerRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
@@ -461,6 +521,7 @@ public class HbmJeiPlugin implements IModPlugin {
                 new RadiolysisRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new ReformingRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new HydrotreatingRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new AlkylationRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new BlastFurnaceRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new BlastFurnaceFuelRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new FoundryCastingRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
@@ -470,7 +531,8 @@ public class HbmJeiPlugin implements IModPlugin {
                 new WatzRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new WatzConstructionRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new IcfConstructionRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new IcfToolingRecipeCategory(registration.getJeiHelpers().getGuiHelper())
+                new IcfToolingRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new IcfWorkRecipeCategory(registration.getJeiHelpers().getGuiHelper())
         );
     }
 
@@ -481,11 +543,12 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipes(BOILING, BoilingJeiRecipe.createAll());
         registration.addRecipes(LEGACY_FLUID_CONTAINER, LegacyFluidContainerJeiRecipe.createAll());
         registration.addRecipes(SAWMILL, SawmillJeiRecipe.createAll());
-        registration.addRecipes(ORE_SLOPPER, java.util.List.of(OreSlopperJeiRecipe.create()));
+        registration.addRecipes(ORE_SLOPPER, OreSlopperJeiRecipe.createAll());
         registration.addRecipes(WATZ, WatzJeiRecipe.createAll());
         registration.addRecipes(WATZ_CONSTRUCTION, java.util.List.of(WatzConstructionJeiRecipe.create()));
         registration.addRecipes(ICF_CONSTRUCTION, java.util.List.of(IcfConstructionJeiRecipe.create()));
         registration.addRecipes(ICF_TOOLING, IcfToolingJeiRecipe.createAll());
+        registration.addRecipes(ICF_WORK, java.util.List.of(IcfWorkJeiRecipe.create()));
         registration.addRecipes(PWR, PwrJeiRecipe.createAll());
 
         Minecraft minecraft = Minecraft.getInstance();
@@ -518,7 +581,9 @@ public class HbmJeiPlugin implements IModPlugin {
                 .getAllRecipesFor(HbmRecipeTypes.SPACE_ASSEMBLER.get());
         registration.addRecipes(SPACE_ASSEMBLER, spaceAssemblerRecipes);
 
-        List<RecipeHolder<ShredderRecipe>> recipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.SHREDDER.get());
+        List<RecipeHolder<ShredderRecipe>> recipes = new java.util.ArrayList<>(minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.SHREDDER.get()));
+        recipes.addAll(LegacyBedrockOreProcessing.shredderJeiRecipes());
+        recipes.addAll(BedrockOreShredderProcessing.shredderJeiRecipes());
         registration.addRecipes(SHREDDER, recipes);
         List<RecipeHolder<AssemblyMachineRecipe>> assemblyRecipes = AssemblyMachineRecipe.activeVariants(
                 minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ASSEMBLY_MACHINE.get())
@@ -539,7 +604,11 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipes(CUSTOM_MACHINE, customMachineRecipes);
         List<RecipeHolder<MixerRecipe>> mixerRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.MIXER.get());
         registration.addRecipes(MIXER, mixerRecipes);
-        List<RecipeHolder<CrystallizerRecipe>> crystallizerRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get());
+        List<RecipeHolder<MilkReformerRecipe>> milkReformerRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.MILK_REFORMER.get());
+        registration.addRecipes(MILK_REFORMER, milkReformerRecipes);
+        List<RecipeHolder<CrystallizerRecipe>> crystallizerRecipes = new java.util.ArrayList<>(minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get()));
+        crystallizerRecipes.addAll(LegacyBedrockOreProcessing.crystallizerJeiRecipes());
+        crystallizerRecipes.addAll(CelestialBedrockOreProcessing.crystallizerJeiRecipes());
         registration.addRecipes(CRYSTALLIZER, crystallizerRecipes);
         List<RecipeHolder<CyclotronRecipe>> cyclotronRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CYCLOTRON.get());
         registration.addRecipes(CYCLOTRON, cyclotronRecipes);
@@ -557,16 +626,21 @@ public class HbmJeiPlugin implements IModPlugin {
         List<RecipeHolder<ElectrolyzerFluidRecipe>> electrolyzerFluidRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ELECTROLYZER_FLUID.get());
         registration.addRecipes(ELECTROLYZER_FLUID, electrolyzerFluidRecipes);
         List<RecipeHolder<ElectrolyzerMetalRecipe>> electrolyzerMetalRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ELECTROLYZER_METAL.get());
-        registration.addRecipes(ELECTROLYZER_METAL, electrolyzerMetalRecipes);
+        List<RecipeHolder<ElectrolyzerMetalRecipe>> displayedElectrolyzerMetalRecipes = new java.util.ArrayList<>(electrolyzerMetalRecipes);
+        displayedElectrolyzerMetalRecipes.addAll(CelestialBedrockOreProcessing.electrolysisJeiRecipes());
+        registration.addRecipes(ELECTROLYZER_METAL, displayedElectrolyzerMetalRecipes);
         List<RecipeHolder<PressRecipe>> pressRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.PRESS.get());
         registration.addRecipes(PRESS, pressRecipes);
         List<RecipeHolder<PyroOvenRecipe>> pyroOvenRecipes = PyroOvenJeiRecipes.appendSolidFuelRecipes(
                 minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.PYRO_OVEN.get())
         );
+        pyroOvenRecipes.addAll(CelestialBedrockOreProcessing.pyroJeiRecipes());
         registration.addRecipes(PYRO_OVEN, pyroOvenRecipes);
         List<RecipeHolder<AmmoPressRecipe>> ammoPressRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.AMMO_PRESS.get());
         registration.addRecipes(AMMO_PRESS, ammoPressRecipes);
-        List<RecipeHolder<CentrifugeRecipe>> centrifugeRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CENTRIFUGE.get());
+        List<RecipeHolder<CentrifugeRecipe>> centrifugeRecipes = new java.util.ArrayList<>(minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CENTRIFUGE.get()));
+        centrifugeRecipes.addAll(LegacyBedrockOreProcessing.centrifugeJeiRecipes());
+        centrifugeRecipes.addAll(CelestialBedrockOreProcessing.centrifugeJeiRecipes());
         registration.addRecipes(CENTRIFUGE, centrifugeRecipes);
         List<RecipeHolder<GasCentrifugeRecipe>> gasCentrifugeRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.GAS_CENTRIFUGE.get());
         registration.addRecipes(GAS_CENTRIFUGE, gasCentrifugeRecipes);
@@ -591,13 +665,15 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipes(RBMK_OUTGASSER, outgasserRecipes);
         List<RecipeHolder<CrucibleRecipe>> crucibleRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CRUCIBLE.get());
         registration.addRecipes(CRUCIBLE, crucibleRecipes);
+        registration.addRecipes(FOUNDRY_SMELTING, FoundrySmeltingJeiRecipe.moltenCarbonRoutes());
         List<RecipeHolder<RefineryRecipe>> refineryRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.REFINERY.get());
         registration.addRecipes(REFINERY, refineryRecipes);
         List<RecipeHolder<VacuumDistillRecipe>> vacuumDistillRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.VACUUM_DISTILL.get());
         registration.addRecipes(VACUUM_DISTILL, vacuumDistillRecipes);
         List<RecipeHolder<CokerRecipe>> cokerRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.COKER.get());
         registration.addRecipes(COKER, cokerRecipes);
-        List<RecipeHolder<CombinationOvenRecipe>> combinationOvenRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.COMBINATION_OVEN.get());
+        List<RecipeHolder<CombinationOvenRecipe>> combinationOvenRecipes = new java.util.ArrayList<>(minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.COMBINATION_OVEN.get()));
+        combinationOvenRecipes.addAll(CelestialBedrockOreProcessing.combinationJeiRecipes());
         registration.addRecipes(COMBINATION_OVEN, combinationOvenRecipes);
         List<RecipeHolder<RotaryFurnaceRecipe>> rotaryFurnaceRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ROTARY_FURNACE.get());
         registration.addRecipes(ROTARY_FURNACE, rotaryFurnaceRecipes);
@@ -606,6 +682,7 @@ public class HbmJeiPlugin implements IModPlugin {
                 minecraft.level.registryAccess(),
                 minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ARC_FURNACE.get())
         );
+        arcFurnaceRecipes.addAll(CelestialBedrockOreProcessing.arcJeiRecipes());
         registration.addRecipes(ARC_FURNACE_SOLID, arcFurnaceRecipes.stream()
                 .filter(holder -> holder.value().hasSolidOutput()).toList());
         registration.addRecipes(ARC_FURNACE_LIQUID, arcFurnaceRecipes.stream()
@@ -623,6 +700,9 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipes(REFORMING, reformingRecipes);
         List<RecipeHolder<HydrotreatingRecipe>> hydrotreatingRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.HYDROTREATING.get());
         registration.addRecipes(HYDROTREATING, hydrotreatingRecipes);
+        List<RecipeHolder<AlkylationRecipe>> alkylationRecipes = minecraft.level.getRecipeManager()
+                .getAllRecipesFor(HbmRecipeTypes.ALKYLATION.get());
+        registration.addRecipes(ALKYLATION, alkylationRecipes);
         List<RecipeHolder<BlastFurnaceRecipe>> blastFurnaceRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.BLAST_FURNACE.get()).stream()
                 .filter(holder -> !holder.value().hidden())
                 .toList();
@@ -646,15 +726,10 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeClickArea(ExposureChamberScreen.class, 36, 39, 42, 10, EXPOSURE_CHAMBER);
         registration.addRecipeClickArea(ParticleAcceleratorScreen.class, 62, 18, 36, 45, PARTICLE_ACCELERATOR);
         registration.addRecipeClickArea(PrecisionAssemblerScreen.class, 62, 126, 70, 16, PRECISION_ASSEMBLER);
-        registration.addRecipeClickArea(FusionMachineScreen.class, 43, 80, 18, 18, FUSION);
-        registration.addRecipeClickArea(FusionMachineScreen.class, 7, 80, 18, 18, PLASMA_FORGE);
-        registration.addRecipeClickArea(FusionMachineScreen.class, 67, 46, 42, 14, FUSION_BREEDER_FLUID);
-        registration.addRecipeClickArea(FusionMachineScreen.class, 67, 46, 42, 14, FUSION_BREEDER_ITEM);
         registration.addRecipeClickArea(HydrotreaterScreen.class, 35, 18, 124, 52, HYDROTREATING);
         registration.addRecipeClickArea(SteelFurnaceScreen.class, 54, 18, 68, 5, RecipeTypes.SMELTING);
         registration.addRecipeClickArea(SteelFurnaceScreen.class, 54, 36, 68, 5, RecipeTypes.SMELTING);
         registration.addRecipeClickArea(SteelFurnaceScreen.class, 54, 54, 68, 5, RecipeTypes.SMELTING);
-        registration.addRecipeClickArea(ArmorTableScreen.class, 26, 24, 150, 96, ARMOR_TABLE);
         registration.addRecipeClickArea(RockMillScreen.class, 62, 90, 70, 16, ROCK_MILL);
         registration.addRecipeClickArea(SupercomputerScreen.class, 62, 81, 70, 16, SUPERCOMPUTER);
     }
@@ -676,6 +751,7 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(HbmBlocks.CUSTOM_MACHINE.get(), CUSTOM_MACHINE);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_RADIOLYSIS.get(), RADIOLYSIS);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_MIXER.get(), MIXER);
+        registration.addRecipeCatalyst(HbmBlocks.MACHINE_MILK_REFORMER.get(), MILK_REFORMER);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_AMMO_PRESS.get(), AMMO_PRESS);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_CRYSTALLIZER.get(), CRYSTALLIZER);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_CYCLOTRON.get(), CYCLOTRON);
@@ -713,6 +789,7 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(HbmBlocks.FUSION_BREEDER.get(), RBMK_OUTGASSER);
         registration.addRecipeCatalyst(HbmBlocks.RBMK_OUTGASSER.get(), RBMK_OUTGASSER);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_CRUCIBLE.get(), CRUCIBLE);
+        registration.addRecipeCatalyst(HbmBlocks.MACHINE_CRUCIBLE.get(), FOUNDRY_SMELTING);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_REFINERY.get(), REFINERY);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_VACUUM_DISTILL.get(), VACUUM_DISTILL);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_COKER.get(), COKER);
@@ -726,6 +803,7 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_CATALYTIC_CRACKER.get(), CRACKING);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_CATALYTIC_REFORMER.get(), REFORMING);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_HYDROTREATER.get(), HYDROTREATING);
+        registration.addRecipeCatalyst(HbmBlocks.MACHINE_ALKYLATION.get(), ALKYLATION);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_BLAST_FURNACE.get(), BLAST_FURNACE);
         registration.addRecipeCatalyst(HbmBlocks.MACHINE_BLAST_FURNACE.get(), BLAST_FURNACE_FUEL);
         registration.addRecipeCatalyst(HbmBlocks.FURNACE_IRON.get(), RecipeTypes.SMELTING);
@@ -738,9 +816,16 @@ public class HbmJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(HbmBlocks.WATZ.get(), WATZ_CONSTRUCTION);
         registration.addRecipeCatalyst(HbmBlocks.STRUCT_WATZ_CORE.get(), WATZ_CONSTRUCTION);
         registration.addRecipeCatalyst(HbmItems.BOLTGUN.get(), WATZ_CONSTRUCTION);
-        registration.addRecipeCatalyst(HbmBlocks.ICF.get(), ICF_CONSTRUCTION);
+        registration.addRecipeCatalyst(HbmBlocks.ICF.get(), ICF_WORK);
         registration.addRecipeCatalyst(HbmBlocks.STRUCT_ICF_CORE.get(), ICF_CONSTRUCTION);
-        registration.addRecipeCatalyst(HbmBlocks.ICF_COMPONENT.get(), ICF_CONSTRUCTION, ICF_TOOLING);
+        for (var component : List.of(
+                HbmBlocks.ICF_COMPONENT_SCAFFOLD,
+                HbmBlocks.ICF_COMPONENT_VESSEL,
+                HbmBlocks.ICF_COMPONENT_VESSEL_WELDED,
+                HbmBlocks.ICF_COMPONENT_STRUCTURE,
+                HbmBlocks.ICF_COMPONENT_STRUCTURE_BOLTED)) {
+            registration.addRecipeCatalyst(component.get(), ICF_CONSTRUCTION, ICF_TOOLING);
+        }
         registration.addRecipeCatalyst(HbmItems.BLOWTORCH.get(), ICF_CONSTRUCTION, ICF_TOOLING);
         registration.addRecipeCatalyst(HbmItems.BOLTGUN.get(), ICF_CONSTRUCTION, ICF_TOOLING);
         for (var anvil : HbmBlocks.ANVIL_BLOCKS) {

@@ -4,6 +4,7 @@ import com.reinhardt.hbm.blockentity.PaintableCableBlockEntity;
 import com.reinhardt.hbm.item.ScrewdriverItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -44,8 +46,8 @@ public final class PaintableEnergyCableBlock extends EnergyCableBlock implements
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (ScrewdriverItem.isScrewdriver(stack)) {
-            if (!level.isClientSide && cable.paintBlock() != null) {
-                cable.setPaintBlock(null);
+            if (!level.isClientSide && cable.paintState() != null) {
+                cable.setPaintState(null);
                 ScrewdriverItem.damageTool(stack, level, player, hand);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -57,10 +59,14 @@ public final class PaintableEnergyCableBlock extends EnergyCableBlock implements
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (stack.getItem() instanceof BlockItem blockItem && cable.paintBlock() == null
-                && isAllowedPaint(level, pos, blockItem.getBlock())) {
+        if (stack.getItem() instanceof BlockItem blockItem && cable.paintState() == null) {
+            BlockState paintState = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
+                    .apply(blockItem.getBlock().defaultBlockState());
+            if (!isAllowedPaint(level, pos, paintState)) {
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
             if (!level.isClientSide) {
-                cable.setPaintBlock(blockItem.getBlock());
+                cable.setPaintState(paintState);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -80,10 +86,11 @@ public final class PaintableEnergyCableBlock extends EnergyCableBlock implements
         }
     }
 
-    private boolean isAllowedPaint(Level level, BlockPos pos, Block block) {
-        if (block == this || block == Blocks.GRASS_BLOCK || block.defaultBlockState().getRenderShape() != RenderShape.MODEL) {
+    private boolean isAllowedPaint(Level level, BlockPos pos, BlockState paintState) {
+        Block block = paintState.getBlock();
+        if (block == this || block == Blocks.GRASS_BLOCK || paintState.getRenderShape() != RenderShape.MODEL) {
             return false;
         }
-        return block.defaultBlockState().isSolidRender(level, pos);
+        return paintState.isSolidRender(level, pos);
     }
 }

@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.conglomera",
+  "output": { "fluid": "conglomera", "amount": 1000 },
+  "duration": 70,
+  "input1": { "fluid": "aqueous_nickel", "amount": 250 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:stone_resource_conglomerate" }, "count": 1 }
+}

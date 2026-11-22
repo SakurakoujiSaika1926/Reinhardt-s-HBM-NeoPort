@@ -52,7 +52,8 @@ public class PneumaticTubeBlock extends Block {
         BlockPos pos = context.getClickedPos();
         BlockState state = defaultBlockState();
         for (Direction direction : Direction.values()) {
-            state = state.setValue(property(direction), canConnect(context.getLevel().getBlockState(pos.relative(direction))));
+            state = state.setValue(property(direction), canConnect(
+                    context.getLevel().getBlockState(pos.relative(direction)), direction));
         }
         return state;
     }
@@ -72,7 +73,7 @@ public class PneumaticTubeBlock extends Block {
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
                                   LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return state.setValue(property(direction), canConnect(neighborState));
+        return state.setValue(property(direction), canConnect(neighborState, direction));
     }
 
     @Override
@@ -107,8 +108,14 @@ public class PneumaticTubeBlock extends Block {
         };
     }
 
-    private static boolean canConnect(BlockState state) {
+    private static boolean canConnect(BlockState state, Direction direction) {
         return state.getBlock() instanceof PneumaticTubeBlock
-                || state.getBlock() instanceof PneumaticStorageBlock;
+                || state.getBlock() instanceof PneumaticStorageBlock
+                || state.getBlock() instanceof PipeAnchorBlock anchor
+                && anchor.kind() == PipeAnchorBlock.Kind.PNEUMATIC
+                // The anchor has exactly one physical mouth.  `direction` is
+                // from this tube to the neighboring anchor, while FACING is
+                // the side used to place that anchor against this tube.
+                && state.getValue(PipeAnchorBlock.FACING) == direction;
     }
 }

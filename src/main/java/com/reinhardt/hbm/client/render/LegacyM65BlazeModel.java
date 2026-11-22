@@ -48,7 +48,14 @@ public final class LegacyM65BlazeModel extends EntityModel<LegacyRadBeastEntity>
                              float x, float y, float z, float dx, float dy, float dz,
                              float pivotX, float pivotY, float pivotZ, float xRot) {
         parent.addOrReplaceChild(name,
-                CubeListBuilder.create().texOffs(u, v).mirror().addBox(x, y, z, dx, dy, dz),
+                /*
+                 * In the 1.7.10 source each ModelRenderer.addBox() ran before
+                 * that renderer's mirror=true assignment. ModelBox bakes its
+                 * UVs during addBox(), so those late mirror flags did not
+                 * mirror the authored texture. Keep the modern builder
+                 * unmirrored to preserve the actual legacy UV layout.
+                 */
+                CubeListBuilder.create().texOffs(u, v).addBox(x, y, z, dx, dy, dz),
                 PartPose.offsetAndRotation(pivotX, pivotY, pivotZ, xRot, 0.0F, 0.0F));
         double sin = Math.sin(xRot);
         double cos = Math.cos(xRot);

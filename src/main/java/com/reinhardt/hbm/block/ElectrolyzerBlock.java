@@ -9,9 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +32,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+
+import com.reinhardt.hbm.item.FluidIdentifierItem;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -102,6 +109,28 @@ public class ElectrolyzerBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hitResult
+    ) {
+        if (stack.getItem() instanceof FluidIdentifierItem
+                && level.getBlockEntity(pos) instanceof ElectrolyzerBlockEntity electrolyzer) {
+            if (!level.isClientSide) {
+                electrolyzer.pasteFluidSetting(FluidIdentifierItem.primary(stack), level, player, pos);
+                level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        SoundSource.BLOCKS, 0.25F, 1.2F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         boolean removed = !state.is(newState.getBlock());
         if (removed && level.getBlockEntity(pos) instanceof MachineInventory inventory) {
@@ -164,7 +193,7 @@ public class ElectrolyzerBlock extends Block implements EntityBlock {
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return false;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(context)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, context)) {
             return false;
         }
         return canPlaceOldElectrolyzer(context, corePos, facing);
@@ -181,7 +210,7 @@ public class ElectrolyzerBlock extends Block implements EntityBlock {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!context.getLevel().getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context)) {
                 return false;
             }
         }

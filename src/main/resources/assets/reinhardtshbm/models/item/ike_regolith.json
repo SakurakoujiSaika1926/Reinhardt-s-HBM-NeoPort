@@ -1,0 +1,9 @@
+{
+  "parent": "reinhardtshbm:block/ike_regolith",
+  "overrides": [
+    { "predicate": { "minecraft:custom_model_data": 1 }, "model": "reinhardtshbm:block/ike_regolith_light" },
+    { "predicate": { "minecraft:custom_model_data": 2 }, "model": "reinhardtshbm:block/ike_regolith_dark" },
+    { "predicate": { "minecraft:custom_model_data": 3 }, "model": "reinhardtshbm:block/ike_regolith_cracked" },
+    { "predicate": { "minecraft:custom_model_data": 4 }, "model": "reinhardtshbm:block/ike_regolith_pale" }
+  ]
+}

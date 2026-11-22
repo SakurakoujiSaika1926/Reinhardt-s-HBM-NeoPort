@@ -390,7 +390,13 @@ public final class PileMk2CoreBlockEntity extends BlockEntity {
     }
 
     private int getChannelVerticalIndex(PileChannel channel) {
-        Direction channelRight = channel.direction.getClockWise();
+        // 1.7.10 used ForgeDirection#getRotation(UP) here.  Its rotation
+        // matrix preserves UP/DOWN as vertical directions, whose horizontal
+        // offsets are both zero.  Direction#getClockWise deliberately rejects
+        // vertical directions in modern Minecraft, but control channels are
+        // drilled DOWN and are therefore a valid, normal input here.
+        Direction channelRight = channel.direction.getAxis().isHorizontal()
+                ? channel.direction.getClockWise() : Direction.DOWN;
         int deltaX = (channel.entry.getX() - worldPosition.getX()) * channelRight.getStepX();
         int deltaZ = (channel.entry.getZ() - worldPosition.getZ()) * channelRight.getStepZ();
         int signedDistance = deltaX == 0 ? deltaZ : deltaX;

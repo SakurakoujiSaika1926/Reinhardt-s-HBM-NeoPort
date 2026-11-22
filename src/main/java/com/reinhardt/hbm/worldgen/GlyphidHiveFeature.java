@@ -42,7 +42,7 @@ public final class GlyphidHiveFeature extends Feature<NoneFeatureConfiguration> 
         for (int k = 3; k >= -1; k--) {
             BlockPos support = new BlockPos(x, y - 1 + k, z);
             BlockState state = level.getBlockState(support);
-            if (state.isCollisionShapeFullBlock(level, support)) {
+            if (state.isCollisionShapeFullBlock(level, support) && state.isSolidRender(level, support)) {
                 GlyphidHiveGenerator.generateSmall(level, x, y + k, z,
                         random, random.nextInt(10) == 0, true);
                 return true;

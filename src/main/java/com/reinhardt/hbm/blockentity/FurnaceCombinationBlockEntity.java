@@ -9,6 +9,7 @@ import com.reinhardt.hbm.pollution.HbmPollution;
 import com.reinhardt.hbm.pollution.HbmPollutionConstants;
 import com.reinhardt.hbm.pollution.HbmPollutionType;
 import com.reinhardt.hbm.recipe.CombinationOvenRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
@@ -416,14 +417,14 @@ public class FurnaceCombinationBlockEntity extends BlockEntity implements Machin
     }
 
     private void setupTank() {
-        Optional<net.minecraft.world.item.crafting.RecipeHolder<CombinationOvenRecipe>> holder = currentRecipe();
-        if (holder.isEmpty()) {
+        Optional<CombinationOvenRecipe> recipeResult = currentRecipe();
+        if (recipeResult.isEmpty()) {
             if (this.tank.amount() == 0) {
                 this.tank.clear();
             }
             return;
         }
-        CombinationOvenRecipe recipe = holder.get().value();
+        CombinationOvenRecipe recipe = recipeResult.get();
         if (recipe.hasFluid() && (this.tank.amount() == 0 || this.tank.type() == recipe.fluid().fluid())) {
             this.tank.setType(recipe.fluid().fluid());
         } else if (!recipe.hasFluid() && this.tank.amount() == 0) {
@@ -433,8 +434,8 @@ public class FurnaceCombinationBlockEntity extends BlockEntity implements Machin
 
     private void process(Level level) {
         this.working = false;
-        Optional<net.minecraft.world.item.crafting.RecipeHolder<CombinationOvenRecipe>> holder = currentRecipe();
-        if (holder.isEmpty() || !canProcess(holder.get().value())) {
+        Optional<CombinationOvenRecipe> recipeResult = currentRecipe();
+        if (recipeResult.isEmpty() || !canProcess(recipeResult.get())) {
             this.progress = 0;
             return;
         }
@@ -457,7 +458,7 @@ public class FurnaceCombinationBlockEntity extends BlockEntity implements Machin
         }
 
         this.progress -= PROCESS_TIME;
-        CombinationOvenRecipe recipe = holder.get().value();
+        CombinationOvenRecipe recipe = recipeResult.get();
         this.items.get(INPUT_SLOT).shrink(1);
         if (this.items.get(INPUT_SLOT).isEmpty()) {
             this.items.set(INPUT_SLOT, ItemStack.EMPTY);
@@ -580,29 +581,29 @@ public class FurnaceCombinationBlockEntity extends BlockEntity implements Machin
         }
     }
 
-    private Optional<net.minecraft.world.item.crafting.RecipeHolder<CombinationOvenRecipe>> currentRecipe() {
+    private Optional<CombinationOvenRecipe> currentRecipe() {
         return recipeFor(this.items.get(INPUT_SLOT));
     }
 
-    private Optional<net.minecraft.world.item.crafting.RecipeHolder<CombinationOvenRecipe>> recipeFor(ItemStack stack) {
+    private Optional<CombinationOvenRecipe> recipeFor(ItemStack stack) {
         if (this.level == null || stack.isEmpty()) {
             return Optional.empty();
+        }
+        Optional<CombinationOvenRecipe> celestial = CelestialBedrockOreProcessing.combination(stack);
+        if (celestial.isPresent()) {
+            return celestial;
         }
         SingleRecipeInput input = new SingleRecipeInput(stack);
         return this.level.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.COMBINATION_OVEN.get())
                 .stream()
                 .filter(holder -> holder.value().matches(input, this.level))
+                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
                 .findFirst();
     }
 
     private boolean isFillableContainer(ItemStack stack) {
-        return !stack.isEmpty()
-                && HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                this.tank,
-                output -> canPlaceOutput(CONTAINER_OUTPUT_SLOT, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, this.tank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

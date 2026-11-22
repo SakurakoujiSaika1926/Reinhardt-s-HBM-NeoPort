@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
-import com.reinhardt.hbm.item.BedrockOreItem.Type;
 import com.reinhardt.hbm.network.PlayerInformPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -9,8 +8,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
-
-import java.util.Locale;
 
 /** Direct equivalent of ItemOreDensityScanner's persistent bedrock-ore readout. */
 public final class LegacyOreDensityScannerItem extends Item {
@@ -24,32 +21,68 @@ public final class LegacyOreDensityScannerItem extends Item {
             return;
         }
 
+        CelestialBedrockOres.Body body = CelestialBedrockOres.bodyFor(level);
+        if (body == CelestialBedrockOres.Body.KERBIN) {
+            scanLegacyOverworld(player);
+            return;
+        }
+
         double totalLevel = 0.0D;
-        for (Type type : Type.values()) {
-            double levelValue = BedrockOreBaseItem.getOreLevel(player.getBlockX(), player.getBlockZ(), type);
+        for (CelestialBedrockOres.Definition definition : CelestialBedrockOres.definitions(body)) {
+            double levelValue = CelestialBedrockOres.oreLevel(level.getServer().getWorldData().worldGenOptions().seed(), body,
+                    player.getBlockX(), player.getBlockZ(), definition);
             String density = densityKey(levelValue);
+            PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
+                    777 + definition.index(),
+                    "message.reinhardtshbm.ore_density_scanner.entry",
+                    densityColor(levelValue),
+                    4000,
+                    "@item.reinhardtshbm.bedrock_ore_new.type." + definition.suffix() + ".name",
+                    Double.toString((int) (levelValue * 100.0D) / 100.0D),
+                    "@" + density
+            ));
+            totalLevel += levelValue;
+        }
+
+        totalLevel /= CelestialBedrockOres.definitions(body).size();
+        int tier = boreTier(totalLevel);
+        HbmFluidDefinition fluid = boreFluid(totalLevel);
+        PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
+                777 + CelestialBedrockOres.definitions().size(),
+                "message.reinhardtshbm.ore_density_scanner.summary",
+                0xFFFF55,
+                4000,
+                Integer.toString(tier),
+                fluid == null ? "" : " - " + boreFluidAmount(totalLevel) + "mB ",
+                fluid == null ? "" : "@" + fluid.translationKey()
+        ));
+    }
+
+    private static void scanLegacyOverworld(ServerPlayer player) {
+        double totalLevel = 0.0D;
+        for (BedrockOreItem.Type type : BedrockOreItem.Type.values()) {
+            double levelValue = LegacyBedrockOreData.amount(player.getBlockX(), player.getBlockZ(), type);
             PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
                     777 + type.ordinal(),
                     "message.reinhardtshbm.ore_density_scanner.entry",
                     densityColor(levelValue),
                     4000,
                     "@item.reinhardtshbm.bedrock_ore_new.type." + type.id() + ".name",
-                    String.format(Locale.ROOT, "%.2f", levelValue),
-                    "@" + density
+                    Double.toString((int) (levelValue * 100.0D) / 100.0D),
+                    "@" + densityKey(levelValue)
             ));
             totalLevel += levelValue;
         }
 
-        totalLevel /= Type.values().length;
-        int tier = boreTier(totalLevel);
+        totalLevel /= BedrockOreItem.Type.values().length;
         HbmFluidDefinition fluid = boreFluid(totalLevel);
         PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
-                777 + Type.values().length,
+                777 + BedrockOreItem.Type.values().length,
                 "message.reinhardtshbm.ore_density_scanner.summary",
                 0xFFFF55,
                 4000,
-                Integer.toString(tier),
-                fluid == null ? "" : " - 2000mB ",
+                Integer.toString(boreTier(totalLevel)),
+                fluid == null ? "" : " - " + boreFluidAmount(totalLevel) + "mB ",
                 fluid == null ? "" : "@" + fluid.translationKey()
         ));
     }
@@ -87,5 +120,9 @@ public final class LegacyOreDensityScannerItem extends Item {
         if (density > 1.0D) return com.reinhardt.hbm.registry.HbmFluids.byName("sulfuric_acid").orElse(null);
         if (density > 0.75D) return com.reinhardt.hbm.registry.HbmFluids.byName("water").orElse(null);
         return null;
+    }
+
+    private static int boreFluidAmount(double density) {
+        return density > 1.5D ? 2000 : 1000;
     }
 }

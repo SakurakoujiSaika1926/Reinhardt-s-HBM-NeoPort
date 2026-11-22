@@ -11,6 +11,7 @@ import com.reinhardt.hbm.util.HbmFluidTooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -61,12 +62,10 @@ public final class SoyuzLaunchpadScreen extends AbstractContainerScreen<SoyuzLau
                     SoyuzLaunchpadBlockEntity.MAX_POWER)), mouseX, mouseY);
         }
         if (isHovering(79, 52, 18, 18, mouseX, mouseY)) {
-            graphics.renderComponentTooltip(this.font, List.of(Component.translatable(
-                    "tooltip.reinhardtshbm.launchpad_soyuz.cargo")), mouseX, mouseY);
+            graphics.renderComponentTooltip(this.font, modeTooltip("cargo"), mouseX, mouseY);
         }
         if (isHovering(97, 52, 18, 18, mouseX, mouseY)) {
-            graphics.renderComponentTooltip(this.font, List.of(Component.translatable(
-                    "tooltip.reinhardtshbm.launchpad_soyuz.satellite")), mouseX, mouseY);
+            graphics.renderComponentTooltip(this.font, modeTooltip("satellite"), mouseX, mouseY);
         }
     }
 
@@ -129,6 +128,18 @@ public final class SoyuzLaunchpadScreen extends AbstractContainerScreen<SoyuzLau
         if (orbital > 0) {
             graphics.blit(TEXTURE, this.leftPos + 79, this.topPos + 25,
                     210 + (orbital - 1) * 18, 8, 18, 18, 256, 256);
+        }
+
+        graphics.blit(TEXTURE, this.leftPos + 97, this.topPos + 79,
+                this.menu.loadedType() == -1 ? 210 : 228, 8, 18, 18, 256, 256);
+        if (this.menu.cargoMode()) {
+            graphics.blit(TEXTURE, this.leftPos + 79, this.topPos + 79,
+                    this.menu.hasMachineItem(SoyuzLaunchpadBlockEntity.SLOT_DESIGNATOR) ? 228 : 210,
+                    8, 18, 18, 256, 256);
+        } else {
+            graphics.blit(TEXTURE, this.leftPos + 97, this.topPos + 25,
+                    this.menu.hasMachineItem(SoyuzLaunchpadBlockEntity.SLOT_SATELLITE) ? 228 : 210,
+                    8, 18, 18, 256, 256);
         }
         if (this.menu.status() == SoyuzLaunchpadBlockEntity.SoyuzStatus.LAUNCHING) {
             graphics.blit(TEXTURE, this.leftPos + 88, this.topPos + 97,
@@ -211,5 +222,18 @@ public final class SoyuzLaunchpadScreen extends AbstractContainerScreen<SoyuzLau
 
     private static HbmFluidDefinition oxygen() {
         return HbmFluids.byName("oxygen").orElse(HbmFluids.none());
+    }
+
+    private static List<Component> modeTooltip(String mode) {
+        String key = "tooltip.reinhardtshbm.launchpad_soyuz." + mode;
+        List<Component> lines = new java.util.ArrayList<>();
+        lines.add(Component.translatable(key + ".title").withStyle(ChatFormatting.DARK_RED));
+        for (int index = 1; index <= 3; index++) {
+            String line = Component.translatable(key + ".line" + index).getString();
+            if (!line.isEmpty()) {
+                lines.add(Component.translatable(key + ".line" + index).withStyle(ChatFormatting.GRAY));
+            }
+        }
+        return lines;
     }
 }

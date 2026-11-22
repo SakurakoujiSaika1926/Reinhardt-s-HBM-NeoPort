@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.foundry.FoundryMaterial;
+import com.reinhardt.hbm.foundry.FoundryMaterialItems;
 import com.reinhardt.hbm.foundry.FoundryMaterialShapes;
 import com.reinhardt.hbm.foundry.FoundryShape;
 import com.reinhardt.hbm.registry.HbmItems;
@@ -126,7 +127,9 @@ public class FoundryMoldItem extends Item {
         }
 
         ItemStack preferred;
-        if (isIndependentFoundryShape(shape)) {
+        if (shape == FoundryShape.INGOT && FoundryMaterialItems.supportsRawIngot(material)) {
+            preferred = item(FoundryMaterialItems.rawIngotItemPath(material), count);
+        } else if (isIndependentFoundryShape(shape)) {
             preferred = item(HbmItems.independentFoundryItemPath(shape, material), count);
         } else {
             String prefix = switch (shape) {

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=y": { "model": "reinhardtshbm:block/eu_log" },
+    "axis=z": { "model": "reinhardtshbm:block/eu_log", "x": 90 },
+    "axis=x": { "model": "reinhardtshbm:block/eu_log", "x": 90, "y": 90 }
+  }
+}

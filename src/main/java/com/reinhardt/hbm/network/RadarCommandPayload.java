@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.network;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.menu.RadarMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -42,7 +42,7 @@ public record RadarCommandPayload(BlockPos pos, int relaySlot, int targetEntityI
             return;
         }
         BlockEntity entity = player.level().getBlockEntity(payload.pos());
-        if (!(entity instanceof LegacyMachineBlockEntity machine)
+        if (!(entity instanceof RadarMachineBlockEntity machine)
                 || (!machine.machineId().equals("machine_radar") && !machine.machineId().equals("machine_radar_large"))
                 || !menu.stillValid(player)) {
             return;

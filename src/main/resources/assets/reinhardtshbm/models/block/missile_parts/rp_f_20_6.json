@@ -1,0 +1,1 @@
+{ "loader": "neoforge:obj", "model": "reinhardtshbm:models/obj/missile_parts/rp_f_20_6.obj", "mtl_override": "reinhardtshbm:models/obj/missile_parts/rp_f_20_6.mtl", "automatic_culling": false, "shade_quads": true, "flip_v": true, "textures": { "particle": "reinhardtshbm:models/missile_parts/fuselages/mp_f_20_kerosene_usa" } }

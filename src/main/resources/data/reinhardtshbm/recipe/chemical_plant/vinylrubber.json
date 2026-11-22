@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.vinylrubber",
+  "duration": 100,
+  "power": 400,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "vinyl", "amount": 500, "pressure": 2, "pressure_528_only": true },
+    { "fluid": "unsaturateds", "amount": 400 }
+  ],
+  "output_items": [ { "id": "reinhardtshbm:ingot_rubber", "count": 2 } ],
+  "output_fluids": []
+}

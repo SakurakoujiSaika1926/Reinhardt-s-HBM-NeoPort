@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer.sodalite",
+  "ingredient": { "item": "reinhardtshbm:saltleaf" },
+  "input_count": 5,
+  "acid": { "fluid": "scutterblood", "amount": 1000 },
+  "duration": 600,
+  "result": { "id": "reinhardtshbm:gem_sodalite" }
+}

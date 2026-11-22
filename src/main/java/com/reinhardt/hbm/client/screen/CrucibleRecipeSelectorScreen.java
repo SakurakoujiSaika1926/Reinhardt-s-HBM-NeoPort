@@ -3,13 +3,16 @@ package com.reinhardt.hbm.client.screen;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.client.search.JechSearchCompat;
 import com.reinhardt.hbm.client.screen.widget.SearchEditBox;
+import com.reinhardt.hbm.foundry.FoundryMaterial;
 import com.reinhardt.hbm.item.ScrapsItem;
 import com.reinhardt.hbm.menu.CrucibleMenu;
 import com.reinhardt.hbm.recipe.CrucibleRecipe;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -292,16 +295,33 @@ public class CrucibleRecipeSelectorScreen extends Screen {
             return true;
         }
         for (CrucibleRecipe.MaterialIngredient ingredient : recipe.input()) {
-            if (JechSearchCompat.contains(materialSearchText(ingredient), query)) {
+            if (JechSearchCompat.contains(materialSearchText(ingredient), query)
+                    || matchesStoneResource(ingredient.material(), query)) {
                 return true;
             }
         }
         for (CrucibleRecipe.MaterialIngredient ingredient : recipe.output()) {
-            if (JechSearchCompat.contains(materialSearchText(ingredient), query)) {
+            if (JechSearchCompat.contains(materialSearchText(ingredient), query)
+                    || matchesStoneResource(ingredient.material(), query)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean matchesStoneResource(FoundryMaterial material, String query) {
+        ItemStack source = switch (material.name()) {
+            case "hematite" -> new ItemStack(HbmBlocks.STONE_RESOURCE_HEMATITE.get());
+            case "malachite" -> new ItemStack(HbmBlocks.STONE_RESOURCE_MALACHITE.get());
+            default -> ItemStack.EMPTY;
+        };
+        if (source.isEmpty()) {
+            return false;
+        }
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(source.getItem());
+        return JechSearchCompat.contains(source.getHoverName().getString(), query)
+                || (itemId != null && JechSearchCompat.contains(itemId.toString(), query))
+                || (itemId != null && JechSearchCompat.contains(itemId.getPath(), query));
     }
 
     private int recipeAt(int mouseX, int mouseY) {

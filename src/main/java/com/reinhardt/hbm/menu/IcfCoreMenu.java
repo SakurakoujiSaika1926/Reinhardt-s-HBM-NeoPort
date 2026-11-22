@@ -63,6 +63,7 @@ public final class IcfCoreMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, PLAYER_START, HOTBAR_END, true)) {
                 return ItemStack.EMPTY;
             }
+            slot.onTake(player, stack);
         } else if (stack.getItem() instanceof FluidIdentifierItem) {
             if (!moveItemStackTo(stack, IcfCoreBlockEntity.IDENTIFIER_SLOT, IcfCoreBlockEntity.IDENTIFIER_SLOT + 1, false)) {
                 return ItemStack.EMPTY;
@@ -141,12 +142,10 @@ public final class IcfCoreMenu extends AbstractContainerMenu {
     private static final class ActiveSlot extends Slot {
         ActiveSlot(Container container, int index, int x, int y) { super(container, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return false; }
-        @Override public boolean mayPickup(Player player) { return false; }
     }
 
-    private static final class TakeOnlySlot extends Slot {
+    private static final class TakeOnlySlot extends LegacyAchievementOutputSlot {
         TakeOnlySlot(Container container, int index, int x, int y) { super(container, index, x, y); }
-        @Override public boolean mayPlace(ItemStack stack) { return false; }
     }
 
     private static final class IdentifierSlot extends ValidatedSlot {

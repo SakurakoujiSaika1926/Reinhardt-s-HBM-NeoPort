@@ -24,6 +24,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -132,6 +133,11 @@ public final class HbmFluids {
         if (fluid == null) {
             return Optional.empty();
         }
+        // NeoForge registers this vanilla fluid only when a mod opts in. Map
+        // it to pipe-routing metadata without creating a second fluid entry.
+        if (fluid == NeoForgeMod.MILK.value() || fluid == NeoForgeMod.FLOWING_MILK.value()) {
+            return Optional.ofNullable(BY_NAME.get("milk"));
+        }
         HbmFluidDefinition vanilla = VANILLA_FLUIDS.get(fluid);
         if (vanilla != null) {
             return Optional.of(vanilla);
@@ -173,6 +179,9 @@ public final class HbmFluids {
         }
         if (definition.name().equals("lava")) {
             return Fluids.LAVA;
+        }
+        if (definition.name().equals("milk")) {
+            return NeoForgeMod.MILK.value();
         }
         HbmFluidEntry entry = ENTRIES.get(definition.name());
         return entry == null ? Fluids.EMPTY : entry.source().get();
@@ -227,6 +236,8 @@ public final class HbmFluids {
         HbmFluidDefinition lava = BY_NAME.get("lava");
         VANILLA_FLUIDS.put(Fluids.WATER, water);
         VANILLA_FLUIDS.put(Fluids.FLOWING_WATER, water);
+        // Do not register a second HBM lava. Internal HBM tanks/recipes still resolve
+        // minecraft:lava to this legacy definition (including its 1200 C temperature).
         VANILLA_FLUIDS.put(Fluids.LAVA, lava);
         VANILLA_FLUIDS.put(Fluids.FLOWING_LAVA, lava);
     }
@@ -339,6 +350,9 @@ public final class HbmFluids {
             case "schrabidic" -> (DeferredBlock) HbmBlocks.SCHRABIDIC_BLOCK;
             case "rad_lava_fluid" -> (DeferredBlock) HbmBlocks.RAD_LAVA_BLOCK;
             case "sulfuric_acid" -> (DeferredBlock) HbmBlocks.SULFURIC_ACID_BLOCK;
+            case "mercury" -> (DeferredBlock) HbmBlocks.MERCURY_BLOCK;
+            case "bromine" -> (DeferredBlock) HbmBlocks.BROMINE_BLOCK;
+            case "ccl" -> (DeferredBlock) HbmBlocks.CCL_BLOCK;
             default -> null;
         };
     }

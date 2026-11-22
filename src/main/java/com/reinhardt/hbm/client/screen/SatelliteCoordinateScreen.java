@@ -73,7 +73,6 @@ public final class SatelliteCoordinateScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, WIDTH, HEIGHT, 256, 256);
         if (this.xField.isFocused()) {
             graphics.blit(TEXTURE, this.leftPos + 61, this.topPos + 16, 0, 126, 54, 18, 256, 256);
@@ -89,6 +88,19 @@ public final class SatelliteCoordinateScreen extends Screen {
             graphics.blit(TEXTURE, this.leftPos + 120, this.topPos + 25, 194, 0, 7, 7, 256, 256);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Screen.render() calls this automatically. This compact handheld
+        // panel intentionally renders directly over the world, like the
+        // other HUD-style satellite controls, without the default blur/dim.
+    }
+
+    @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Keep the post-process blur disabled if another screen render path
+        // invokes the dedicated blur hook directly.
     }
 
     @Override

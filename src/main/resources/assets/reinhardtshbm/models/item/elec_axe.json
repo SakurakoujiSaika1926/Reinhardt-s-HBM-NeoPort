@@ -1,6 +1,6 @@
 {
     "textures":  {
-                     "layer0":  "reinhardtshbm:item/elec_axe"
+                     "layer0":  "reinhardtshbm:item/elec_chainsaw_anim"
                  },
-    "parent":  "minecraft:item/generated"
+    "parent":  "minecraft:item/handheld"
 }

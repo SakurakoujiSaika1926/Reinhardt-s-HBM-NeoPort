@@ -33,7 +33,7 @@ import com.reinhardt.hbm.item.LegacyShieldArmorModItem;
 import com.reinhardt.hbm.item.LegacyOreDensityScannerItem;
 import com.reinhardt.hbm.item.LegacyPotatosBatteryItem;
 import com.reinhardt.hbm.item.PortableCapacitorItem;
-import com.reinhardt.hbm.item.LegacySurveyScannerItem;
+import com.reinhardt.hbm.item.SurveyScannerItem;
 import com.reinhardt.hbm.item.LegacyTeslaArmorModItem;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.BombPartItem;
@@ -53,7 +53,10 @@ import com.reinhardt.hbm.item.CombustionPistonSetItem;
 import com.reinhardt.hbm.item.ColtanCompassItem;
 import com.reinhardt.hbm.item.CounterfeitKeyKitItem;
 import com.reinhardt.hbm.item.ConveyorWandItem;
+import com.reinhardt.hbm.item.CelestialTimeWandItem;
 import com.reinhardt.hbm.item.CustomMissileItem;
+import com.reinhardt.hbm.item.CustomRocketItem;
+import com.reinhardt.hbm.item.LambdaRocketItem;
 import com.reinhardt.hbm.item.DrillbitItem;
 import com.reinhardt.hbm.item.DefuserItem;
 import com.reinhardt.hbm.item.HbmAxeItem;
@@ -90,6 +93,7 @@ import com.reinhardt.hbm.item.BoltgunItem;
 import com.reinhardt.hbm.item.GuideBookItem;
 import com.reinhardt.hbm.item.HbmFluidDuctItem;
 import com.reinhardt.hbm.item.LegacyVariantItem;
+import com.reinhardt.hbm.item.RawMaterialNuggetItem;
 import com.reinhardt.hbm.item.LargeGearItem;
 import com.reinhardt.hbm.item.LegacyToolingItem;
 import com.reinhardt.hbm.item.LiquidatorArmorItem;
@@ -118,7 +122,7 @@ import com.reinhardt.hbm.item.LegacyDemonCoreItem;
 import com.reinhardt.hbm.item.LegacyDefuserArmorModItem;
 import com.reinhardt.hbm.item.LegacyDropItem;
 import com.reinhardt.hbm.item.LegacyEnergyDrinkItem;
-import com.reinhardt.hbm.item.LegacyEuphemiumArmorItem;
+import com.reinhardt.hbm.item.EuphemiumArmorItem;
 import com.reinhardt.hbm.item.LegacyFlaskItem;
 import com.reinhardt.hbm.item.LegacySchraraniumItem;
 import com.reinhardt.hbm.item.LegacyUnstableItem;
@@ -131,7 +135,7 @@ import com.reinhardt.hbm.item.LegacyMatchItem;
 import com.reinhardt.hbm.item.LegacyMarshmallowItem;
 import com.reinhardt.hbm.item.LegacyMissileItem;
 import com.reinhardt.hbm.item.LegacyN2ChargeItem;
-import com.reinhardt.hbm.item.LegacyNo9ArmorItem;
+import com.reinhardt.hbm.item.No9ArmorItem;
 import com.reinhardt.hbm.item.LegacyPillItem;
 import com.reinhardt.hbm.item.LegacyPipetteItem;
 import com.reinhardt.hbm.item.LegacyRangeDesignatorItem;
@@ -141,6 +145,7 @@ import com.reinhardt.hbm.item.LegacyWrenchItem;
 import com.reinhardt.hbm.item.LegacySatelliteToolItem;
 import com.reinhardt.hbm.item.LegacySatelliteCoordinateItem;
 import com.reinhardt.hbm.item.LegacyJetpackItem;
+import com.reinhardt.hbm.item.ModularJetpackItem;
 import com.reinhardt.hbm.item.LegacyWingsItem;
 import com.reinhardt.hbm.item.LegacyPeasItem;
 import com.reinhardt.hbm.item.LegacyGlitchItem;
@@ -159,7 +164,7 @@ import com.reinhardt.hbm.item.GlyphidSpawnEggItem;
 import com.reinhardt.hbm.entity.GlyphidEntity;
 import com.reinhardt.hbm.item.LegacyDroneItem;
 import com.reinhardt.hbm.item.LegacyDroneLinkerItem;
-import com.reinhardt.hbm.item.LegacyBombCallerItem;
+import com.reinhardt.hbm.item.BombCallerItem;
 import com.reinhardt.hbm.item.LegacyBobmazonItem;
 import com.reinhardt.hbm.item.LegacyClayTabletItem;
 import com.reinhardt.hbm.item.LegacySpecialFoodItem;
@@ -172,7 +177,7 @@ import com.reinhardt.hbm.item.HealthArmorModItem;
 import com.reinhardt.hbm.item.HbmRecordItem;
 import com.reinhardt.hbm.item.FusionCoreItem;
 import com.reinhardt.hbm.item.ArmorInsertItem;
-import com.reinhardt.hbm.item.LegacyChainsawItem;
+import com.reinhardt.hbm.item.ChainsawItem;
 import com.reinhardt.hbm.item.LegacyContainerRemainderItem;
 import com.reinhardt.hbm.item.LegacyFillWandItem;
 import com.reinhardt.hbm.item.LittleBoyKitItem;
@@ -222,10 +227,12 @@ import com.reinhardt.hbm.item.StructureWandItem;
 import com.reinhardt.hbm.item.TemplateFolderItem;
 import com.reinhardt.hbm.item.ToolboxItem;
 import com.reinhardt.hbm.item.TeleLinkItem;
+import com.reinhardt.hbm.item.TransporterLinkerItem;
 import com.reinhardt.hbm.item.TurretAmmoItem;
 import com.reinhardt.hbm.item.TurretBiometryItem;
 import com.reinhardt.hbm.item.WatzPelletItem;
 import com.reinhardt.hbm.item.WasteFuelItem;
+import com.reinhardt.hbm.item.VotvDriveItem;
 import com.reinhardt.hbm.item.WiringRedCopperItem;
 import com.reinhardt.hbm.item.ZirnoxRodItem;
 import com.reinhardt.hbm.item.SoyuzItem;
@@ -249,6 +256,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.EitherHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxPlayable;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.food.FoodProperties;
@@ -301,6 +309,11 @@ public final class HbmItems {
     public static final List<DeferredItem<Item>> BEDROCK_ORE_FRAGMENTS = new ArrayList<>();
     public static final List<DeferredItem<Item>> RAW_ORES = new ArrayList<>();
     public static final List<DeferredItem<Item>> MINERAL_CRYSTALS = new ArrayList<>();
+    /** Flattened source-space mineral clumps (the old six metadata forms). */
+    public static final Map<String, DeferredItem<Item>> MINERAL_CLUMPS = materialVariants(
+            MISC_MATERIALS, "clump",
+            "peroxide", "nitric", "sulfuric", "solvent", "hydrochloric", "schrabidic"
+    );
     public static final List<DeferredItem<Item>> MACHINE_COMPONENTS = new ArrayList<>();
     public static final List<DeferredItem<Item>> TOOL_ITEMS = new ArrayList<>();
     public static final List<DeferredItem<Item>> FOUNDRY_ITEMS = new ArrayList<>();
@@ -459,6 +472,7 @@ public final class HbmItems {
     private static final Set<String> PORTED_LEGACY_RBMK_FUEL_IDS = Set.of(
             "rbmk_fuel_balefire", "rbmk_fuel_balefire_gold", "rbmk_fuel_drx", "rbmk_fuel_flashlead",
             "rbmk_fuel_hea241", "rbmk_fuel_hea242", "rbmk_fuel_heaus", "rbmk_fuel_hen", "rbmk_fuel_hep",
+            "rbmk_fuel_bk247", "rbmk_fuel_lecm", "rbmk_fuel_mecm", "rbmk_fuel_hecm",
             "rbmk_fuel_hep241", "rbmk_fuel_hes", "rbmk_fuel_heu233", "rbmk_fuel_heu235", "rbmk_fuel_lea",
             "rbmk_fuel_leaus", "rbmk_fuel_lep", "rbmk_fuel_les", "rbmk_fuel_mea", "rbmk_fuel_men",
             "rbmk_fuel_mep", "rbmk_fuel_mes", "rbmk_fuel_meu", "rbmk_fuel_mox", "rbmk_fuel_po210be",
@@ -469,6 +483,7 @@ public final class HbmItems {
     /** Exact standalone 1.7.10 RBMK pellet registrations. */
     private static final Set<String> PORTED_LEGACY_RBMK_PELLET_IDS = Set.of(
             "rbmk_pellet_balefire", "rbmk_pellet_balefire_gold", "rbmk_pellet_drx", "rbmk_pellet_flashlead",
+            "rbmk_pellet_bk247", "rbmk_pellet_lecm", "rbmk_pellet_mecm", "rbmk_pellet_hecm",
             "rbmk_pellet_hea241", "rbmk_pellet_hea242", "rbmk_pellet_heaus", "rbmk_pellet_hen",
             "rbmk_pellet_hep239", "rbmk_pellet_hep241", "rbmk_pellet_hes", "rbmk_pellet_heu233",
             "rbmk_pellet_heu235", "rbmk_pellet_lea", "rbmk_pellet_leaus", "rbmk_pellet_lep", "rbmk_pellet_les",
@@ -509,9 +524,70 @@ public final class HbmItems {
     public static final DeferredItem<Item> INGOT_PLUTONIUM = ingot("ingot_plutonium", Rarity.UNCOMMON);
     public static final DeferredItem<Item> INGOT_SCHRABIDIUM = ingot("ingot_schrabidium", Rarity.RARE);
     public static final DeferredItem<Item> INGOT_STEEL = ingot("ingot_steel");
+    /** 1.7.10 space-travel extension alloy used by orbit life-support hardware. */
+    public static final DeferredItem<Item> INGOT_STAINLESS = ingot("ingot_stainless");
     public static final DeferredItem<Item> INGOT_TH232 = ingot("ingot_th232");
     public static final DeferredItem<Item> INGOT_ALUMINIUM = ingot("ingot_aluminium");
     public static final DeferredItem<Item> INGOT_TITANIUM = ingot("ingot_titanium");
+    /** Space-fork nickel is exposed through common tags for cross-mod use. */
+    public static final DeferredItem<Item> INGOT_NICKEL = ingot("ingot_nickel");
+    public static final DeferredItem<Item> NUGGET_NICKEL = material(NUGGET_MATERIALS, "nugget_nickel");
+    public static final DeferredItem<Item> NUGGET_RAW = material(
+            NUGGET_MATERIALS, "nugget_raw", () -> new RawMaterialNuggetItem(new Item.Properties())
+    );
+    public static final DeferredItem<Item> POWDER_NICKEL = material(POWDER_MATERIALS, "powder_nickel");
+    /** Legacy mineral-concentrate output used by source-space minsol processing. */
+    public static final DeferredItem<Item> MINERAL_DUST = material(POWDER_MATERIALS, "mineral_dust");
+    public static final DeferredItem<Item> PLATE_NICKEL = material(PLATE_MATERIALS, "plate_nickel");
+    /** Space-fork niobium crystallization output, restored with its source ore. */
+    public static final DeferredItem<Item> CRYSTAL_NIOBIUM = mineralCrystal("crystal_niobium");
+    /** Exact source-space centrifuge output for mineral solution. */
+    public static final DeferredItem<Item> CRYSTAL_CLEANED = mineralCrystal("crystal_cleaned");
+    /** Restored from the space fork as the rare niobium-crystal centrifuge byproduct. */
+    public static final DeferredItem<Item> INGOT_HAFNIUM = ingot("ingot_hafnium");
+    public static final DeferredItem<Item> NUGGET_HAFNIUM = material(NUGGET_MATERIALS, "nugget_hafnium");
+    /** Present in the space fork's mineral-set conversion recipes. */
+    public static final DeferredItem<Item> NUGGET_LANTHANIUM = material(NUGGET_MATERIALS, "nugget_lanthanium");
+    public static final DeferredItem<Item> INGOT_ZINC = ingot("ingot_zinc");
+    public static final DeferredItem<Item> NUGGET_ZINC = material(NUGGET_MATERIALS, "nugget_zinc");
+    public static final DeferredItem<Item> POWDER_ZINC = material(POWDER_MATERIALS, "powder_zinc");
+    public static final DeferredItem<Item> POWDER_COKE = material(
+            POWDER_MATERIALS, "powder_coke",
+            () -> new LegacyVariantItem(new Item.Properties(), "powder_coke",
+                    LegacyVariantItem.variants("coal", "lignite", "petroleum"))
+    );
+    /** Laythe coral harvest; used by the source-space branch's aquatic flora. */
+    public static final DeferredItem<Item> POWDER_CALCIUM = material(POWDER_MATERIALS, "powder_calcium");
+    /** The exact 1.7.10 Laythe plant yield (2 hunger, 0.5 saturation modifier). */
+    public static final DeferredItem<Item> SALTLEAF = material(MISC_MATERIALS, "saltleaf",
+            () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.5F).build())));
+    /** Laythe scutterfish drop; its hydrochloric-acid mixer route makes scutterblood. */
+    public static final DeferredItem<Item> SCUTTERTAIL = material(MISC_MATERIALS, "scuttertail");
+    public static final DeferredItem<Item> LEAF_RUBBER = material(MISC_MATERIALS, "leaf_rubber");
+    public static final DeferredItem<Item> LEAF_PET = material(MISC_MATERIALS, "leaf_pet");
+    /** 1.7.10's edible Tekto paraffin seed, which also places the space crop. */
+    public static final DeferredItem<Item> PARAFFIN_SEEDS = coreItem("paraffin_seeds", () ->
+            new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_PARAFFIN.get(), new Item.Properties()
+                    .food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.2F).build())));
+    /** Space-fork edible crops; food values and crop links follow its ItemSeedFood declarations. */
+    public static final DeferredItem<Item> STRAWBERRY = legacyItem("strawberry", () ->
+            new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_STRAWBERRY.get(),
+                    new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
+    public static final DeferredItem<Item> MINT_LEAVES = legacyItem("mint_leaves", () ->
+            new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_MINT.get(),
+                    new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
+    public static final DeferredItem<Item> BEAN_RAW = legacyItem("bean_raw", () ->
+            new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_COFFEE.get(),
+                    new Item.Properties().food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.2F).build())));
+    public static final DeferredItem<Item> BEAN_ROAST = legacyItem("bean_roast", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> POWDER_COFFEE = legacyItem("powder_coffee", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> TEASEEDS = legacyItem("teaseeds", () ->
+            new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_TEA.get(),
+                    new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).build())));
+    public static final DeferredItem<Item> TEA_LEAF = legacyItem("tea_leaf", () -> new Item(new Item.Properties()));
+    // Present in the 1.7.10 space-travel branch as an autogen wire material.
+    // Zinc intentionally has no plate form in either legacy source tree.
+    public static final DeferredItem<Item> WIRE_ZINC = material(MISC_MATERIALS, "wire_zinc");
     public static final DeferredItem<Item> INGOT_TUNGSTEN = ingot("ingot_tungsten");
     public static final DeferredItem<Item> INGOT_TUNGSTEN_CARBIDE = ingot("ingot_tungsten_carbide");
     public static final DeferredItem<Item> INGOT_LEAD = ingot("ingot_lead");
@@ -549,6 +625,13 @@ public final class HbmItems {
     public static final DeferredItem<Item> POWDER_AU198 = material(POWDER_MATERIALS, "powder_au198");
     public static final DeferredItem<Item> POWDER_AU198_TINY = material(POWDER_MATERIALS, "powder_au198_tiny");
     public static final DeferredItem<Item> BILLET_AU198 = material(NUCLEAR_BILLETS, "billet_au198");
+    // Space-travel circuit material.  These three were ordinary standalone
+    // items in the 1.7.10 source (rather than generated variants), so retain
+    // their stable ids for the GaAs wafer and orbital-station chain.
+    public static final DeferredItem<Item> INGOT_GAAS = ingot("ingot_gaas");
+    public static final DeferredItem<Item> NUGGET_GAAS = material(NUGGET_MATERIALS, "nugget_gaas");
+    public static final DeferredItem<Item> BILLET_GAAS = material(NUCLEAR_BILLETS, "billet_gaas");
+    public static final DeferredItem<Item> BILLET_RED_COPPER = material(NUCLEAR_BILLETS, "billet_red_copper");
     public static final DeferredItem<Item> FALLOUT_ITEM = material(MISC_MATERIALS, "falloutitem");
     // ItemCustomLore in 1.7.10; its turbofan level-100 easter egg is functional.
     public static final DeferredItem<Item> FLAME_PONY = material(MISC_MATERIALS, "flame_pony");
@@ -557,6 +640,8 @@ public final class HbmItems {
             "powder_ash",
             "wood", "coal", "misc", "fly", "soot", "fullerene"
     );
+    /** Legacy reagent required by the migrated ammonia-to-fertilizer fluid chain. */
+    public static final DeferredItem<Item> AMMONIUM_NITRATE = material(MISC_MATERIALS, "ammonium_nitrate");
     public static final DeferredItem<Item> PIPE_LEAD = material(MISC_MATERIALS, "pipe_lead");
     public static final DeferredItem<Item> PIPE_STEEL = material(MISC_MATERIALS, "pipe_steel");
     public static final DeferredItem<Item> PIPES_STEEL = material(MISC_MATERIALS, "pipes_steel");
@@ -586,6 +671,14 @@ public final class HbmItems {
     public static final DeferredItem<Item> CIRCUIT_QUANTUM = material(MISC_MATERIALS, "circuit_quantum");
     public static final DeferredItem<Item> CIRCUIT_CAPACITOR_BOARD = material(MISC_MATERIALS, "circuit_capacitor_board");
     public static final DeferredItem<Item> CIRCUIT_CAPACITOR_TANTALIUM = material(MISC_MATERIALS, "circuit_capacitor_tantalium");
+    public static final DeferredItem<Item> CIRCUIT_CAPACITOR_LANTHANIUM = material(MISC_MATERIALS, "circuit_capacitor_lanthanium");
+    public static final DeferredItem<Item> CIRCUIT_GAAS = material(MISC_MATERIALS, "circuit_gaas");
+    public static final DeferredItem<Item> CIRCUIT_GASCHIP = material(MISC_MATERIALS, "circuit_gaschip");
+    /** 1.7.10 EnumCircuitType.HFCHIP; required by the Dyson swarm-member chain. */
+    public static final DeferredItem<Item> CIRCUIT_HFCHIP = material(MISC_MATERIALS, "circuit_hfchip");
+    public static final DeferredItem<Item> CIRCUIT_MOLYCHIP = material(MISC_MATERIALS, "circuit_molychip");
+    public static final DeferredItem<Item> CIRCUIT_AERO = material(MISC_MATERIALS, "circuit_aero");
+    public static final DeferredItem<Item> CIRCUIT_AVIONICS = material(MISC_MATERIALS, "circuit_avionics");
     public static final DeferredItem<Item> CIRCUIT_CONTROLLER_CHASSIS = material(MISC_MATERIALS, "circuit_controller_chassis");
     public static final DeferredItem<Item> CIRCUIT_CONTROLLER = material(MISC_MATERIALS, "circuit_controller");
     public static final DeferredItem<Item> CIRCUIT_CONTROLLER_ADVANCED = material(MISC_MATERIALS, "circuit_controller_advanced");
@@ -604,6 +697,9 @@ public final class HbmItems {
     public static final DeferredItem<Item> DRIVE_DISK_ORBITDATA = material(MACHINE_COMPONENTS, "drive_disk_orbitdata");
     public static final DeferredItem<Item> DRIVE_DISK_ORBITDATA_PROCESSED = material(MACHINE_COMPONENTS, "drive_disk_orbitdata_processed");
     public static final DeferredItem<Item> DRIVE_KLAUS = material(MACHINE_COMPONENTS, "drive_klaus");
+    /** 1.7.10 ItemVOTVdrive: targetable navigation disk for the orbital station chain. */
+    public static final DeferredItem<Item> HARD_DRIVE_FULL = material(MACHINE_COMPONENTS, "hard_drive_full",
+            () -> new VotvDriveItem(new Item.Properties()));
     public static final DeferredItem<Item> MOTOR = material(MISC_MATERIALS, "motor");
     public static final DeferredItem<Item> MOTOR_BISMUTH = material(MISC_MATERIALS, "motor_bismuth");
     public static final DeferredItem<Item> MOTOR_DESH = material(MISC_MATERIALS, "motor_desh");
@@ -645,6 +741,24 @@ public final class HbmItems {
     public static final DeferredItem<Item> SOLID_FUEL = material(MISC_MATERIALS, "solid_fuel");
     public static final DeferredItem<Item> SOLID_FUEL_BF = material(MISC_MATERIALS, "solid_fuel_bf");
     public static final DeferredItem<Item> ROCKET_FUEL = material(ROCKET_MISSILE_ITEMS, "rocket_fuel");
+    // Exact 1.7.10 Space Travel rocket sections. They intentionally live in
+    // the rocket/missile creative group, but are rejected by the ordinary
+    // missile-silo assembler; the orbital launcher consumes them instead.
+    public static final DeferredItem<Item> RP_F_20_12 = rocketMissileItem("rp_f_20_12", () -> new MissilePartItem(new Item.Properties(), "rp_f_20_12"));
+    public static final DeferredItem<Item> RP_F_20_6 = rocketMissileItem("rp_f_20_6", () -> new MissilePartItem(new Item.Properties(), "rp_f_20_6"));
+    public static final DeferredItem<Item> RP_F_20_3 = rocketMissileItem("rp_f_20_3", () -> new MissilePartItem(new Item.Properties(), "rp_f_20_3"));
+    public static final DeferredItem<Item> RP_F_20_1 = rocketMissileItem("rp_f_20_1", () -> new MissilePartItem(new Item.Properties(), "rp_f_20_1"));
+    public static final DeferredItem<Item> MP_FUSELAGE_20_HYDRAZINE = rocketMissileItem("mp_fuselage_20_hydrazine", () -> new MissilePartItem(new Item.Properties(), "mp_fuselage_20_hydrazine"));
+    public static final DeferredItem<Item> RP_L_20 = rocketMissileItem("rp_l_20", () -> new MissilePartItem(new Item.Properties(), "rp_l_20"));
+    public static final DeferredItem<Item> RP_C_20 = rocketMissileItem("rp_c_20", () -> new MissilePartItem(new Item.Properties(), "rp_c_20"));
+    public static final DeferredItem<Item> RP_SC_20 = rocketMissileItem("rp_sc_20", () -> new MissilePartItem(new Item.Properties(), "rp_sc_20"));
+    public static final DeferredItem<Item> RP_POD_20 = rocketMissileItem("rp_pod_20", () -> new MissilePartItem(new Item.Properties(), "rp_pod_20"));
+    /**
+     * Result-only item of the Space Travel rocket assembly machine. The old
+     * item was intentionally absent from creative inventory; its NBT is the
+     * actual rideable rocket structure, not a missile-silo payload.
+     */
+    public static final DeferredItem<Item> ROCKET_CUSTOM = coreItem("rocket_custom", () -> new CustomRocketItem(new Item.Properties()));
     public static final DeferredItem<Item> MISSILE_SOYUZ = material(
             ROCKET_MISSILE_ITEMS,
             "missile_soyuz",
@@ -658,7 +772,7 @@ public final class HbmItems {
     public static final DeferredItem<Item> MISSILE_LAMBDA = material(
             ROCKET_MISSILE_ITEMS,
             "missile_lambda",
-            () -> new Item(new Item.Properties().stacksTo(1))
+            () -> new LambdaRocketItem(new Item.Properties())
     );
     public static final DeferredItem<Item> CORDITE = material(MISC_MATERIALS, "cordite");
     public static final DeferredItem<Item> BALLISTITE = material(MISC_MATERIALS, "ballistite");
@@ -667,6 +781,10 @@ public final class HbmItems {
     public static final DeferredItem<Item> BALL_TATB = material(MISC_MATERIALS, "ball_tatb");
     public static final DeferredItem<Item> BALL_FIRECLAY = material(MISC_MATERIALS, "ball_fireclay");
     public static final DeferredItem<Item> PLATE_POLYMER = material(MISC_MATERIALS, "plate_polymer");
+    /** 1.7.10 standalone optical part used by Dyson swarm members. */
+    public static final DeferredItem<Item> BERYLLIUM_MIRROR = material(MISC_MATERIALS, "beryllium_mirror");
+    /** 1.7.10 swarm_member, consumed four at a time by the Dyson launcher. */
+    public static final DeferredItem<Item> SWARM_MEMBER = material(MISC_MATERIALS, "swarm_member");
     public static final DeferredItem<Item> PELLET_BUCKSHOT = material(MISC_MATERIALS, "pellet_buckshot");
     public static final DeferredItem<Item> DUCTTAPE = material(MISC_MATERIALS, "ducttape");
     public static final DeferredItem<Item> ASSEMBLY_NUKE = material(
@@ -747,6 +865,22 @@ public final class HbmItems {
             "spawn_glyphid_digger", GlyphidEntity.Variant.DIGGER, 0x273038, 0x724A21);
     public static final DeferredItem<Item> SPAWN_DUCK_EGG = mobSpawnEgg(
             "spawn_duck_egg", () -> HbmEntityTypes.DUCK.get(), 0xD0D0D0, 0xFFBF00);
+    public static final DeferredItem<Item> SPAWN_MOON_COW = mobSpawnEgg(
+            "spawn_moon_cow", () -> HbmEntityTypes.MOON_COW.get(), 0xECD376, 0x262A44);
+    public static final DeferredItem<Item> SPAWN_SCUTTERFISH = mobSpawnEgg(
+            "spawn_scutterfish", () -> HbmEntityTypes.SCUTTERFISH.get(), 0xC8C9CD, 0x858894);
+    public static final DeferredItem<Item> SPAWN_SCUTTLECRAB = mobSpawnEgg(
+            "spawn_scuttlecrab", () -> HbmEntityTypes.SCUTTLECRAB.get(), 0xF17951, 0xEDDABB);
+    public static final DeferredItem<Item> SPAWN_DEPTH_SQUID = mobSpawnEgg(
+            "spawn_depthsquid", () -> HbmEntityTypes.DEPTH_SQUID.get(), 0x00B4DF, 0x016085);
+    public static final DeferredItem<Item> SPAWN_SCRAPFISH = mobSpawnEgg(
+            "spawn_scrapfish", () -> HbmEntityTypes.SCRAPFISH.get(), 0xDF9835, 0x510E13);
+    public static final DeferredItem<Item> SPAWN_SIFTER_EEL = mobSpawnEgg(
+            "spawn_siftereel", () -> HbmEntityTypes.SIFTER_EEL.get(), 0x5B963E, 0xC0B286);
+    public static final DeferredItem<Item> SPAWN_TANKBOT = mobSpawnEgg(
+            "spawn_tankbot", () -> HbmEntityTypes.TANKBOT.get(), 0x204131, 0x75CE00);
+    public static final DeferredItem<Item> SPAWN_WAR_BEHEMOTH = mobSpawnEgg(
+            "spawn_war_behemoth", () -> HbmEntityTypes.WAR_BEHEMOTH.get(), 0x204131, 0x75CE00);
     public static final DeferredItem<Item> SPAWN_NUCLEAR_CREEPER = mobSpawnEgg(
             "spawn_nuclear_creeper", () -> HbmEntityTypes.NUCLEAR_CREEPER.get(), 0x204131, 0x75CE00);
     public static final DeferredItem<Item> SPAWN_TAINTED_CREEPER = mobSpawnEgg(
@@ -855,13 +989,11 @@ public final class HbmItems {
             "battery_pack_capacitor_bismuth", "capacitor_bismuth", 2_500_000L);
     public static final DeferredItem<Item> CAPACITOR_SPARK = portableCapacitor(
             "battery_pack_capacitor_spark", "capacitor_spark", 10_000_000L);
-    public static final DeferredItem<Item> BATTERY_SC = material(
-            MACHINE_COMPONENTS,
+    public static final DeferredItem<Item> BATTERY_SC = coreItem(
             "battery_sc",
             () -> new SelfChargingBatteryItem(new Item.Properties())
     );
-    public static final DeferredItem<Item> BATTERY_CREATIVE = material(
-            MACHINE_COMPONENTS,
+    public static final DeferredItem<Item> BATTERY_CREATIVE = coreItem(
             "battery_creative",
             () -> new InfiniteBatteryItem(new Item.Properties().rarity(Rarity.EPIC))
     );
@@ -1042,7 +1174,7 @@ public final class HbmItems {
     public static final Map<String, DeferredItem<Item>> CHUNK_ORE_ITEMS = variantItems(
             "chunk_ore",
             (id, variant) -> oreDrop(id, () -> new Item(new Item.Properties())),
-            "rare", "malachite", "moonstone"
+            "rare", "malachite", "moonstone", "ilmenite"
     );
     public static final DeferredItem<Item> CHUNK_ORE_CRYOLITE = oreDrop("chunk_ore_cryolite");
     public static final DeferredItem<Item> BEDROCK_ORE_NEW = oreDrop(
@@ -1072,6 +1204,7 @@ public final class HbmItems {
     public static final DeferredItem<Item> CRYSTAL_COPPER = mineralCrystal("crystal_copper");
     public static final DeferredItem<Item> CRYSTAL_IRON = mineralCrystal("crystal_iron");
     public static final DeferredItem<Item> CRYSTAL_TITANIUM = mineralCrystal("crystal_titanium");
+    public static final DeferredItem<Item> CRYSTAL_ZINC = mineralCrystal("crystal_zinc");
     public static final DeferredItem<Item> CRYSTAL_TUNGSTEN = mineralCrystal("crystal_tungsten");
     public static final DeferredItem<Item> CRYSTAL_CINNABAR = mineralCrystal("crystal_cinnabar");
     public static final DeferredItem<Item> FRAGMENT_COBALT = oreDrop("fragment_cobalt");
@@ -1109,6 +1242,15 @@ public final class HbmItems {
     public static final DeferredItem<Item> PELLET_RTG_POLONIUM = rtgPellet("pellet_rtg_polonium", 50, 9_936_000L, "lead");
     public static final DeferredItem<Item> PELLET_RTG_GOLD = rtgPellet("pellet_rtg_gold", 100, 200, 194_400L, "mercury");
     public static final DeferredItem<Item> PELLET_RTG_LEAD = rtgPellet("pellet_rtg_lead", 200, 600, 21_600L, "bismuth");
+    public static final DeferredItem<Item> PELLET_RTG_BERKELIUM = rtgPellet(
+            "pellet_rtg_berkelium", 20, 9_936_000_000L, "americium"
+    );
+    public static final DeferredItem<Item> PELLET_RTG_CF251 = rtgPellet(
+            "pellet_rtg_cf251", 200, 600, 120_000L, "lead"
+    );
+    public static final DeferredItem<Item> PELLET_RTG_CF252 = rtgPellet(
+            "pellet_rtg_cf252", 200, 600, 120_000L, "lead"
+    );
 
     public static final DeferredItem<Item> DOSIMETER = coreItem(
             "dosimeter",
@@ -1430,7 +1572,9 @@ public final class HbmItems {
             "item_expensive",
             (id, variant) -> machineComponent(id, () -> new Item(new Item.Properties())),
             "steel_plating", "heavy_frame", "circuit", "lead_plating", "ferro_plating",
-            "computer", "bronze_tubes", "plastic", "gold_dust", "degenerate_matter", "cmb_tubes"
+            "computer", "bronze_tubes", "plastic", "gold_dust", "degenerate_matter", "cmb_tubes",
+            "avionics", "astro",
+            "stainless_beam"
     );
 
     public static final DeferredItem<Item> SCREWDRIVER = toolItem(
@@ -1459,7 +1603,7 @@ public final class HbmItems {
     );
     public static final DeferredItem<Item> CHAINSAW = toolItem(
             "chainsaw",
-            LegacyChainsawItem::new
+            ChainsawItem::new
     );
     public static final DeferredItem<Item> TEMPLATE_FOLDER = toolItem(
             "template_folder",
@@ -1562,6 +1706,11 @@ public final class HbmItems {
     public static final DeferredItem<Item> WAND_K = toolItem(
             "wand_k",
             LegacyFillWandItem::new
+    );
+    /** Creative-only 1.7.10 ItemWandTime. */
+    public static final DeferredItem<Item> WAND_TIME = toolItem(
+            "wand_time",
+            () -> new CelestialTimeWandItem(new Item.Properties())
     );
     public static final DeferredItem<Item> KEY = toolItem(
             "key",
@@ -1805,7 +1954,7 @@ public final class HbmItems {
             () -> new LegacyObjHelmetItem(HbmArmorMaterials.HAT,
                     new Item.Properties().stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(40)))
     );
-    public static final DeferredItem<Item> NO9 = armorItem("no9", () -> new LegacyNo9ArmorItem(HbmArmorMaterials.NO9));
+    public static final DeferredItem<Item> NO9 = armorItem("no9", () -> new No9ArmorItem(HbmArmorMaterials.NO9));
     public static final DeferredItem<Item> JACKT = armorItem(
             "jackt",
             () -> new ArmorItem(HbmArmorMaterials.JACKT, ArmorItem.Type.CHESTPLATE,
@@ -1817,16 +1966,16 @@ public final class HbmItems {
                     new Item.Properties().stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(30)))
     );
     public static final DeferredItem<Item> EUPHEMIUM_HELMET = armorItem(
-            "euphemium_helmet", () -> new LegacyEuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.HELMET)
+            "euphemium_helmet", () -> new EuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.HELMET)
     );
     public static final DeferredItem<Item> EUPHEMIUM_PLATE = armorItem(
-            "euphemium_plate", () -> new LegacyEuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.CHESTPLATE)
+            "euphemium_plate", () -> new EuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.CHESTPLATE)
     );
     public static final DeferredItem<Item> EUPHEMIUM_LEGS = armorItem(
-            "euphemium_legs", () -> new LegacyEuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.LEGGINGS)
+            "euphemium_legs", () -> new EuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.LEGGINGS)
     );
     public static final DeferredItem<Item> EUPHEMIUM_BOOTS = armorItem(
-            "euphemium_boots", () -> new LegacyEuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.BOOTS)
+            "euphemium_boots", () -> new EuphemiumArmorItem(HbmArmorMaterials.EUPHEMIUM, ArmorItem.Type.BOOTS)
     );
     public static final DeferredItem<Item> BISMUTH_HELMET = fsbArmor(
             "bismuth_helmet", "bismuth", HbmArmorMaterials.BISMUTH, ArmorItem.Type.HELMET, 100, false,
@@ -1878,20 +2027,20 @@ public final class HbmItems {
     public static final DeferredItem<Item> LOOT_15 = legacyItem("loot_15", () -> new LegacyLootCrateItem(MissilePartItem.LootPool.SIZE_15));
     public static final DeferredItem<Item> LOOT_MISC = legacyItem("loot_misc", () -> new LegacyLootCrateItem(MissilePartItem.LootPool.MISC));
 
-    public static final DeferredItem<Item> HAZMAT_HELMET = fsbArmor("hazmat_helmet", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.HELMET, 5, false);
-    public static final DeferredItem<Item> HAZMAT_PLATE = fsbArmor("hazmat_plate", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.CHESTPLATE, 5, false);
-    public static final DeferredItem<Item> HAZMAT_LEGS = fsbArmor("hazmat_legs", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.LEGGINGS, 5, false);
-    public static final DeferredItem<Item> HAZMAT_BOOTS = fsbArmor("hazmat_boots", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.BOOTS, 5, false);
+    public static final DeferredItem<Item> HAZMAT_HELMET = fsbArmor("hazmat_helmet", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.HELMET, 60, false);
+    public static final DeferredItem<Item> HAZMAT_PLATE = fsbArmor("hazmat_plate", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.CHESTPLATE, 60, false);
+    public static final DeferredItem<Item> HAZMAT_LEGS = fsbArmor("hazmat_legs", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.LEGGINGS, 60, false);
+    public static final DeferredItem<Item> HAZMAT_BOOTS = fsbArmor("hazmat_boots", "hazmat", HbmArmorMaterials.HAZMAT, ArmorItem.Type.BOOTS, 60, false);
 
-    public static final DeferredItem<Item> HAZMAT_HELMET_RED = fsbArmor("hazmat_helmet_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.HELMET, 10, false);
-    public static final DeferredItem<Item> HAZMAT_PLATE_RED = fsbArmor("hazmat_plate_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.CHESTPLATE, 10, false);
-    public static final DeferredItem<Item> HAZMAT_LEGS_RED = fsbArmor("hazmat_legs_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.LEGGINGS, 10, false);
-    public static final DeferredItem<Item> HAZMAT_BOOTS_RED = fsbArmor("hazmat_boots_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.BOOTS, 10, false);
+    public static final DeferredItem<Item> HAZMAT_HELMET_RED = fsbArmor("hazmat_helmet_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.HELMET, 60, false);
+    public static final DeferredItem<Item> HAZMAT_PLATE_RED = fsbArmor("hazmat_plate_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.CHESTPLATE, 60, false);
+    public static final DeferredItem<Item> HAZMAT_LEGS_RED = fsbArmor("hazmat_legs_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.LEGGINGS, 60, false);
+    public static final DeferredItem<Item> HAZMAT_BOOTS_RED = fsbArmor("hazmat_boots_red", "hazmat_red", HbmArmorMaterials.HAZMAT_RED, ArmorItem.Type.BOOTS, 60, false);
 
-    public static final DeferredItem<Item> HAZMAT_HELMET_GREY = fsbArmor("hazmat_helmet_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.HELMET, 15, false);
-    public static final DeferredItem<Item> HAZMAT_PLATE_GREY = fsbArmor("hazmat_plate_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.CHESTPLATE, 15, false);
-    public static final DeferredItem<Item> HAZMAT_LEGS_GREY = fsbArmor("hazmat_legs_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.LEGGINGS, 15, false);
-    public static final DeferredItem<Item> HAZMAT_BOOTS_GREY = fsbArmor("hazmat_boots_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.BOOTS, 15, false);
+    public static final DeferredItem<Item> HAZMAT_HELMET_GREY = fsbArmor("hazmat_helmet_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.HELMET, 60, false);
+    public static final DeferredItem<Item> HAZMAT_PLATE_GREY = fsbArmor("hazmat_plate_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.CHESTPLATE, 60, false);
+    public static final DeferredItem<Item> HAZMAT_LEGS_GREY = fsbArmor("hazmat_legs_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.LEGGINGS, 60, false);
+    public static final DeferredItem<Item> HAZMAT_BOOTS_GREY = fsbArmor("hazmat_boots_grey", "hazmat_grey", HbmArmorMaterials.HAZMAT_GREY, ArmorItem.Type.BOOTS, 60, false);
 
     public static final DeferredItem<Item> HAZMAT_PAA_HELMET = fsbArmor("hazmat_paa_helmet", "hazmat_paa", HbmArmorMaterials.HAZMAT_PAA, ArmorItem.Type.HELMET, 75, false);
     public static final DeferredItem<Item> HAZMAT_PAA_PLATE = fsbArmor("hazmat_paa_plate", "hazmat_paa", HbmArmorMaterials.HAZMAT_PAA, ArmorItem.Type.CHESTPLATE, 75, false);
@@ -1916,10 +2065,10 @@ public final class HbmItems {
     public static final DeferredItem<Item> ASBESTOS_LEGS = fsbArmor("asbestos_legs", "asbestos", HbmArmorMaterials.ASBESTOS, ArmorItem.Type.LEGGINGS, 20, false);
     public static final DeferredItem<Item> ASBESTOS_BOOTS = fsbArmor("asbestos_boots", "asbestos", HbmArmorMaterials.ASBESTOS, ArmorItem.Type.BOOTS, 20, false);
 
-    public static final DeferredItem<Item> STEEL_HELMET = fsbArmor("steel_helmet", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.HELMET, 20, false);
-    public static final DeferredItem<Item> STEEL_PLATE = fsbArmor("steel_plate", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.CHESTPLATE, 20, false);
-    public static final DeferredItem<Item> STEEL_LEGS = fsbArmor("steel_legs", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.LEGGINGS, 20, false);
-    public static final DeferredItem<Item> STEEL_BOOTS = fsbArmor("steel_boots", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.BOOTS, 20, false);
+    public static final DeferredItem<Item> STEEL_HELMET = fsbArmor("steel_helmet", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.HELMET, 30, false);
+    public static final DeferredItem<Item> STEEL_PLATE = fsbArmor("steel_plate", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.CHESTPLATE, 30, false);
+    public static final DeferredItem<Item> STEEL_LEGS = fsbArmor("steel_legs", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.LEGGINGS, 30, false);
+    public static final DeferredItem<Item> STEEL_BOOTS = fsbArmor("steel_boots", "steel", HbmArmorMaterials.STEEL, ArmorItem.Type.BOOTS, 30, false);
 
     public static final DeferredItem<Item> TITANIUM_HELMET = fsbArmor("titanium_helmet", "titanium", HbmArmorMaterials.TITANIUM, ArmorItem.Type.HELMET, 25, false);
     public static final DeferredItem<Item> TITANIUM_PLATE = fsbArmor("titanium_plate", "titanium", HbmArmorMaterials.TITANIUM, ArmorItem.Type.CHESTPLATE, 25, false);
@@ -1946,10 +2095,10 @@ public final class HbmItems {
     public static final DeferredItem<Item> STARMETAL_LEGS = fsbArmor("starmetal_legs", "starmetal", HbmArmorMaterials.STARMETAL, ArmorItem.Type.LEGGINGS, 150, false);
     public static final DeferredItem<Item> STARMETAL_BOOTS = fsbArmor("starmetal_boots", "starmetal", HbmArmorMaterials.STARMETAL, ArmorItem.Type.BOOTS, 150, false);
 
-    public static final DeferredItem<Item> ROBES_HELMET = fsbArmor("robes_helmet", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.HELMET, 20, false);
-    public static final DeferredItem<Item> ROBES_PLATE = fsbArmor("robes_plate", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.CHESTPLATE, 20, false);
-    public static final DeferredItem<Item> ROBES_LEGS = fsbArmor("robes_legs", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.LEGGINGS, 20, false);
-    public static final DeferredItem<Item> ROBES_BOOTS = fsbArmor("robes_boots", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.BOOTS, 20, false);
+    public static final DeferredItem<Item> ROBES_HELMET = fsbArmor("robes_helmet", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.HELMET, 15, false);
+    public static final DeferredItem<Item> ROBES_PLATE = fsbArmor("robes_plate", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.CHESTPLATE, 15, false);
+    public static final DeferredItem<Item> ROBES_LEGS = fsbArmor("robes_legs", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.LEGGINGS, 15, false);
+    public static final DeferredItem<Item> ROBES_BOOTS = fsbArmor("robes_boots", "robes", HbmArmorMaterials.ROBES, ArmorItem.Type.BOOTS, 15, false);
 
     public static final DeferredItem<Item> DNT_HELMET = fsbArmor("dnt_helmet", "dnt", HbmArmorMaterials.DNT, ArmorItem.Type.HELMET, 3, false);
     public static final DeferredItem<Item> DNT_PLATE = fsbArmor("dnt_plate", "dnt", HbmArmorMaterials.DNT, ArmorItem.Type.CHESTPLATE, 3, false);
@@ -2068,15 +2217,15 @@ public final class HbmItems {
     public static final DeferredItem<Item> DNS_LEGS = poweredFsbArmor("dns_legs", "dns", HbmArmorMaterials.DNS, ArmorItem.Type.LEGGINGS, false, 1_000_000_000L, 1_000_000L, 100_000L, 115L, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 9), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 7), ArmorFSBItem.effect(MobEffects.JUMP, 20, 2));
     public static final DeferredItem<Item> DNS_BOOTS = poweredFsbArmor("dns_boots", "dns", HbmArmorMaterials.DNS, ArmorItem.Type.BOOTS, false, 1_000_000_000L, 1_000_000L, 100_000L, 115L, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 9), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 7), ArmorFSBItem.effect(MobEffects.JUMP, 20, 2));
 
-    public static final DeferredItem<Item> TAURUN_HELMET = fsbArmor("taurun_helmet", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.HELMET, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
-    public static final DeferredItem<Item> TAURUN_PLATE = fsbArmor("taurun_plate", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.CHESTPLATE, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
-    public static final DeferredItem<Item> TAURUN_LEGS = fsbArmor("taurun_legs", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.LEGGINGS, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
-    public static final DeferredItem<Item> TAURUN_BOOTS = fsbArmor("taurun_boots", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.BOOTS, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
+    public static final DeferredItem<Item> TAURUN_HELMET = fsbArmor("taurun_helmet", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.HELMET, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
+    public static final DeferredItem<Item> TAURUN_PLATE = fsbArmor("taurun_plate", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.CHESTPLATE, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
+    public static final DeferredItem<Item> TAURUN_LEGS = fsbArmor("taurun_legs", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.LEGGINGS, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
+    public static final DeferredItem<Item> TAURUN_BOOTS = fsbArmor("taurun_boots", "taurun", HbmArmorMaterials.TAURUN, ArmorItem.Type.BOOTS, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 0));
 
-    public static final DeferredItem<Item> TRENCHMASTER_HELMET = fsbArmor("trenchmaster_helmet", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.HELMET, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
-    public static final DeferredItem<Item> TRENCHMASTER_PLATE = fsbArmor("trenchmaster_plate", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.CHESTPLATE, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
-    public static final DeferredItem<Item> TRENCHMASTER_LEGS = fsbArmor("trenchmaster_legs", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.LEGGINGS, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
-    public static final DeferredItem<Item> TRENCHMASTER_BOOTS = fsbArmor("trenchmaster_boots", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.BOOTS, 150, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
+    public static final DeferredItem<Item> TRENCHMASTER_HELMET = fsbArmor("trenchmaster_helmet", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.HELMET, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
+    public static final DeferredItem<Item> TRENCHMASTER_PLATE = fsbArmor("trenchmaster_plate", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.CHESTPLATE, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
+    public static final DeferredItem<Item> TRENCHMASTER_LEGS = fsbArmor("trenchmaster_legs", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.LEGGINGS, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
+    public static final DeferredItem<Item> TRENCHMASTER_BOOTS = fsbArmor("trenchmaster_boots", "trenchmaster", HbmArmorMaterials.TRENCHMASTER, ArmorItem.Type.BOOTS, 0, false, ArmorFSBItem.effect(MobEffects.DAMAGE_BOOST, 20, 2), ArmorFSBItem.effect(MobEffects.DIG_SPEED, 20, 1), ArmorFSBItem.effect(MobEffects.JUMP, 20, 1), ArmorFSBItem.effect(MobEffects.MOVEMENT_SPEED, 20, 0));
 
     public static final DeferredItem<Item> TITANIUM_SWORD = sword("titanium_sword", profile(HbmToolTier.TITANIUM, 6.5F, -2.4F));
     public static final DeferredItem<Item> TITANIUM_PICKAXE = pickaxe("titanium_pickaxe", profile(HbmToolTier.TITANIUM, 4.5F, -2.8F));
@@ -2094,6 +2243,7 @@ public final class HbmItems {
     public static final DeferredItem<Item> ALLOY_PICKAXE = pickaxe("alloy_pickaxe", profile(HbmToolTier.ALLOY, 5.0F, -2.8F).area(HbmToolBehavior.AreaAbility.RECURSION, 0));
     public static final DeferredItem<Item> ALLOY_AXE = axe("alloy_axe", profile(HbmToolTier.ALLOY, 7.0F, -2.8F).area(HbmToolBehavior.AreaAbility.RECURSION, 0).weapon(HbmToolBehavior.WeaponAbility.BEHEADER, 0));
     public static final DeferredItem<Item> ALLOY_SHOVEL = shovel("alloy_shovel", profile(HbmToolTier.ALLOY, 4.0F, -2.8F).area(HbmToolBehavior.AreaAbility.RECURSION, 0));
+    public static final DeferredItem<Item> ALLOY_HOE = hoe("alloy_hoe", HbmToolTier.ALLOY);
 
     public static final DeferredItem<Item> ELEC_SWORD = sword("elec_sword", profile(HbmToolTier.ELEC, 12.5F, -2.4F).weapon(HbmToolBehavior.WeaponAbility.STUN, 2));
     public static final DeferredItem<Item> ELEC_PICKAXE = pickaxe("elec_pickaxe", profile(HbmToolTier.ELEC, 10.0F, -2.8F).area(HbmToolBehavior.AreaAbility.HAMMER, 1).area(HbmToolBehavior.AreaAbility.HAMMER_FLAT, 1).area(HbmToolBehavior.AreaAbility.RECURSION, 2).harvest(HbmToolBehavior.HarvestAbility.SILK, 0).harvest(HbmToolBehavior.HarvestAbility.LUCK, 1));
@@ -2241,6 +2391,11 @@ public final class HbmItems {
             "linker",
             () -> new TeleLinkItem(new Item.Properties())
     );
+    /** 1.7.10 ItemTransporterLinker, intentionally distinct from the TeleLinker. */
+    public static final DeferredItem<Item> TRANSPORTER_LINKER = toolItem(
+            "transporter_linker",
+            () -> new TransporterLinkerItem(new Item.Properties())
+    );
     public static final DeferredItem<Item> RADAR_LINKER = toolItem(
             "radar_linker",
             () -> new RadarLinkerItem(new Item.Properties())
@@ -2255,6 +2410,8 @@ public final class HbmItems {
     public static final DeferredItem<Item> SAT_RADAR = satelliteItem("sat_radar", "item.reinhardtshbm.satellite.radar");
     public static final DeferredItem<Item> SAT_RELAY = satelliteItem("sat_relay", "");
     public static final DeferredItem<Item> SAT_RESONATOR = satelliteItem("sat_resonator", "item.reinhardtshbm.satellite.resonator");
+    /** 1.7.10 SatelliteDysonRelay payload; enables Dyson receivers at night. */
+    public static final DeferredItem<Item> SAT_DYSON_RELAY = satelliteItem("sat_dyson_relay", "item.reinhardtshbm.satellite.dyson_relay");
     public static final DeferredItem<Item> SAT_SCANNER = satelliteItem("sat_scanner", "item.reinhardtshbm.satellite.scanner");
     /** Flat replacements for the latest 1.7.10 metadata-backed satellite item. */
     public static final DeferredItem<Item> SATELLITE_SPY = satelliteItem("satellite_spy", "");
@@ -2339,6 +2496,8 @@ public final class HbmItems {
             "anchor_remote", () -> new LegacyAnchorRemoteItem(new Item.Properties())
     );
     public static final DeferredItem<Item> FUSE = material(MISC_MATERIALS, "fuse");
+    /** Hidden 1.7.10 Ike-artifact reward; populated directly onto pedestals. */
+    public static final DeferredItem<Item> DIVINE_SHARD = ITEMS.register("divine_shard", () -> new Item(new Item.Properties()));
 
     // Direct registrations for the remaining 1.7.10 gameplay items. Keeping
     // these here prevents LegacyHbmContent from treating real items as catalog
@@ -2346,6 +2505,7 @@ public final class HbmItems {
     public static final DeferredItem<Item> APPLE_EUPHEMIUM = legacyItem("apple_euphemium", () -> LegacySpecialFoodItem.fromLegacyId("apple_euphemium"));
     public static final DeferredItem<Item> APPLE_LEAD = legacyItem("apple_lead", () -> LegacySpecialFoodItem.fromLegacyId("apple_lead"));
     public static final DeferredItem<Item> APPLE_SCHRABIDIUM = legacyItem("apple_schrabidium", () -> LegacySpecialFoodItem.fromLegacyId("apple_schrabidium"));
+    public static final DeferredItem<Item> ANIMAN = legacyItem("animan", () -> new com.reinhardt.hbm.item.LegacyAnimanItem(new Item.Properties()));
     public static final DeferredItem<Item> BALEFIRE_AND_HAM = legacySoup("balefire_and_ham");
     public static final DeferredItem<Item> BALEFIRE_SCRAMBLED = legacySoup("balefire_scrambled");
     public static final DeferredItem<Item> BOMB_WAFFLE = legacyItem("bomb_waffle", () -> LegacySpecialFoodItem.fromLegacyId("bomb_waffle"));
@@ -2379,6 +2539,7 @@ public final class HbmItems {
     ));
     public static final DeferredItem<Item> MISSILE_CUSTOM = legacyItem("missile_custom", () -> new CustomMissileItem(new Item.Properties()));
     public static final DeferredItem<Item> MUCHO_MANGO = legacyItem("mucho_mango", () -> LegacySpecialFoodItem.fromLegacyId("mucho_mango"));
+    public static final DeferredItem<Item> MIN_CREAM = legacyItem("min_cream", () -> LegacySpecialFoodItem.fromLegacyId("min_cream"));
     public static final DeferredItem<Item> NUGGET = legacyLemon("nugget");
     public static final DeferredItem<Item> PANCAKE = legacyItem("pancake", () -> LegacySpecialFoodItem.fromLegacyId("pancake"));
     public static final DeferredItem<Item> PIPETTE = legacyItem("pipette", () -> new LegacyPipetteItem(new Item.Properties(), LegacyPipetteItem.Kind.NORMAL));
@@ -2389,6 +2550,9 @@ public final class HbmItems {
     public static final DeferredItem<Item> RADAWAY_FLUSH = legacyMedical("radaway_flush");
     public static final DeferredItem<Item> RADAWAY_STRONG = legacyMedical("radaway_strong");
     public static final DeferredItem<Item> SCHNITZEL_VEGAN = legacyItem("schnitzel_vegan", () -> LegacySpecialFoodItem.fromLegacyId("schnitzel_vegan"));
+    public static final DeferredItem<Item> S_CREAM = legacyItem("s_cream", () -> LegacySpecialFoodItem.fromLegacyId("s_cream"));
+    public static final DeferredItem<Item> CHOCOLATE_MINT_BILLET = legacyItem("chocolate_mint_billet", () ->
+            new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationModifier(5.0F).build())));
     public static final DeferredItem<Item> SPONGEBOB_MACARONI = legacyLemon("spongebob_macaroni");
     public static final DeferredItem<Item> STATIC_SANDWICH = legacyLemon("static_sandwich");
     public static final DeferredItem<Item> SYRINGE_ANTIDOTE = legacyMedical("syringe_antidote");
@@ -2429,6 +2593,8 @@ public final class HbmItems {
     public static final DeferredItem<Item> MATCHSTICK = legacyItem("matchstick", () -> new LegacyMatchItem(new Item.Properties()));
     public static final DeferredItem<Item> N2_CHARGE = legacyItem("n2_charge", () -> new LegacyN2ChargeItem(new Item.Properties()));
     public static final DeferredItem<Item> MARSHMALLOW = legacyItem("marshmallow", () -> new LegacyMarshmallowItem(new Item.Properties()));
+    /** Original 1.7.10 butter item; TETO uses it to transform into FATO. */
+    public static final DeferredItem<Item> BUTTER = legacyItem("butter", () -> new Item(new Item.Properties()));
 
     // 1.7.10 ItemModRecord entries. The song component gives vanilla jukeboxes
     // the same insertion, comparator and tooltip behavior as normal records.
@@ -2447,7 +2613,7 @@ public final class HbmItems {
     );
     public static final DeferredItem<Item> BOMB_CALLER = toolItem(
             "bomb_caller",
-            () -> new LegacyBombCallerItem(new Item.Properties())
+            () -> new BombCallerItem(new Item.Properties())
     );
     public static final DeferredItem<Item> BOBMAZON = toolItem(
             "bobmazon",
@@ -2539,7 +2705,7 @@ public final class HbmItems {
             }
             String name = scrapsItemPath(foundryMaterial);
             DeferredItem<Item> item = material(
-                    MISC_MATERIALS,
+                    FOUNDRY_ITEMS,
                     name,
                     () -> new ScrapsItem(new Item.Properties(), foundryMaterial)
             );
@@ -2616,7 +2782,7 @@ public final class HbmItems {
     private static void registerIndependentFoundryMaterialItems() {
         registerIndependentRawIngotItems();
         registerIndependentFoundryMaterialItems(FoundryShape.PLATE, PLATE_MATERIALS);
-        registerIndependentFoundryMaterialItems(FoundryShape.CAST_PLATE, PLATE_MATERIALS);
+        registerIndependentFoundryMaterialItems(FoundryShape.CAST_PLATE, FOUNDRY_ITEMS);
         registerIndependentFoundryMaterialItems(FoundryShape.WELDED_PLATE, PLATE_MATERIALS);
         registerIndependentFoundryMaterialItems(FoundryShape.WIRE, MISC_MATERIALS);
         registerIndependentFoundryMaterialItems(FoundryShape.DENSE_WIRE, MISC_MATERIALS);
@@ -2871,15 +3037,19 @@ public final class HbmItems {
             boolean noHelmet,
             ArmorFSBItem.FullSetEffect... effects
     ) {
+        Item.Properties properties = new Item.Properties().stacksTo(1);
+        if (durabilityFactor > 0) {
+            properties.durability(type.getDurability(durabilityFactor));
+        } else {
+            properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        }
         return armorItem(name, () -> new ArmorFSBItem(
                 fsbGroup,
                 material,
                 type,
                 noHelmet,
                 List.of(effects),
-                new Item.Properties()
-                        .stacksTo(1)
-                        .durability(type.getDurability(durabilityFactor))
+                properties
         ));
     }
 
@@ -2935,7 +3105,7 @@ public final class HbmItems {
     }
 
     private static DeferredItem<Item> pickaxe(String name, HbmToolProfile profile, int durability) {
-        return toolItem(name, () -> new HbmPickaxeItem(profile, HbmToolBehavior.properties(profile).durability(durability)));
+        return toolItem(name, () -> new HbmPickaxeItem(profile, HbmToolBehavior.properties(profile, durability)));
     }
 
     private static DeferredItem<Item> poweredPickaxe(String name, HbmToolProfile profile, long capacity, long rate, long consumption) {
@@ -2955,7 +3125,7 @@ public final class HbmItems {
     }
 
     private static DeferredItem<Item> hoe(String name, HbmToolTier tier, Rarity rarity) {
-        return toolItem(name, () -> new HoeItem(tier, new Item.Properties().rarity(rarity)));
+        return toolItem(name, () -> new HoeItem(tier, HbmToolBehavior.properties(tier, rarity)));
     }
 
     private static HbmToolProfile profile(HbmToolTier tier, float attackDamage, float attackSpeed) {
@@ -3155,7 +3325,7 @@ public final class HbmItems {
         toolItem("meltdown_tool", () -> new LegacyMeltdownToolItem(new Item.Properties()));
         rocketMissileItem("designator", () -> new LegacyCoordinateDesignatorItem(new Item.Properties()));
         toolItem("ore_density_scanner", () -> new LegacyOreDensityScannerItem(new Item.Properties()));
-        toolItem("survey_scanner", () -> new LegacySurveyScannerItem(new Item.Properties()));
+        toolItem("survey_scanner", () -> new SurveyScannerItem(new Item.Properties()));
     }
 
     /**
@@ -3174,6 +3344,7 @@ public final class HbmItems {
         armorItem("jetpack_break", () -> new LegacyJetpackItem(new Item.Properties(), "kerosene", 12_000, LegacyJetpackItem.Profile.BREAK));
         armorItem("jetpack_vector", () -> new LegacyJetpackItem(new Item.Properties(), "kerosene", 16_000, LegacyJetpackItem.Profile.VECTOR));
         armorItem("jetpack_boost", () -> new LegacyJetpackItem(new Item.Properties(), "balefire", 32_000, LegacyJetpackItem.Profile.BOOST));
+        armorItem("jetpack_modular", () -> new ModularJetpackItem(new Item.Properties()));
         armorItem("wings_limp", () -> new LegacyWingsItem(new Item.Properties(), false));
         armorItem("wings_murk", () -> new LegacyWingsItem(new Item.Properties(), true));
         toolItem("jetpack_tank", () -> new LegacyJetpackTankItem(new Item.Properties()));
@@ -3277,6 +3448,10 @@ public final class HbmItems {
             case "mea" -> "Medium Enriched Americium-242";
             case "hea241" -> "Highly Enriched Americium-241";
             case "hea242" -> "Highly Enriched Americium-242";
+            case "bk247" -> "Highly Enriched Berkelium-247";
+            case "lecm" -> "Low Enriched Curium-245";
+            case "mecm" -> "Medium Enriched Curium-245";
+            case "hecm" -> "Highly Enriched Curium-245";
             case "men" -> "Medium Enriched Neptunium-237";
             case "hen" -> "Highly Enriched Neptunium-237";
             case "mox" -> "Mixed MEU & LEP Oxide";
@@ -3374,6 +3549,8 @@ public final class HbmItems {
                 } else {
                     material(POWDER_MATERIALS, id);
                 }
+            } else if (id.startsWith("plate_cast_")) {
+                material(FOUNDRY_ITEMS, id);
             } else if (id.startsWith("plate_")) {
                 material(PLATE_MATERIALS, id);
             } else if (isNuclearBillet(id)) {
@@ -3441,6 +3618,10 @@ public final class HbmItems {
         rawOre("raw_uranium");
         rawOre("raw_thorium");
         rawOre("raw_titanium");
+        rawOre("raw_nickel");
+        rawOre("raw_niobium");
+        rawOre("raw_lanthanium");
+        rawOre("raw_zinc");
         rawOre("raw_tungsten");
         rawOre("raw_aluminium");
         rawOre("raw_lead");
@@ -3532,6 +3713,36 @@ public final class HbmItems {
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to read generated HBM legacy item catalog.", exception);
         }
+
+        // Keep the space-travel material delta separate from the generated
+        // ordinary catalog and its source hash.
+        InputStream spaceMaterials = HbmItems.class.getClassLoader().getResourceAsStream(
+                "legacy/reinhardtshbm/space_material_item_ids.txt"
+        );
+        if (spaceMaterials == null) {
+            throw new IllegalStateException("Missing curated HBM space-travel material item list.");
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(spaceMaterials, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String id = line.trim();
+                if (!id.isEmpty() && id.charAt(0) == '\uFEFF') {
+                    id = id.substring(1);
+                }
+                if (id.isEmpty() || id.startsWith("#")) {
+                    continue;
+                }
+                if (!isValidPath(id)) {
+                    throw new IllegalStateException("Invalid space-travel material item id '" + id + "'.");
+                }
+                if (!seen.add(id)) {
+                    throw new IllegalStateException("Duplicate HBM material item id '" + id + "' across catalogs.");
+                }
+                ids.add(id);
+            }
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to read curated HBM space-travel material item list.", exception);
+        }
         return ids;
     }
 
@@ -3578,10 +3789,12 @@ public final class HbmItems {
     }
 
     private static void registerOptionalInfiniteWaterItems(RegisterEvent event) {
-        if (!event.getRegistryKey().equals(Registries.ITEM) || !HbmConfig.SPEC.isLoaded()
-                || !HbmConfig.ENABLE_INFINITE_WATER_TANK_RECIPES.get()) {
+        if (!event.getRegistryKey().equals(Registries.ITEM)) {
             return;
         }
+        // Item registries are fixed before common config values are reliably
+        // available. Register the items unconditionally; the config controls
+        // their creative visibility and recipe conditions instead.
         event.register(
                 Registries.ITEM,
                 ReinhardtsHBM.id("inf_water"),

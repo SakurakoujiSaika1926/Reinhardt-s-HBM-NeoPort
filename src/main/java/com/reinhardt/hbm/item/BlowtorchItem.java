@@ -60,6 +60,17 @@ public final class BlowtorchItem extends Item {
         return new Handler(stack);
     }
 
+    public static ItemStack emptyStack(Item item) {
+        if (!(item instanceof BlowtorchItem blowtorch)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = new ItemStack(item);
+        for (int tank = 0; tank < blowtorch.tanks(); tank++) {
+            blowtorch.setAmount(stack, tank, 0);
+        }
+        return stack;
+    }
+
     public boolean canTorch(ItemStack stack) {
         return amount(stack, 0) >= kind.primaryCost
                 && (!kind.hasSecondary() || amount(stack, 1) >= kind.secondaryCost);

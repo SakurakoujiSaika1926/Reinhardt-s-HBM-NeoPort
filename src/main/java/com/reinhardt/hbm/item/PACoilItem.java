@@ -10,11 +10,17 @@ import java.util.List;
 import java.util.Locale;
 
 public class PACoilItem extends Item {
+    private final String variantId;
     private final Spec spec;
 
     public PACoilItem(Properties properties, String variantId) {
         super(properties.stacksTo(1));
+        this.variantId = variantId;
         this.spec = Spec.byId(variantId);
+    }
+
+    public String variantId() {
+        return this.variantId;
     }
 
     @Override

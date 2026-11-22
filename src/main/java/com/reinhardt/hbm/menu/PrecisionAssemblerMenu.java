@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PrecisionAssemblerMachineBlockEntity;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.item.BlueprintItem;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
@@ -49,17 +49,17 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
 
     public PrecisionAssemblerMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, playerInventory, getContainer(playerInventory, buffer.readBlockPos()),
-                new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new SimpleContainerData(PrecisionAssemblerMachineBlockEntity.DATA_COUNT));
     }
 
-    public PrecisionAssemblerMenu(int containerId, Inventory playerInventory, LegacyMachineBlockEntity machine) {
+    public PrecisionAssemblerMenu(int containerId, Inventory playerInventory, PrecisionAssemblerMachineBlockEntity machine) {
         this(containerId, playerInventory, machine, machine.menuData());
     }
 
     private PrecisionAssemblerMenu(int containerId, Inventory playerInventory, Container container, ContainerData data) {
         super(HbmMenus.PRECISION_ASSEMBLER.get(), containerId);
         checkContainerSize(container, SLOT_COUNT);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, PrecisionAssemblerMachineBlockEntity.DATA_COUNT);
         this.playerInventory = playerInventory;
         this.container = container;
         this.data = data;
@@ -85,7 +85,7 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
         moved = stack.copy();
         if (index < SLOT_COUNT) {
             if (!moveItemStackTo(stack, PLAYER_START, HOTBAR_END, true)) return ItemStack.EMPTY;
-        } else if (LegacyMachineBlockEntity.isBatteryStack(stack)) {
+        } else if (PrecisionAssemblerMachineBlockEntity.isBatteryStack(stack)) {
             if (!moveItemStackTo(stack, BATTERY_SLOT, BATTERY_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (BlueprintItem.isBlueprint(stack)) {
             if (!moveItemStackTo(stack, BLUEPRINT_SLOT, BLUEPRINT_SLOT + 1, false)) return ItemStack.EMPTY;
@@ -111,7 +111,7 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(this.container instanceof LegacyMachineBlockEntity machine) || !stillValid(player)) return false;
+        if (!(this.container instanceof PrecisionAssemblerMachineBlockEntity machine) || !stillValid(player)) return false;
         if (id <= 0) {
             machine.setPrecisionAssemblerRecipe(null);
             return true;
@@ -137,10 +137,10 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
     public int tankScaled(int tank, int pixels) { return Math.min(pixels, tankAmount(tank) * pixels / Math.max(1, tankCapacity(tank))); }
     public HbmFluidDefinition tankFluid(int tank) { return HbmFluids.byOldId(this.data.get(tank == 0 ? 5 : 7)).orElse(HbmFluids.none()); }
     public int tankAmount(int tank) { return Math.max(0, this.data.get(tank == 0 ? 6 : 8)); }
-    public int tankCapacity(int tank) { return this.container instanceof LegacyMachineBlockEntity machine ? machine.precisionAssemblerTankCapacity(tank) : 4_000; }
+    public int tankCapacity(int tank) { return this.container instanceof PrecisionAssemblerMachineBlockEntity machine ? machine.precisionAssemblerTankCapacity(tank) : 4_000; }
 
     public List<RecipeHolder<PrecisionAssemblerRecipe>> recipes() {
-        if (this.container instanceof LegacyMachineBlockEntity machine) return machine.availablePrecisionAssemblerRecipes(this.playerInventory.player.level());
+        if (this.container instanceof PrecisionAssemblerMachineBlockEntity machine) return machine.availablePrecisionAssemblerRecipes(this.playerInventory.player.level());
         return List.of();
     }
 
@@ -175,7 +175,7 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
     }
 
     private boolean isPrecisionIngredient(ItemStack stack) {
-        if (this.container instanceof LegacyMachineBlockEntity machine) return machine.canAcceptPrecisionAssemblerInput(stack);
+        if (this.container instanceof PrecisionAssemblerMachineBlockEntity machine) return machine.canAcceptPrecisionAssemblerInput(stack);
         return false;
     }
 
@@ -187,7 +187,7 @@ public final class PrecisionAssemblerMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos position) {
         BlockEntity blockEntity = inventory.player.level().getBlockEntity(position);
-        return blockEntity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_precass")
+        return blockEntity instanceof PrecisionAssemblerMachineBlockEntity machine && machine.machineId().equals("machine_precass")
                 ? machine : new SimpleContainer(SLOT_COUNT);
     }
 

@@ -28,6 +28,14 @@ public interface PowerEndpoint {
 
     long getRequestedInput();
 
+    /**
+     * True for storage endpoints that can both supply and accept power, but
+     * must never count their own output as input in the same network pass.
+     */
+    default boolean isPowerBuffer() {
+        return false;
+    }
+
     default ConnectionPriority getPowerPriority() {
         return ConnectionPriority.NORMAL;
     }

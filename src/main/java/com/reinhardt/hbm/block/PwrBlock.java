@@ -277,7 +277,17 @@ public class PwrBlock extends Block implements EntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return kind == Kind.CONTROLLER ? new PwrControllerBlockEntity(pos, state) : new PwrBlockEntity(pos, state);
+        // Before assembly, every PWR component is a normal static block.  The
+        // old reactor only created a tile entity after that component had been
+        // replaced with the internal pwr_block shell, where the original
+        // state and controller link need to be retained.  Giving every raw
+        // casing, channel and rod a ticking block entity turns a large, idle
+        // reactor into hundreds of needless per-tick calls.
+        return switch (kind) {
+            case CONTROLLER -> new PwrControllerBlockEntity(pos, state);
+            case BLOCK -> new PwrBlockEntity(pos, state);
+            default -> null;
+        };
     }
 
     @Nullable
@@ -286,7 +296,7 @@ public class PwrBlock extends Block implements EntityBlock {
         if (kind == Kind.CONTROLLER && type == HbmBlockEntities.PWR_CONTROLLER.get()) {
             return (tickerLevel, pos, tickerState, blockEntity) -> PwrControllerBlockEntity.tick(tickerLevel, pos, tickerState, (PwrControllerBlockEntity) blockEntity);
         }
-        if (kind != Kind.CONTROLLER && type == HbmBlockEntities.PWR_PART.get()) {
+        if (kind == Kind.BLOCK && type == HbmBlockEntities.PWR_PART.get()) {
             return (tickerLevel, pos, tickerState, blockEntity) -> PwrBlockEntity.tick(tickerLevel, pos, tickerState, (PwrBlockEntity) blockEntity);
         }
         return null;

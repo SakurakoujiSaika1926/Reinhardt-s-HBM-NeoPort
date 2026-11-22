@@ -79,10 +79,13 @@ public final class PipeAnchorBlockEntityRenderer implements LongRangeBlockEntity
             return;
         }
         Map<BlockState, ModelSet> models = new HashMap<>();
-        for (BlockState state : HbmBlocks.PIPE_ANCHOR.get().getStateDefinition().getPossibleStates()) {
-            models.put(state, new ModelSet(
-                    captureModel(ANCHOR, state, false), captureModel(PIPE, state, true),
-                    captureModel(RING, state, false)));
+        for (var anchor : List.of(HbmBlocks.PIPE_ANCHOR, HbmBlocks.PIPE_ANCHOR_EXHAUST,
+                HbmBlocks.PIPE_ANCHOR_PNEUMATIC)) {
+            for (BlockState state : anchor.get().getStateDefinition().getPossibleStates()) {
+                models.put(state, new ModelSet(
+                        captureModel(ANCHOR, state, false), captureModel(PIPE, state, true),
+                        captureModel(RING, state, false)));
+            }
         }
         geometryGeneration = new GeometryGeneration(++nextGeneration, Map.copyOf(models));
         closeAllGpuCaches();

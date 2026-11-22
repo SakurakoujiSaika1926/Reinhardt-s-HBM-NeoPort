@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 public class JeremyShellEntityRenderer extends EntityRenderer<JeremyShellEntity> {
     private static final ModelResourceLocation SHELL = MachineModelRenderer.standalone("entity/jeremy_shell");
     private static final BlockState RENDER_STATE = Blocks.STONE.defaultBlockState();
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/projectiles/projectiles.obj"));
     private static final double VISUAL_RADIUS = rotationSafeRadius(
             BOUNDS_MODEL.maximumGroupFaceRadius("Grenade") * 0.25D);

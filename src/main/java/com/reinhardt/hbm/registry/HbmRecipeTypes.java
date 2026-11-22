@@ -2,6 +2,7 @@ package com.reinhardt.hbm.registry;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.recipe.AssemblyMachineRecipe;
+import com.reinhardt.hbm.recipe.AlkylationRecipe;
 import com.reinhardt.hbm.recipe.ArcWelderRecipe;
 import com.reinhardt.hbm.recipe.ArcFurnaceRecipe;
 import com.reinhardt.hbm.recipe.AmmoPressRecipe;
@@ -34,6 +35,7 @@ import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.recipe.GasCentrifugeRecipe;
 import com.reinhardt.hbm.recipe.LiquefactionRecipe;
 import com.reinhardt.hbm.recipe.MixerRecipe;
+import com.reinhardt.hbm.recipe.MilkReformerRecipe;
 import com.reinhardt.hbm.recipe.MkuCraftingRecipe;
 import com.reinhardt.hbm.recipe.ParticleAcceleratorRecipe;
 import com.reinhardt.hbm.recipe.PlasmaForgeRecipe;
@@ -128,6 +130,9 @@ public final class HbmRecipeTypes {
     public static final DeferredHolder<RecipeType<?>, RecipeType<HydrotreatingRecipe>> HYDROTREATING =
             RECIPE_TYPES.register("hydrotreating", () -> RecipeType.simple(ReinhardtsHBM.id("hydrotreating")));
 
+    public static final DeferredHolder<RecipeType<?>, RecipeType<AlkylationRecipe>> ALKYLATION =
+            RECIPE_TYPES.register("alkylation", () -> RecipeType.simple(ReinhardtsHBM.id("alkylation")));
+
     public static final DeferredHolder<RecipeType<?>, RecipeType<SolderingStationRecipe>> SOLDERING_STATION =
             RECIPE_TYPES.register("soldering_station", () -> RecipeType.simple(ReinhardtsHBM.id("soldering_station")));
 
@@ -154,6 +159,9 @@ public final class HbmRecipeTypes {
 
     public static final DeferredHolder<RecipeType<?>, RecipeType<MixerRecipe>> MIXER =
             RECIPE_TYPES.register("mixer", () -> RecipeType.simple(ReinhardtsHBM.id("mixer")));
+
+    public static final DeferredHolder<RecipeType<?>, RecipeType<MilkReformerRecipe>> MILK_REFORMER =
+            RECIPE_TYPES.register("milk_reformer", () -> RecipeType.simple(ReinhardtsHBM.id("milk_reformer")));
 
     public static final DeferredHolder<RecipeType<?>, RecipeType<PressRecipe>> PRESS =
             RECIPE_TYPES.register("press", () -> RecipeType.simple(ReinhardtsHBM.id("press")));
@@ -242,6 +250,9 @@ public final class HbmRecipeTypes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<VacuumDistillRecipe>> VACUUM_DISTILL_SERIALIZER =
             RECIPE_SERIALIZERS.register("vacuum_distill", VacuumDistillRecipe.Serializer::new);
 
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AlkylationRecipe>> ALKYLATION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("alkylation", AlkylationRecipe.Serializer::new);
+
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<CokerRecipe>> COKER_SERIALIZER =
             RECIPE_SERIALIZERS.register("coking", CokerRecipe.Serializer::new);
 
@@ -298,6 +309,9 @@ public final class HbmRecipeTypes {
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MixerRecipe>> MIXER_SERIALIZER =
             RECIPE_SERIALIZERS.register("mixer", MixerRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MilkReformerRecipe>> MILK_REFORMER_SERIALIZER =
+            RECIPE_SERIALIZERS.register("milk_reformer", MilkReformerRecipe.Serializer::new);
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<PressRecipe>> PRESS_SERIALIZER =
             RECIPE_SERIALIZERS.register("press", PressRecipe.Serializer::new);

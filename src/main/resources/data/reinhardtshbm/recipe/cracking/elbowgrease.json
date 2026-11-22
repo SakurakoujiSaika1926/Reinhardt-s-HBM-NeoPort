@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:cracking",
+  "group": "cracking",
+  "input": { "fluid": "elbowgrease", "amount": 100 },
+  "output1": { "fluid": "mercury", "amount": 70 },
+  "output2": { "fluid": "sourgas", "amount": 50 }
+}

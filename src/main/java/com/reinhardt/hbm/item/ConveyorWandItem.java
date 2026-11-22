@@ -5,6 +5,7 @@ import com.reinhardt.hbm.block.ConveyorBlock;
 import com.reinhardt.hbm.block.CraneMachineBlock;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -721,6 +722,11 @@ public final class ConveyorWandItem extends LegacyVariantItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (!Screen.hasShiftDown()) {
+            tooltip.add(Component.translatable("desc.reinhardtshbm.tooltip.hold_shift")
+                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            return;
+        }
         for (int line = 1; line <= 5; line++) {
             tooltip.add(Component.translatable("desc.reinhardtshbm.conveyor_wand." + line).withStyle(ChatFormatting.YELLOW));
         }

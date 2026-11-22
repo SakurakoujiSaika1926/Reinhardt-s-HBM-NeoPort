@@ -419,7 +419,7 @@ public class DieselGeneratorBlockEntity extends BlockEntity implements PowerEndp
                 this.fuelTank.setType(burnedFuel);
             }
             if (level.getGameTime() % 5L == 0L) {
-                HbmPollution.bufferedLegacyPolluteFluid(level, this.worldPosition, burnedFuel, HbmPollution.ReleaseType.BURN, 5.0D, this::smokeTank);
+                HbmPollution.bufferedPolluteFluidIntoTanks(level, this.worldPosition, burnedFuel, HbmPollution.ReleaseType.BURN, this::smokeTank);
             }
             this.power = Math.min(this.powerCap, this.power + hePerTick());
             changed = true;
@@ -470,7 +470,8 @@ public class DieselGeneratorBlockEntity extends BlockEntity implements PowerEndp
     }
 
     private boolean canDrainIntoFuel(ItemStack stack) {
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
+        return HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)
+                || FluidUtil.getFluidHandler(stack.copyWithCount(1))
                 .map(handler -> handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE))
                 .flatMap(fluidStack -> HbmFluids.fromNeoFluid(fluidStack.getFluid()))
                 .filter(DieselGeneratorBlockEntity::acceptsFuel)

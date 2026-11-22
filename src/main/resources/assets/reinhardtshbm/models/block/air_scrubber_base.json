@@ -1,0 +1,4 @@
+{
+  "parent": "reinhardtshbm:block/air_scrubber",
+  "visibility": { "Fan": false }
+}

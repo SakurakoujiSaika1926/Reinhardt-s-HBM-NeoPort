@@ -34,7 +34,9 @@ import java.util.Optional;
 public class LegacyArtilleryShellEntity extends Entity implements LegacyRadarDetectable {
     private static final EntityDataAccessor<Integer> SHELL_TYPE =
             SynchedEntityData.defineId(LegacyArtilleryShellEntity.class, EntityDataSerializers.INT);
-    private static final double GRAVITY = 9.81D * 0.05D;
+    // EntityThrowableNT's 1.7.10 default gravity. The 9.81 * 0.05 value
+    // belongs to the turret's ballistic aiming equation, not shell physics.
+    private static final double GRAVITY = 0.03D;
 
     private double targetX;
     private double targetY;
@@ -95,8 +97,8 @@ public class LegacyArtilleryShellEntity extends Entity implements LegacyRadarDet
         return true;
     }
 
-    public LegacyProjectileUtil.ArtyType shellType() {
-        return LegacyProjectileUtil.ArtyType.byModelData(this.entityData.get(SHELL_TYPE));
+    public ProjectileUtil.ArtyType shellType() {
+        return ProjectileUtil.ArtyType.byModelData(this.entityData.get(SHELL_TYPE));
     }
 
     public void setShellType(int shellType) {
@@ -213,17 +215,17 @@ public class LegacyArtilleryShellEntity extends Entity implements LegacyRadarDet
     }
 
     private void maybeClusterSplit() {
-        LegacyProjectileUtil.ArtyType type = shellType();
-        if (type != LegacyProjectileUtil.ArtyType.PHOSPHORUS_MULTI && type != LegacyProjectileUtil.ArtyType.MINI_NUKE_MULTI) {
+        ProjectileUtil.ArtyType type = shellType();
+        if (type != ProjectileUtil.ArtyType.PHOSPHORUS_MULTI && type != ProjectileUtil.ArtyType.MINI_NUKE_MULTI) {
             return;
         }
         if (!this.shouldWhistle || getDeltaMovement().y > 0.0D || this.targetY + 300.0D < getY()) {
             return;
         }
-        int childType = type == LegacyProjectileUtil.ArtyType.PHOSPHORUS_MULTI
-                ? LegacyProjectileUtil.ArtyType.PHOSPHORUS.modelData()
-                : LegacyProjectileUtil.ArtyType.MINI_NUKE.modelData();
-        int amount = type == LegacyProjectileUtil.ArtyType.PHOSPHORUS_MULTI ? 10 : 5;
+        int childType = type == ProjectileUtil.ArtyType.PHOSPHORUS_MULTI
+                ? ProjectileUtil.ArtyType.PHOSPHORUS.modelData()
+                : ProjectileUtil.ArtyType.MINI_NUKE.modelData();
+        int amount = type == ProjectileUtil.ArtyType.PHOSPHORUS_MULTI ? 10 : 5;
         double deviation = 5.0D;
         Vec3 motion = getDeltaMovement();
         for (int i = 0; i < amount; i++) {
@@ -271,7 +273,7 @@ public class LegacyArtilleryShellEntity extends Entity implements LegacyRadarDet
         if (hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LegacyArtilleryShellEntity) {
             return false;
         }
-        if (shellType() == LegacyProjectileUtil.ArtyType.CARGO) {
+        if (shellType() == ProjectileUtil.ArtyType.CARGO) {
             if (hit instanceof BlockHitResult blockHit) {
                 stickInBlock(blockHit);
                 return true;
@@ -286,27 +288,27 @@ public class LegacyArtilleryShellEntity extends Entity implements LegacyRadarDet
         }
         switch (shellType()) {
             case NORMAL -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 10.0F, 3.0F, false, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 10.0F, 3.0F, false, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         10, 2.0F, 0.5F, 25.0F, 5, 0, 20, 0.75F, 1.0F, -2.0F, 150.0F);
             }
             case CLASSIC -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 15.0F, 5.0F, false, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 15.0F, 5.0F, false, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         15, 5.0F, 1.0F, 45.0F, 10, 0, 50, 1.0F, 3.0F, -2.0F, 200.0F);
             }
             case HE -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 15.0F, 3.0F, true, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 15.0F, 3.0F, true, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         15, 5.0F, 1.0F, 45.0F, 10, 16, 50, 1.0F, 3.0F, -2.0F, 200.0F);
             }
-            case MINI_NUKE, MINI_NUKE_MULTI -> LegacyProjectileUtil.promptNuke(this, pos, false);
-            case NUKE -> LegacyProjectileUtil.promptNuke(this, effectPos, true);
-            case PHOSPHORUS, PHOSPHORUS_MULTI -> LegacyProjectileUtil.phosphorus(
+            case MINI_NUKE, MINI_NUKE_MULTI -> ProjectileUtil.promptNuke(this, pos, false);
+            case NUKE -> ProjectileUtil.promptNuke(this, effectPos, true);
+            case PHOSPHORUS, PHOSPHORUS_MULTI -> ProjectileUtil.phosphorus(
                     this, pos, effectPos, 15, 12, 10.0F, 15, 5, 10.0D, 10.0F);
-            case CHLORINE -> LegacyProjectileUtil.gas(this, effectPos, LegacyMistEntity.MistType.CHLORINE);
-            case PHOSGENE -> LegacyProjectileUtil.gas(this, effectPos, LegacyMistEntity.MistType.PHOSGENE);
-            case MUSTARD -> LegacyProjectileUtil.gas(this, effectPos, LegacyMistEntity.MistType.MUSTARD);
+            case CHLORINE -> ProjectileUtil.gas(this, effectPos, MistEntity.MistType.CHLORINE);
+            case PHOSGENE -> ProjectileUtil.gas(this, effectPos, MistEntity.MistType.PHOSGENE);
+            case MUSTARD -> ProjectileUtil.gas(this, effectPos, MistEntity.MistType.MUSTARD);
             case CARGO -> {}
         }
         discard();

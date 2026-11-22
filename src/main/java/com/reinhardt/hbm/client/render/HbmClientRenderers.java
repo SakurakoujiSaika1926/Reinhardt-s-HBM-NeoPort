@@ -1,6 +1,9 @@
 package com.reinhardt.hbm.client.render;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.blockentity.BedrockOreBlockEntity;
+import com.reinhardt.hbm.blockentity.NetworkSeparatorBlockEntity;
+import com.reinhardt.hbm.block.SellafieldSlakedBlock;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.blockentity.FluidPipeBlockEntity;
 import com.reinhardt.hbm.client.model.CoatedCableCtmModel;
@@ -35,10 +38,13 @@ import com.reinhardt.hbm.client.model.StirlingGeneratorItemModel;
 import com.reinhardt.hbm.client.model.TurretItemModel;
 import com.reinhardt.hbm.client.particle.ChimneySmokeParticle;
 import com.reinhardt.hbm.client.particle.ArcFurnaceSmokeParticle;
+import com.reinhardt.hbm.client.particle.AtmosphericEmitterTowerParticle;
 import com.reinhardt.hbm.client.particle.ContrailParticle;
+import com.reinhardt.hbm.client.particle.DcmGeyserContrailParticle;
 import com.reinhardt.hbm.client.particle.CoolingTowerParticle;
 import com.reinhardt.hbm.client.particle.DrainSplashParticle;
 import com.reinhardt.hbm.client.particle.DrainTowerParticle;
+import com.reinhardt.hbm.client.particle.DigammaSmokeParticle;
 import com.reinhardt.hbm.client.particle.PyroOvenTowerParticle;
 import com.reinhardt.hbm.client.particle.PartEmitterTowerParticle;
 import com.reinhardt.hbm.client.particle.RotaryFurnaceTowerParticle;
@@ -49,13 +55,13 @@ import com.reinhardt.hbm.client.particle.GasFlareBurnSmokeParticle;
 import com.reinhardt.hbm.client.particle.GasFlareSmokeParticle;
 import com.reinhardt.hbm.client.particle.HazeParticle;
 import com.reinhardt.hbm.client.particle.GibletParticle;
-import com.reinhardt.hbm.client.particle.LegacyExplosionCloudParticle;
+import com.reinhardt.hbm.client.particle.ExplosionCloudParticle;
 import com.reinhardt.hbm.client.particle.LandmineFoamParticle;
 import com.reinhardt.hbm.client.particle.LandmineSmokeParticle;
-import com.reinhardt.hbm.client.particle.LegacyChemicalCloudParticle;
-import com.reinhardt.hbm.client.particle.LegacyMistParticle;
+import com.reinhardt.hbm.client.particle.ChemicalCloudParticle;
+import com.reinhardt.hbm.client.particle.MistParticle;
 import com.reinhardt.hbm.client.particle.LegacyPlasmaBlastParticle;
-import com.reinhardt.hbm.client.particle.LegacySmallExplosionParticle;
+import com.reinhardt.hbm.client.particle.SmallExplosionParticle;
 import com.reinhardt.hbm.client.particle.MeteorTailParticle;
 import com.reinhardt.hbm.client.particle.MustardGasCloudParticle;
 import com.reinhardt.hbm.client.particle.MustardGasDrainParticle;
@@ -77,9 +83,11 @@ import com.reinhardt.hbm.item.LegacyPipetteItem;
 import com.reinhardt.hbm.item.HbmFluidDuctItem;
 import com.reinhardt.hbm.item.IcfPelletItem;
 import com.reinhardt.hbm.item.LegacyCrayonItem;
+import com.reinhardt.hbm.item.RawMaterialNuggetItem;
 import com.reinhardt.hbm.item.GlyphidSpawnEggItem;
 import com.reinhardt.hbm.item.LegacyDroneItem;
 import com.reinhardt.hbm.item.ColtanCompassItem;
+import com.reinhardt.hbm.item.RequiredLaunchPadTooltip;
 import com.reinhardt.hbm.entity.LegacyRequestDroneEntity;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
@@ -110,6 +118,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -123,6 +132,11 @@ public final class HbmClientRenderers {
         for (HbmFluids.HbmFluidEntry entry : HbmFluids.entries()) {
             event.registerFluidType(entry.fluidType().value().clientExtensions(), entry.fluidType());
         }
+    }
+
+    @SubscribeEvent
+    public static void registerRocketTooltipComponent(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(RequiredLaunchPadTooltip.class, RequiredLaunchPadClientTooltip::new);
     }
 
     @SubscribeEvent
@@ -164,6 +178,7 @@ public final class HbmClientRenderers {
         event.registerLayerDefinition(LegacyRadioboxModel.LAYER, LegacyRadioboxModel::createLayer);
         event.registerLayerDefinition(LegacyBroadcasterModel.LAYER, LegacyBroadcasterModel::createLayer);
         event.registerLayerDefinition(LegacyCyberCrabModel.LAYER, LegacyCyberCrabModel::createLayer);
+        event.registerLayerDefinition(LegacyMoonCowHelmetModel.LAYER, LegacyMoonCowHelmetModel::createLayer);
         event.registerLayerDefinition(LegacyPigeonModel.LAYER, LegacyPigeonModel::createLayer);
         event.registerLayerDefinition(LegacyDummyModel.LAYER, LegacyDummyModel::createLayer);
         event.registerLayerDefinition(LegacyFbiModel.LAYER, LegacyFbiModel::createLayer);
@@ -221,12 +236,24 @@ public final class HbmClientRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         PowerPylonClientGeometry.installCommonSideBridge();
+        event.registerBlockEntityRenderer(HbmBlockEntities.BEDROCK_ORE.get(), BedrockOreBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.NETWORK_SEPARATOR.get(), NetworkSeparatorBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.FAN.get(), FanBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SPOTLIGHT.get(), SpotlightBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.FLOODLIGHT.get(), FloodlightBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.GEIGER.get(), GeigerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.CARGO_ELEVATOR.get(), CargoElevatorBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SAT_DOCK.get(), SatelliteDockBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ORBITAL_STATION_PORT.get(), OrbitalStationPortBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ORBITAL_STATION_LAUNCHER.get(), OrbitalStationLauncherBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ORBITAL_STATION_COMPUTER.get(), OrbitalStationComputerBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.DYSON_LAUNCHER.get(), DysonBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.DYSON_RECEIVER.get(), DysonBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.DYSON_CONVERTER_TU.get(), DysonBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.DYSON_CONVERTER_HE.get(), DysonBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.DYSON_CONVERTER_ANATMOGENESIS.get(), DysonBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.TRANSPORTER_ROCKET.get(), TransporterRocketBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ORRERY.get(), OrreryBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.BROADCASTER.get(), BroadcasterBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.DEMON_LAMP.get(), DemonLampBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.RADIO_TORCH.get(), RadioTorchBlockEntityRenderer::new);
@@ -270,6 +297,7 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.ARC_FURNACE.get(), ArcFurnaceBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.COMPRESSOR.get(), CompressorBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.MIXER.get(), MixerBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.MILK_REFORMER.get(), MilkReformerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.FUNNEL.get(), FunnelBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.ASHPIT.get(), AshpitBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.AMMO_PRESS.get(), AmmoPressBlockEntityRenderer::new);
@@ -278,6 +306,8 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.INDUSTRIAL_BOILER.get(), IndustrialBoilerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SOLAR_BOILER.get(), SolarBoilerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.AIR_COMPRESSOR.get(), AirCompressorBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.AIR_SCRUBBER.get(), AirScrubberBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ALGAE_FILM.get(), AlgaeFilmBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SOLAR_MIRROR.get(), SolarMirrorBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.GROUNDWATER_PUMP.get(), GroundwaterPumpBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.GEOTHERMAL_HEAT_EXCHANGER.get(), GeothermalHeatExchangerBlockEntityRenderer::new);
@@ -297,6 +327,7 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.CATALYTIC_CRACKER.get(), CatalyticCrackerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.CATALYTIC_REFORMER.get(), CatalyticReformerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.HYDROTREATER.get(), HydrotreaterBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ALKYLATION.get(), AlkylationBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.MACHINE_BLAST_FURNACE.get(), MachineBlastFurnaceBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.IRON_FURNACE.get(), IronFurnaceBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.STEEL_FURNACE.get(), SteelFurnaceBlockEntityRenderer::new);
@@ -321,6 +352,9 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.CYCLOTRON.get(), CyclotronBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.EXPOSURE_CHAMBER.get(), ExposureChamberBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.DEUTERIUM_TOWER.get(), DeuteriumTowerBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ATMO_TOWER.get(), AtmoTowerBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ATMOSPHERIC_COMPRESSOR.get(), AtmosphericCompressorBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ATMOSPHERIC_EMITTER.get(), AtmosphericEmitterBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SILEX.get(), SilexBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.FEL.get(), FelBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.PARTICLE_ACCELERATOR.get(), ParticleAcceleratorBlockEntityRenderer::new);
@@ -357,6 +391,7 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_LAUNCHER_MISSILE.get(), LauncherMissileRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_BURNING_FOEQ.get(), LegacyBurningFoeqEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.LAMBDA_LAUNCHPAD.get(), LambdaLaunchpadBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ROCKET_LAUNCH_PAD.get(), RocketLaunchPadBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SOYUZ_LAUNCHPAD.get(), SoyuzLaunchpadBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SOYUZ_CAPSULE.get(), SoyuzCapsuleBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.WAND_STRUCTURE.get(), WandStructureBlockEntityRenderer::new);
@@ -374,7 +409,25 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.ZIRNOX_REACTOR.get(), ZirnoxReactorBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.ZIRNOX_DESTROYED.get(), ZirnoxDestroyedBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.CONVEYOR_PRESS.get(), ConveyorPressBlockEntityRenderer::new);
-        event.registerBlockEntityRenderer(HbmBlockEntities.LEGACY_MACHINE.get(), LegacyMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.RTG_MACHINE.get(), RtgMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.LPW2_MACHINE.get(), Lpw2MachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.THRESHER_MACHINE.get(), ThresherMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.AUTOSAW_MACHINE.get(), AutosawMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.SAWMILL_MACHINE.get(), SawmillMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.RADGEN_MACHINE.get(), RadgenMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ORBUS_MACHINE.get(), OrbusMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.FORCEFIELD_MACHINE.get(), ForcefieldMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.RADAR_MACHINE.get(), RadarMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.RADAR_LARGE_MACHINE.get(), LargeRadarMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.RADIOLYSIS_MACHINE.get(), RadiolysisMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.PYROOVEN_MACHINE.get(), PyroOvenMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.TURBOFAN_MACHINE.get(), TurbofanMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ANNIHILATOR_MACHINE.get(), AnnihilatorMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.PRECASS_MACHINE.get(), PrecisionAssemblerMachineBlockEntityRenderer::new);
+        // Both assembly machines use the empty blockstate model, so without
+        // these registrations they place as invisible blocks.
+        event.registerBlockEntityRenderer(HbmBlockEntities.MISSILE_ASSEMBLY_MACHINE.get(), MissileAssemblyMachineBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(HbmBlockEntities.ROCKET_ASSEMBLY_MACHINE.get(), RocketAssemblyMachineBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.HEXAFLUORIDE_TANK.get(), HexafluorideTankBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.RADAR_SCREEN.get(), RadarScreenBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.REBAR.get(), RebarBlockEntityRenderer::new);
@@ -391,6 +444,19 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.RUBBER_BOAT.get(), RubberBoatEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.MINER_ROCKET.get(), MinerRocketEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.DUCK.get(), LegacyDuckEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.MOON_COW.get(), LegacyMoonCowEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.SCUTTERFISH.get(), context ->
+                new LegacyCelestialAquaticEntityRenderer<>(context, LegacyCelestialAquaticEntityRenderer.Kind.SCUTTERFISH));
+        event.registerEntityRenderer(HbmEntityTypes.SCUTTLECRAB.get(), context ->
+                new LegacyCelestialAquaticEntityRenderer<>(context, LegacyCelestialAquaticEntityRenderer.Kind.SCUTTLECRAB));
+        event.registerEntityRenderer(HbmEntityTypes.DEPTH_SQUID.get(), context ->
+                new LegacyCelestialAquaticEntityRenderer<>(context, LegacyCelestialAquaticEntityRenderer.Kind.DEPTH_SQUID));
+        event.registerEntityRenderer(HbmEntityTypes.SCRAPFISH.get(), context ->
+                new LegacyCelestialAquaticEntityRenderer<>(context, LegacyCelestialAquaticEntityRenderer.Kind.SCRAPFISH));
+        event.registerEntityRenderer(HbmEntityTypes.SIFTER_EEL.get(), context ->
+                new LegacyCelestialAquaticEntityRenderer<>(context, LegacyCelestialAquaticEntityRenderer.Kind.SIFTER_EEL));
+        event.registerEntityRenderer(HbmEntityTypes.TANKBOT.get(), LegacyTankbotEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.WAR_BEHEMOTH.get(), LegacyWarBehemothEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.NUCLEAR_CREEPER.get(),
                 context -> new LegacyCreeperEntityRenderer<>(context, "creeper", "creeper_armor", 5.0F));
         event.registerEntityRenderer(HbmEntityTypes.TAINTED_CREEPER.get(),
@@ -401,6 +467,8 @@ public final class HbmClientRenderers {
                 context -> new LegacyCreeperEntityRenderer<>(context, "creeper_volatile", "creeper_armor"));
         event.registerEntityRenderer(HbmEntityTypes.GOLD_CREEPER.get(),
                 context -> new LegacyCreeperEntityRenderer<>(context, "creeper_gold", "creeper_armor"));
+        event.registerEntityRenderer(HbmEntityTypes.FLESH_CREEPER.get(),
+                context -> new LegacyCreeperEntityRenderer<>(context, "creeper_flesh", "creeper_armor"));
         event.registerEntityRenderer(HbmEntityTypes.CYBER_CRAB.get(), LegacyCyberCrabEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.TESLA_CRAB.get(), LegacyTeslaCrabEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.TAINT_CRAB.get(), LegacyTaintCrabEntityRenderer::new);
@@ -418,8 +486,12 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.WASTE_ITEM.get(), ItemEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.DELIVERY_DRONE.get(), LegacyDroneEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.REQUEST_DRONE.get(), LegacyDroneEntityRenderer<LegacyRequestDroneEntity>::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_BOMBER.get(), LegacyBomberEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.BOMBER.get(), BomberEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_UFO.get(), LegacyUfoEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.SIEGE_UFO.get(), LegacySiegeUfoEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.SIEGE_CRAFT.get(), LegacySiegeCraftEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.BFA_ANGEL.get(), LegacyBFAngelEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.COMBAT_DROP_POD.get(), LegacyCombatDropPodEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_CHOPPER.get(), LegacyChopperEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_CHOPPER_MINE.get(), LegacyChopperMineEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_WORM_HEAD.get(), LegacyWormEntityRenderer.Head::new);
@@ -441,9 +513,9 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_DEATH_BLAST.get(), LegacyDeathBlastEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.ORBITAL_LASER.get(), OrbitalLaserEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_DEATH_RAY_BOLT.get(), LegacyDeathRayBoltEntityRenderer::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_BOMBLET.get(), LegacyBombletEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.BOMBLET.get(), BombletEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.CLUSTER_SUBMUNITION.get(), ClusterSubmunitionEntityRenderer::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_BOXCAR.get(), LegacyBoxcarEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.BOXCAR.get(), BoxcarEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_BOBMAZON.get(), LegacyBobmazonEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.DIGAMMA_SPEAR.get(), DigammaSpearEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.JEREMY_SHELL.get(), JeremyShellEntityRenderer::new);
@@ -451,11 +523,11 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_BULLET.get(), LegacyProjectileEntityRenderer.Bullet::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_ARTILLERY_SHELL.get(), LegacyProjectileEntityRenderer.ArtilleryShell::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_HIMARS_ROCKET.get(), LegacyProjectileEntityRenderer.HimarsRocket::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_LINGERING_FIRE.get(), NoopRenderer::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_MIST.get(), NoopRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.LINGERING_FIRE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.MIST.get(), NoopRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.DISPERSER_CANISTER.get(), LegacyDisperserCanisterEntityRenderer::new);
-        event.registerEntityRenderer(HbmEntityTypes.ANTIMATTER_FLASH.get(), LegacyAntimatterFlashEntityRenderer::new);
-        event.registerEntityRenderer(HbmEntityTypes.LEGACY_SHRAPNEL.get(), LegacyShrapnelEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.ANTIMATTER_FLASH.get(), AntimatterFlashEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.SHRAPNEL.get(), ShrapnelEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_VORTEX.get(), LegacyVortexEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_BLACK_HOLE.get(), LegacyBlackHoleEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LEGACY_EMP.get(), LegacyEmpEntityRenderer::new);
@@ -470,6 +542,9 @@ public final class HbmClientRenderers {
         event.registerEntityRenderer(HbmEntityTypes.UNIVERSAL_GRENADE.get(), UniversalGrenadeEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.NUKE_TOREX.get(), NukeTorexEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.SOYUZ.get(), SoyuzEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.RIDEABLE_ROCKET.get(), RideableRocketEntityRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.RIDEABLE_ROCKET_DUMMY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(HbmEntityTypes.DEPRESS.get(), NoopRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.LAMBDA_ROCKET.get(), LambdaRocketEntityRenderer::new);
         event.registerEntityRenderer(HbmEntityTypes.SOYUZ_CAPSULE.get(), SoyuzCapsuleEntityRenderer::new);
     }
@@ -488,6 +563,7 @@ public final class HbmClientRenderers {
         event.registerSpriteSet(HbmParticleTypes.VOMIT.get(), sprites -> new VomitParticle.Provider(sprites, false));
         event.registerSpriteSet(HbmParticleTypes.BLOOD_VOMIT.get(), sprites -> new VomitParticle.Provider(sprites, true));
         event.registerSpriteSet(HbmParticleTypes.RBMK_MUSH.get(), RbmkMushParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.DIGAMMA_SMOKE.get(), DigammaSmokeParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.NUKE_TOREX.get(), NukeTorexParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.RBMK_FIRE.get(), RbmkFireParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.VOLCANO_SMOKE.get(), VolcanoSmokeParticle.Provider::new);
@@ -506,9 +582,9 @@ public final class HbmClientRenderers {
         event.registerSpriteSet(HbmParticleTypes.MUKE_CLOUD.get(), MukeCloudParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.MUKE_CLOUD_BALEFIRE.get(), MukeCloudParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.HAZE.get(), HazeParticle.Provider::new);
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_EXPLOSION_CLOUD.get(), LegacyExplosionCloudParticle.Provider::new);
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_SMALL_EXPLOSION.get(), LegacySmallExplosionParticle.Provider::new);
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_MIST.get(), LegacyMistParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.EXPLOSION_CLOUD.get(), ExplosionCloudParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.SMALL_EXPLOSION.get(), SmallExplosionParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.MIST.get(), MistParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.LEGACY_PLASMA_BLAST.get(), LegacyPlasmaBlastParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.FLAMETHROWER_FIRE.get(), sprites -> new FlamethrowerParticle.Provider(sprites, false));
         event.registerSpriteSet(HbmParticleTypes.FLAMETHROWER_BALEFIRE.get(), sprites -> new FlamethrowerParticle.Provider(sprites, true));
@@ -517,11 +593,12 @@ public final class HbmClientRenderers {
         event.registerSpriteSet(HbmParticleTypes.GIBLET_MEAT.get(), sprites -> new GibletParticle.Provider(sprites, GibletParticle.MEAT));
         event.registerSpriteSet(HbmParticleTypes.GIBLET_SLIME.get(), sprites -> new GibletParticle.Provider(sprites, GibletParticle.SLIME));
         event.registerSpriteSet(HbmParticleTypes.GIBLET_METAL.get(), sprites -> new GibletParticle.Provider(sprites, GibletParticle.METAL));
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_CHLORINE_CLOUD.get(), sprites -> new LegacyChemicalCloudParticle.Provider(sprites, LegacyChemicalCloudParticle.Kind.CHLORINE));
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_CLOUD.get(), sprites -> new LegacyChemicalCloudParticle.Provider(sprites, LegacyChemicalCloudParticle.Kind.CLOUD));
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_PINK_CLOUD.get(), sprites -> new LegacyChemicalCloudParticle.Provider(sprites, LegacyChemicalCloudParticle.Kind.CLOUD));
-        event.registerSpriteSet(HbmParticleTypes.LEGACY_ORANGE_CLOUD.get(), sprites -> new LegacyChemicalCloudParticle.Provider(sprites, LegacyChemicalCloudParticle.Kind.ORANGE));
+        event.registerSpriteSet(HbmParticleTypes.LEGACY_CHLORINE_CLOUD.get(), sprites -> new ChemicalCloudParticle.Provider(sprites, ChemicalCloudParticle.Kind.CHLORINE));
+        event.registerSpriteSet(HbmParticleTypes.LEGACY_CLOUD.get(), sprites -> new ChemicalCloudParticle.Provider(sprites, ChemicalCloudParticle.Kind.CLOUD));
+        event.registerSpriteSet(HbmParticleTypes.PINK_CLOUD.get(), sprites -> new ChemicalCloudParticle.Provider(sprites, ChemicalCloudParticle.Kind.CLOUD));
+        event.registerSpriteSet(HbmParticleTypes.ORANGE_CLOUD.get(), sprites -> new ChemicalCloudParticle.Provider(sprites, ChemicalCloudParticle.Kind.ORANGE));
         event.registerSpriteSet(HbmParticleTypes.GEYSER_FIRE.get(), GasFlameParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.DCM_GEYSER_CONTRAIL.get(), DcmGeyserContrailParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.PART_EMITTER_TOWER_SMALL.get(),
                 sprites -> new PartEmitterTowerParticle.Provider(sprites, false));
         event.registerSpriteSet(HbmParticleTypes.PART_EMITTER_TOWER_LARGE.get(),
@@ -529,6 +606,7 @@ public final class HbmClientRenderers {
         event.registerSpriteSet(HbmParticleTypes.LANDMINE_SMOKE.get(), LandmineSmokeParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.LANDMINE_FOAM.get(), LandmineFoamParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.DRAIN_TOWER.get(), DrainTowerParticle.Provider::new);
+        event.registerSpriteSet(HbmParticleTypes.ATMOSPHERIC_EMITTER_TOWER.get(), AtmosphericEmitterTowerParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.MUSTARD_GAS_DRAIN.get(), MustardGasDrainParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.MUSTARD_GAS_CLOUD.get(), MustardGasCloudParticle.Provider::new);
         event.registerSpriteSet(HbmParticleTypes.PYRO_OVEN_TOWER.get(), PyroOvenTowerParticle.Provider::new);
@@ -555,6 +633,9 @@ public final class HbmClientRenderers {
         RefuelerBlockEntityRenderer.registerAdditionalModels(event);
         VendingMachineBlockEntityRenderer.registerAdditionalModels(event);
         SatelliteDockBlockEntityRenderer.registerAdditionalModels(event);
+        OrbitalStationPortBlockEntityRenderer.registerAdditionalModels(event);
+        OrbitalStationLauncherBlockEntityRenderer.registerAdditionalModels(event);
+        OrbitalStationComputerBlockEntityRenderer.registerAdditionalModels(event);
         BobbleheadBlockEntityRenderer.registerAdditionalModels(event);
         SnowglobeBlockEntityRenderer.registerAdditionalModels(event);
         PlushieBlockEntityRenderer.registerAdditionalModels(event);
@@ -590,6 +671,7 @@ public final class HbmClientRenderers {
         ArcFurnaceBlockEntityRenderer.registerAdditionalModels(event);
         CompressorBlockEntityRenderer.registerAdditionalModels(event);
         MixerBlockEntityRenderer.registerAdditionalModels(event);
+        MilkReformerBlockEntityRenderer.registerAdditionalModels(event);
         FunnelBlockEntityRenderer.registerAdditionalModels(event);
         AshpitBlockEntityRenderer.registerAdditionalModels(event);
         AmmoPressBlockEntityRenderer.registerAdditionalModels(event);
@@ -598,6 +680,8 @@ public final class HbmClientRenderers {
         IndustrialBoilerBlockEntityRenderer.registerAdditionalModels(event);
         SolarBoilerBlockEntityRenderer.registerAdditionalModels(event);
         AirCompressorBlockEntityRenderer.registerAdditionalModels(event);
+        AirScrubberBlockEntityRenderer.registerAdditionalModels(event);
+        AlgaeFilmBlockEntityRenderer.registerAdditionalModels(event);
         SolarMirrorBlockEntityRenderer.registerAdditionalModels(event);
         GroundwaterPumpBlockEntityRenderer.registerAdditionalModels(event);
         GeothermalHeatExchangerBlockEntityRenderer.registerAdditionalModels(event);
@@ -617,11 +701,13 @@ public final class HbmClientRenderers {
         CatalyticCrackerBlockEntityRenderer.registerAdditionalModels(event);
         CatalyticReformerBlockEntityRenderer.registerAdditionalModels(event);
         HydrotreaterBlockEntityRenderer.registerAdditionalModels(event);
+        AlkylationBlockEntityRenderer.registerAdditionalModels(event);
         MachineBlastFurnaceBlockEntityRenderer.registerAdditionalModels(event);
         IronFurnaceBlockEntityRenderer.registerAdditionalModels(event);
         SteelFurnaceBlockEntityRenderer.registerAdditionalModels(event);
         CrucibleBlockEntityRenderer.registerAdditionalModels(event);
         CrucibleItemRenderer.registerAdditionalModels(event);
+        LaserDetonatorItemRenderer.registerAdditionalModels(event);
         UniversalGrenadeItemRenderer.registerAdditionalModels(event);
         StrandCasterBlockEntityRenderer.registerAdditionalModels(event);
         HbmHeavyDoorBlockEntityRenderer.registerAdditionalModels(event);
@@ -637,6 +723,10 @@ public final class HbmClientRenderers {
         CyclotronBlockEntityRenderer.registerAdditionalModels(event);
         ExposureChamberBlockEntityRenderer.registerAdditionalModels(event);
         DeuteriumTowerBlockEntityRenderer.registerAdditionalModels(event);
+        AtmoTowerBlockEntityRenderer.registerAdditionalModels(event);
+        AtmosphericCompressorBlockEntityRenderer.registerAdditionalModels(event);
+        AtmosphericEmitterBlockEntityRenderer.registerAdditionalModels(event);
+        TransporterRocketBlockEntityRenderer.registerAdditionalModels(event);
         SilexBlockEntityRenderer.registerAdditionalModels(event);
         FelBlockEntityRenderer.registerAdditionalModels(event);
         ParticleAcceleratorBlockEntityRenderer.registerAdditionalModels(event);
@@ -697,7 +787,7 @@ public final class HbmClientRenderers {
         MeteorEntityRenderer.registerAdditionalModels(event);
         SoyuzEntityRenderer.registerAdditionalModels(event);
         SoyuzCapsuleEntityRenderer.registerAdditionalModels(event);
-        LegacyBomberEntityRenderer.registerAdditionalModels(event);
+        BomberEntityRenderer.registerAdditionalModels(event);
         LegacyUfoEntityRenderer.registerAdditionalModels(event);
         LegacyWormEntityRenderer.registerAdditionalModels(event);
         GlyphidEntityRenderer.registerAdditionalModels(event);
@@ -747,6 +837,7 @@ public final class HbmClientRenderers {
 
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(RawMaterialNuggetItem::tint, HbmItems.NUGGET_RAW.get());
         event.register(
                 GlyphidSpawnEggItem::tint,
                 HbmItems.SPAWN_GLYPHID.get(),
@@ -848,6 +939,15 @@ public final class HbmClientRenderers {
 
     @SubscribeEvent
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tintIndex) -> {
+            int falloutLevel = state.hasProperty(SellafieldSlakedBlock.FALLOUT_LEVEL)
+                    ? state.getValue(SellafieldSlakedBlock.FALLOUT_LEVEL) : 0;
+            int shade = Math.max(0, Math.min(255, Math.round(255.0F * (1.0F - falloutLevel / 15.0F))));
+            return (shade << 16) | (shade << 8) | shade;
+        }, HbmBlocks.SELLAFIELD_SLAKED.get(), HbmBlocks.SELLAFIELD_BEDROCK.get(),
+                HbmBlocks.ORE_SELLAFIELD_DIAMOND.get(), HbmBlocks.ORE_SELLAFIELD_EMERALD.get(),
+                HbmBlocks.ORE_SELLAFIELD_URANIUM_SCORCHED.get(), HbmBlocks.ORE_SELLAFIELD_SCHRABIDIUM.get(),
+                HbmBlocks.ORE_SELLAFIELD_RADGEM.get());
         event.register(
                 (state, level, pos, tintIndex) -> {
                     return level == null || pos == null
@@ -873,11 +973,15 @@ public final class HbmClientRenderers {
         );
         event.register(
                 (state, level, pos, tintIndex) -> {
-                    if (tintIndex != 1 || level == null || pos == null) {
+                    if ((tintIndex != 1 && tintIndex != 2) || level == null || pos == null) {
                         return 0xFFFFFFFF;
                     }
                     if (level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe && !pipe.type().isNone()) {
-                        return 0xFF000000 | pipe.type().color();
+                        int color = pipe.type().color();
+                        if (tintIndex == 2) {
+                            color = lightenFluidPipeColor(color);
+                        }
+                        return 0xFF000000 | color;
                     }
                     return 0xFFFFFFFF;
                 },
@@ -912,6 +1016,16 @@ public final class HbmClientRenderers {
                 HbmBlocks.FLUID_SWITCH.get(),
                 HbmBlocks.FLUID_COUNTER_VALVE.get()
         );
+    }
+
+    private static int lightenFluidPipeColor(int color) {
+        int red = (color >> 16) & 0xFF;
+        int green = (color >> 8) & 0xFF;
+        int blue = color & 0xFF;
+        red = (int) (red + (255 - red) * 0.25D);
+        green = (int) (green + (255 - green) * 0.25D);
+        blue = (int) (blue + (255 - blue) * 0.25D);
+        return (red << 16) | (green << 8) | blue;
     }
 
     @SubscribeEvent

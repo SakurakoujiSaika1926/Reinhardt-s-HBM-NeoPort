@@ -154,10 +154,12 @@ public final class LegacyNukeBlockEntity extends BlockEntity implements MachineI
     }
 
     public void setBalefireTimerSeconds(int seconds) {
-        if (definition() != LegacyNukeDefinition.BALEFIRE) {
+        // Match the legacy timer control: invalid GUI/network values are
+        // ignored rather than silently changing the configured countdown.
+        if (definition() != LegacyNukeDefinition.BALEFIRE || seconds < 1 || seconds > 999) {
             return;
         }
-        balefireTimer = Math.max(1, Math.min(999, seconds)) * 20;
+        balefireTimer = seconds * 20;
         setChangedAndSync();
     }
 

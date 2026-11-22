@@ -11,11 +11,15 @@
         "#c:raw_materials/iron",
         "#c:raw_materials/lead",
         "#c:raw_materials/lithium",
+        "#c:raw_materials/lanthanium",
+        "#c:raw_materials/nickel",
+        "#c:raw_materials/niobium",
         "#c:raw_materials/plutonium",
         "#c:raw_materials/schrabidium",
         "#c:raw_materials/thorium",
         "#c:raw_materials/titanium",
         "#c:raw_materials/tungsten",
-        "#c:raw_materials/uranium"
+        "#c:raw_materials/uranium",
+        "#c:raw_materials/zinc"
     ]
 }

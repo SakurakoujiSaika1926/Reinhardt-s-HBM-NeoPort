@@ -127,7 +127,13 @@ public final class NuclearWasteItem extends Item {
         PLUTONIUM240(Family.SHORT, "plutonium240", 350, 1_000, 4),
         PLUTONIUM241(Family.SHORT, "plutonium241", 500, 1_000, 5),
         AMERICIUM242(Family.SHORT, "americium242", 750, 1_000, 6),
-        SCHRABIDIUM_SHORT(Family.SHORT, "schrabidium", 1_000, 1_000, 7);
+        SCHRABIDIUM_SHORT(Family.SHORT, "schrabidium", 1_000, 1_000, 7),
+        // Space-branch RBMK fuel reprocessing outputs; keep the existing
+        // target metadata values stable and append the new waste subtypes.
+        AMERICIUM241(Family.SHORT, "americium241", 750, 1_000, 8),
+        BERKELIUM247(Family.SHORT, "berkelium247", 1_000, 1_000, 9),
+        CURIUM244(Family.SHORT, "curium244", 1_000, 1_000, 10),
+        CURIUM245(Family.SHORT, "curium245", 1_000, 1_000, 11);
 
         private final Family family;
         private final String id;
@@ -162,14 +168,15 @@ public final class NuclearWasteItem extends Item {
         public static WasteClass byOrdinal(int ordinal, Family family) {
             WasteClass[] values = values();
             int first = family == Family.LONG ? 0 : 5;
-            int length = family == Family.LONG ? 5 : 8;
+            int length = family == Family.LONG ? 5 : 12;
             return values[first + Math.floorMod(ordinal, length)];
         }
 
         public static WasteClass[] forFamily(Family family) {
             return family == Family.LONG
                     ? new WasteClass[]{URANIUM235, URANIUM233, NEPTUNIUM, THORIUM, SCHRABIDIUM_LONG}
-                    : new WasteClass[]{URANIUM235_SHORT, URANIUM233_SHORT, NEPTUNIUM_SHORT, PLUTONIUM239, PLUTONIUM240, PLUTONIUM241, AMERICIUM242, SCHRABIDIUM_SHORT};
+                    : new WasteClass[]{URANIUM235_SHORT, URANIUM233_SHORT, NEPTUNIUM_SHORT, PLUTONIUM239, PLUTONIUM240,
+                    PLUTONIUM241, AMERICIUM242, SCHRABIDIUM_SHORT, AMERICIUM241, BERKELIUM247, CURIUM244, CURIUM245};
         }
     }
 }

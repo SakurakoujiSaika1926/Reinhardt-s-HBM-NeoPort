@@ -10,8 +10,9 @@ import com.reinhardt.hbm.entity.LegacyBossProjectileEntity;
 import com.reinhardt.hbm.entity.LegacyBulletEntity;
 import com.reinhardt.hbm.entity.LegacyGrenadeEntity;
 import com.reinhardt.hbm.entity.LegacyHimarsRocketEntity;
-import com.reinhardt.hbm.entity.LegacyShrapnelEntity;
+import com.reinhardt.hbm.entity.ShrapnelEntity;
 import com.reinhardt.hbm.entity.NukeTorexEntity;
+import com.reinhardt.hbm.entity.TimedExplosiveEntity;
 import com.reinhardt.hbm.pollution.HbmArmorProtection;
 import com.reinhardt.hbm.entity.UniversalGrenadeEntity;
 import com.reinhardt.hbm.registry.HbmEntityTypes;
@@ -32,6 +33,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ChunkResult;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -41,9 +43,11 @@ import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -57,6 +61,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
@@ -66,6 +71,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -74,6 +80,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.joml.Vector3f;
 
@@ -83,18 +90,22 @@ public final class NukeExplosionManager {
     private static final int DEFAULT_MISSILE_RADIUS = 100;
     private static final DustParticleOptions FIELD_SUPPRESSION_DUST =
             new DustParticleOptions(new Vector3f(0.0F, 0.75F, 1.0F), 7.5F);
-    // Nuclear terrain work stays asynchronous, but the original half-
-    // millisecond slices left most modern server tick headroom unused and
-    // made a crater take several minutes to appear. These limits spend at
-    // most about nine milliseconds per active blast tick while retaining
-    // hard count caps for unusually cheap blocks/rays.
-    private static final int MK5_RAY_STEPS_PER_TICK = 16_384;
-    private static final int MK5_BLOCK_UPDATES_PER_TICK = 512;
-    private static final int MK5_DESTROY_BATCH_SIZE = 512;
+    // Keep nuclear work bounded on the server thread, but spend more of the
+    // available tick budget on terrain than the former 512-block / 5 ms cap.
+    // Radius-100+ craters otherwise take disproportionately long to apply.
+    private static final int MK5_RAY_STEPS_PER_TICK = 32_768;
+    private static final int MK5_BLOCK_UPDATES_PER_TICK = 2_048;
+    private static final int MK5_DESTROY_BATCH_SIZE = 2_048;
     private static final int MK5_RAY_DIRECTION_BATCH_SIZE = 4_096;
     private static final int MK5_RAY_DIRECTION_BATCHES_AHEAD = 8;
-    private static final long MK5_RAY_NANOS_PER_TICK = 4_000_000L;
-    private static final long MK5_BLOCK_UPDATE_NANOS_PER_TICK = 5_000_000L;
+    private static final int MK5_RAY_DIRECTION_LAYOUT = 1;
+    private static final int MK5_FLUID_PROBE_LAYOUT = 1;
+    private static final int MK5_MAX_PAUSED_RAYS = 4_096;
+    private static final int MK5_ASYNC_CHUNK_REQUESTS = 4;
+    private static final int MK5_CHUNK_REQUESTS_DISPATCH_PER_TICK = 4;
+    private static final long MK5_CHUNK_RETRY_DELAY_TICKS = 20L;
+    private static final long MK5_RAY_NANOS_PER_TICK = 6_000_000L;
+    private static final long MK5_BLOCK_UPDATE_NANOS_PER_TICK = 8_000_000L;
     private static final int MK5_DAMAGE_ENTITIES_PER_TICK = 256;
     private static final long MK5_DAMAGE_NANOS_PER_TICK = 500_000L;
     // High-version balance adjustment requested for heavily buffed players
@@ -117,8 +128,19 @@ public final class NukeExplosionManager {
         thread.setDaemon(true);
         return thread;
     });
+    private static final ExecutorService CHUNK_REQUESTER = Executors.newFixedThreadPool(2, task -> {
+        Thread thread = new Thread(task, "RHbm-NukeChunkRequester");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final Semaphore CHUNK_REQUEST_SLOTS = new Semaphore(MK5_ASYNC_CHUNK_REQUESTS);
 
     private NukeExplosionManager() {
+    }
+
+    /** Clears pending MK5 terrain work in the supplied dimension. */
+    public static int clearMk5TaskQueue(ServerLevel level) {
+        return PersistentTasks.get(level).clear();
     }
 
     private enum EntityEffectMode {
@@ -170,7 +192,7 @@ public final class NukeExplosionManager {
      * unlike FLEIJA it does not apply ordinary nuclear-blast damage. */
     public static void scheduleSoliniumNuke(ServerLevel level, double x, double y, double z, int radius) {
         BlockPos center = BlockPos.containing(x, y, z);
-        if (suppressFleija(level, center)) {
+        if (suppressFleija(level, x, y, z)) {
             return;
         }
         beginSpecialDetonation(level, x, y, z);
@@ -308,11 +330,11 @@ public final class NukeExplosionManager {
                 x, y, z, count, radius * 0.05D, radius * 0.05D, radius * 0.05D, 0.35D);
     }
 
-    private static void scheduleFleijaNuke(ServerLevel level, double x, double y, double z, int radius,
-                                           boolean fieldSuppressible, boolean rainbow) {
+    private static boolean scheduleFleijaNuke(ServerLevel level, double x, double y, double z, int radius,
+                                              boolean fieldSuppressible, boolean rainbow) {
         BlockPos center = BlockPos.containing(x, y, z);
-        if (fieldSuppressible && suppressFleija(level, center)) {
-            return;
+        if (fieldSuppressible && suppressFleija(level, x, y, z)) {
+            return false;
         }
         beginSpecialDetonation(level, x, y, z);
         sendFleijaCloud(level, x, y, z, radius);
@@ -321,6 +343,7 @@ public final class NukeExplosionManager {
         }
         LegacySpecialNukeExplosionData.schedule(
                 level, center, new Vec3(x, y, z), radius, LegacySpecialNukeExplosionData.Mode.FLEIJA);
+        return true;
     }
 
     /**
@@ -394,20 +417,31 @@ public final class NukeExplosionManager {
 
     /** Matches EntityNukeExplosionMK3.statFacFleija's 300-block exclusion check. */
     public static boolean isFleijaSuppressed(ServerLevel level, BlockPos explosionCenter) {
-        return findSuppressingField(level, explosionCenter) != null;
+        return findSuppressingField(level, explosionCenter.getX() + 0.5D,
+                explosionCenter.getY() + 0.5D, explosionCenter.getZ() + 0.5D) != null;
     }
 
-    private static boolean suppressFleija(ServerLevel level, BlockPos explosionCenter) {
-        BlockPos field = findSuppressingField(level, explosionCenter);
+    /**
+     * 1.7.10 DFC meltdown: a non-waste MK3/Fleija blast, blocked by the same
+     * field-disturber radius as other Fleija detonations. Returns false when
+     * the field absorbed the detonation.
+     */
+    public static boolean scheduleDfcCoreMeltdown(ServerLevel level, BlockPos corePos, int radius) {
+        return scheduleFleijaNuke(level, corePos.getX() + 0.5D, corePos.getY() + 0.5D,
+                corePos.getZ() + 0.5D, radius, true, true);
+    }
+
+    private static boolean suppressFleija(ServerLevel level, double x, double y, double z) {
+        BlockPos field = findSuppressingField(level, x, y, z);
         if (field == null) {
             return false;
         }
-        emitFieldSuppression(level, explosionCenter.getCenter());
+        emitFieldSuppression(level, new Vec3(x, y, z));
         emitFieldSuppression(level, field.getCenter());
         return true;
     }
 
-    private static BlockPos findSuppressingField(ServerLevel level, BlockPos explosionCenter) {
+    private static BlockPos findSuppressingField(ServerLevel level, double x, double y, double z) {
         Map<Long, Long> fields = FIELD_DISTURBERS.get(level);
         if (fields == null || fields.isEmpty()) {
             return null;
@@ -419,8 +453,12 @@ public final class NukeExplosionManager {
             return null;
         }
         for (long serializedPos : fields.keySet()) {
-            if (BlockPos.of(serializedPos).distSqr(explosionCenter) < 90_000.0D) {
-                return BlockPos.of(serializedPos);
+            BlockPos field = BlockPos.of(serializedPos);
+            double dx = x - field.getX();
+            double dy = y - field.getY();
+            double dz = z - field.getZ();
+            if (dx * dx + dy * dy + dz * dz < 90_000.0D) {
+                return field;
             }
         }
         return null;
@@ -588,6 +626,14 @@ public final class NukeExplosionManager {
             setDirty();
         }
 
+        private int clear() {
+            int cleared = this.tasks.size();
+            this.tasks.forEach(NukeTask::suspend);
+            this.tasks.clear();
+            setDirty();
+            return cleared;
+        }
+
         private void tick(ServerLevel level) {
             NukeTask task = this.tasks.peek();
             if (task == null) {
@@ -645,6 +691,15 @@ public final class NukeExplosionManager {
         private final Queue<Long> pendingFluidProbeSections = new ArrayDeque<>();
         private final Queue<Long> pendingWaterloggedProbeSections = new ArrayDeque<>();
         private final Map<Long, ShortOpenHashSet> sectionUpdates = new HashMap<>();
+        private final Queue<RayScan> readyRays = new ArrayDeque<>();
+        private final Map<Long, Queue<RayScan>> pausedRaysByChunk = new HashMap<>();
+        private final Queue<Long> chunkLoadQueue = new ArrayDeque<>();
+        private final LongOpenHashSet queuedChunkLoads = new LongOpenHashSet();
+        private final Map<Long, CompletableFuture<Boolean>> chunkLoadsInFlight = new HashMap<>();
+        private final Map<Long, Long> chunkLoadRetryAt = new HashMap<>();
+        private final Long2ObjectOpenHashMap<LevelChunk> loadedChunksThisTick = new Long2ObjectOpenHashMap<>();
+        private final LongOpenHashSet missingChunksThisTick = new LongOpenHashSet();
+        private final Long2ObjectOpenHashMap<LevelChunkSection> sectionsThisTick = new Long2ObjectOpenHashMap<>();
         private final BlockingQueue<RayBatch> directionBatches =
                 new ArrayBlockingQueue<>(MK5_RAY_DIRECTION_BATCHES_AHEAD);
         private CompletableFuture<Void> directionPlanner;
@@ -654,12 +709,18 @@ public final class NukeExplosionManager {
         private int activeBatchIndex;
         private RayScan activeRay;
         private int rayDirectionsConsumed;
+        private int pausedRayCount;
+        private RayScan heldRayAtPauseLimit;
+        private long heldRayChunkKey;
+        private boolean hasMissingChunk;
+        private long missingChunkKey;
         private DamagePulse activeDamagePulse;
         private boolean damageSweepRequested;
         private int damagePulseIndex;
         private boolean raysDone;
         private boolean terrainFinished;
         private boolean fluidBoundaryScanInitialized;
+        private boolean resistanceCacheInvalidationPending;
         private boolean hasActiveFluidProbeSection;
         private long activeFluidProbeSection;
         private int activeFluidProbeIndex;
@@ -669,8 +730,8 @@ public final class NukeExplosionManager {
         private boolean falloutScheduled;
         private volatile boolean cancelled;
         private boolean completionDelivered;
-        private long chunkLoadTick = Long.MIN_VALUE;
-        private int forcedChunkLoadsThisTick;
+        private long chunkRequestsStarted;
+        private long lastOverrunLogMillis;
 
         private NukeTask(Vec3 center, int strength, int length, boolean radiationEnabled, int falloutScale,
                          EntityEffectMode entityEffectMode, CompletionMode completionMode) {
@@ -706,6 +767,9 @@ public final class NukeExplosionManager {
             if (this.cancelled) {
                 return true;
             }
+            long tickStarted = System.nanoTime();
+            long rayNanos = 0L;
+            long destroyNanos = 0L;
             // The old MK5 runs one damage pass for every tick its terrain
             // explosion remains alive. Coalesce requests while a bounded pass
             // is still running: queuing one full snapshot per tick can build a
@@ -719,9 +783,17 @@ public final class NukeExplosionManager {
             processDamage(level);
 
             if (!this.terrainFinished) {
+                this.loadedChunksThisTick.clear();
+                this.missingChunksThisTick.clear();
+                this.sectionsThisTick.clear();
+                collectReadyChunkRays(level);
+                dispatchChunkRequests(level);
+                long rayStarted = System.nanoTime();
                 if (!this.raysDone) {
                     scanRays(level, MK5_RAY_STEPS_PER_TICK);
                 }
+                rayNanos = System.nanoTime() - rayStarted;
+                long destroyStarted = System.nanoTime();
                 collectSortedDestroyBatch();
                 applyPendingDestroy(level, MK5_BLOCK_UPDATES_PER_TICK);
                 boolean structuralDestructionFinished = this.raysDone
@@ -731,14 +803,34 @@ public final class NukeExplosionManager {
                     applyPendingFluidCleanup(level, MK5_BLOCK_UPDATES_PER_TICK);
                 }
                 flushSectionUpdates(level);
+                destroyNanos = System.nanoTime() - destroyStarted;
                 this.terrainFinished = structuralDestructionFinished && fluidCleanupFinished();
                 if (this.terrainFinished) {
                     this.visitedFluidCleanup.clear();
                     this.destroyedBlockMasks.clear();
                 }
             }
+            if (this.resistanceCacheInvalidationPending) {
+                HbmRadiationWorlds.invalidateAllResistance(level);
+                this.resistanceCacheInvalidationPending = false;
+            }
             if (this.terrainFinished) {
                 scheduleFallout(level);
+            }
+            long tickNanos = System.nanoTime() - tickStarted;
+            long nowMillis = System.currentTimeMillis();
+            if (tickNanos >= TimeUnit.MILLISECONDS.toNanos(50L)
+                    && nowMillis - this.lastOverrunLogMillis >= 5_000L) {
+                this.lastOverrunLogMillis = nowMillis;
+                ReinhardtsHBM.LOGGER.warn(
+                        "MK5 explosion tick overran 50 ms ({} ms total, {} ms rays, {} ms destruction; {} paused rays, {} chunk requests in flight, {} queued, {} requests started)",
+                        TimeUnit.NANOSECONDS.toMillis(tickNanos),
+                        TimeUnit.NANOSECONDS.toMillis(rayNanos),
+                        TimeUnit.NANOSECONDS.toMillis(destroyNanos),
+                        this.pausedRayCount,
+                        this.chunkLoadsInFlight.size(),
+                        this.chunkLoadQueue.size(),
+                        this.chunkRequestsStarted);
             }
             return this.terrainFinished && this.activeDamagePulse == null && !this.damageSweepRequested;
         }
@@ -769,6 +861,18 @@ public final class NukeExplosionManager {
             this.activeBatch = null;
             this.activeDamagePulse = null;
             this.blockSampleCache.clear();
+            this.loadedChunksThisTick.clear();
+            this.missingChunksThisTick.clear();
+            this.sectionsThisTick.clear();
+            this.chunkLoadsInFlight.clear();
+            this.chunkLoadQueue.clear();
+            this.queuedChunkLoads.clear();
+            for (long chunkKey : this.pausedRaysByChunk.keySet()) {
+                enqueueChunkLoad(chunkKey);
+            }
+            if (this.heldRayAtPauseLimit != null) {
+                enqueueChunkLoad(this.heldRayChunkKey);
+            }
         }
 
         private void scheduleFallout(ServerLevel level) {
@@ -777,7 +881,7 @@ public final class NukeExplosionManager {
             }
             this.falloutScheduled = true;
             BlockPos centerPos = BlockPos.containing(this.center);
-            NuclearFalloutTerrainEffects.schedule(level, centerPos, this.falloutScale);
+            NuclearFalloutTerrainEffects.scheduleNuclearExplosion(level, centerPos, this.falloutScale);
         }
 
         private void processDamage(ServerLevel level) {
@@ -963,9 +1067,118 @@ public final class NukeExplosionManager {
                     || entity instanceof LegacyBossProjectileEntity
                     || entity instanceof LegacyArtilleryShellEntity
                     || entity instanceof LegacyHimarsRocketEntity
-                    || entity instanceof LegacyShrapnelEntity
+                    || entity instanceof ShrapnelEntity
                     || entity instanceof LegacyGrenadeEntity
-                    || entity instanceof UniversalGrenadeEntity;
+                    || entity instanceof UniversalGrenadeEntity
+                    || entity instanceof TimedExplosiveEntity;
+        }
+
+        private void enqueueChunkLoad(long chunkKey) {
+            if (this.chunkLoadsInFlight.containsKey(chunkKey) || !this.queuedChunkLoads.add(chunkKey)) {
+                return;
+            }
+            this.chunkLoadQueue.add(chunkKey);
+        }
+
+        /**
+         * Chunk requests are dispatched off-thread because ServerChunkCache's
+         * synchronous getChunk path may wait for generation or disk IO. The
+         * future only signals readiness: all block and section reads/writes
+         * remain on the level tick thread.
+         */
+        private void dispatchChunkRequests(ServerLevel level) {
+            int candidates = Math.min(this.chunkLoadQueue.size(), MK5_CHUNK_REQUESTS_DISPATCH_PER_TICK);
+            while (candidates-- > 0 && !this.chunkLoadQueue.isEmpty()) {
+                long chunkKey = this.chunkLoadQueue.remove();
+                this.queuedChunkLoads.remove(chunkKey);
+                if (this.chunkLoadsInFlight.containsKey(chunkKey)) {
+                    continue;
+                }
+                int chunkX = ChunkPos.getX(chunkKey);
+                int chunkZ = ChunkPos.getZ(chunkKey);
+                LevelChunk loaded = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (loaded != null) {
+                    this.loadedChunksThisTick.put(chunkKey, loaded);
+                    readyRaysForChunk(chunkKey);
+                    this.chunkLoadRetryAt.remove(chunkKey);
+                    continue;
+                }
+                if (this.chunkLoadRetryAt.getOrDefault(chunkKey, Long.MIN_VALUE) > level.getGameTime()) {
+                    enqueueChunkLoad(chunkKey);
+                    continue;
+                }
+                CompletableFuture<Boolean> request = requestChunkAsync(level, chunkX, chunkZ);
+                if (request == null) {
+                    enqueueChunkLoad(chunkKey);
+                    break;
+                }
+                this.chunkLoadsInFlight.put(chunkKey, request);
+                this.chunkRequestsStarted++;
+            }
+        }
+
+        private void collectReadyChunkRays(ServerLevel level) {
+            if (this.heldRayAtPauseLimit != null) {
+                long chunkKey = this.heldRayChunkKey;
+                LevelChunk chunk = level.getChunkSource().getChunkNow(
+                        ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+                if (chunk != null) {
+                    this.loadedChunksThisTick.put(chunkKey, chunk);
+                    this.readyRays.add(this.heldRayAtPauseLimit);
+                    this.heldRayAtPauseLimit = null;
+                }
+            }
+
+            for (var iterator = this.chunkLoadsInFlight.entrySet().iterator(); iterator.hasNext();) {
+                Map.Entry<Long, CompletableFuture<Boolean>> entry = iterator.next();
+                CompletableFuture<Boolean> request = entry.getValue();
+                long chunkKey = entry.getKey();
+                int chunkX = ChunkPos.getX(chunkKey);
+                int chunkZ = ChunkPos.getZ(chunkKey);
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk != null) {
+                    this.loadedChunksThisTick.put(chunkKey, chunk);
+                    readyRaysForChunk(chunkKey);
+                    this.chunkLoadRetryAt.remove(chunkKey);
+                }
+                if (!request.isDone()) {
+                    continue;
+                }
+                iterator.remove();
+                if (chunk == null) {
+                    this.chunkLoadRetryAt.put(chunkKey, level.getGameTime() + MK5_CHUNK_RETRY_DELAY_TICKS);
+                }
+            }
+        }
+
+        private void readyRaysForChunk(long chunkKey) {
+            Queue<RayScan> paused = this.pausedRaysByChunk.remove(chunkKey);
+            if (paused == null) {
+                return;
+            }
+            this.pausedRayCount -= paused.size();
+            this.readyRays.addAll(paused);
+            this.chunkLoadRetryAt.remove(chunkKey);
+        }
+
+        private static CompletableFuture<Boolean> requestChunkAsync(ServerLevel level, int chunkX, int chunkZ) {
+            if (!CHUNK_REQUEST_SLOTS.tryAcquire()) {
+                return null;
+            }
+            CompletableFuture<ChunkResult<ChunkAccess>> request;
+            try {
+                request = CompletableFuture
+                        .supplyAsync(() -> level.getChunkSource().getChunkFuture(
+                                chunkX, chunkZ, ChunkStatus.FULL, true), CHUNK_REQUESTER)
+                        .thenCompose(future -> future);
+            } catch (RuntimeException exception) {
+                CHUNK_REQUEST_SLOTS.release();
+                return CompletableFuture.failedFuture(exception);
+            }
+            request.whenComplete((result, error) -> CHUNK_REQUEST_SLOTS.release());
+            return request.handle((result, error) -> error == null
+                    && result != null
+                    && result.orElse(null) != null);
         }
 
         private static final class DamagePulse {
@@ -1006,6 +1219,13 @@ public final class NukeExplosionManager {
                 this.hasActiveFluidProbeSection = false;
                 this.pendingWaterloggedProbeSections.clear();
                 this.hasActiveWaterloggedProbeSection = false;
+                this.readyRays.clear();
+                this.pausedRaysByChunk.clear();
+                this.pausedRayCount = 0;
+                this.heldRayAtPauseLimit = null;
+                this.chunkLoadQueue.clear();
+                this.queuedChunkLoads.clear();
+                this.chunkLoadsInFlight.clear();
                 this.sortFuture = null;
                 return;
             }
@@ -1027,7 +1247,27 @@ public final class NukeExplosionManager {
                 }
                 int advanced = this.activeRay.step(level, this.center, this.blockSampleCache);
                 if (advanced < 0) {
-                    return;
+                    if (!this.hasMissingChunk) {
+                        return;
+                    }
+                    long missingChunk = this.missingChunkKey;
+                    this.hasMissingChunk = false;
+                    if (this.pausedRayCount < MK5_MAX_PAUSED_RAYS) {
+                        this.pausedRaysByChunk.computeIfAbsent(missingChunk, unused -> new ArrayDeque<>())
+                                .add(this.activeRay);
+                        this.pausedRayCount++;
+                        this.activeRay = null;
+                    } else {
+                        // Keep one overflow ray in place. Ready rays still run;
+                        // when one completes its chunk load it will free a
+                        // bounded waiting slot and this ray can be parked too.
+                        enqueueChunkLoad(missingChunk);
+                        this.heldRayAtPauseLimit = this.activeRay;
+                        this.heldRayChunkKey = missingChunk;
+                        this.activeRay = null;
+                    }
+                    steps++;
+                    continue;
                 }
                 steps += advanced;
                 if (this.activeRay.done()) {
@@ -1041,6 +1281,24 @@ public final class NukeExplosionManager {
 
         private boolean startNextRay() {
             while (true) {
+                if (!this.readyRays.isEmpty()) {
+                    this.activeRay = this.readyRays.remove();
+                    return true;
+                }
+                if (this.heldRayAtPauseLimit != null) {
+                    if (this.pausedRayCount >= MK5_MAX_PAUSED_RAYS) {
+                        return false;
+                    }
+                    long chunkKey = this.heldRayChunkKey;
+                    this.pausedRaysByChunk.computeIfAbsent(chunkKey, unused -> new ArrayDeque<>())
+                            .add(this.heldRayAtPauseLimit);
+                    this.pausedRayCount++;
+                    this.heldRayAtPauseLimit = null;
+                    enqueueChunkLoad(chunkKey);
+                }
+                if (this.pausedRayCount >= MK5_MAX_PAUSED_RAYS) {
+                    return false;
+                }
                 if (this.activeBatch != null && this.activeBatchIndex < this.activeBatch.count()) {
                     int index = this.activeBatchIndex++;
                     this.activeRay = new RayScan(
@@ -1063,20 +1321,145 @@ public final class NukeExplosionManager {
         private boolean allRayDirectionsConsumed() {
             return this.directionPlanner.isDone()
                     && this.activeBatch == null
-                    && this.directionBatches.isEmpty();
+                    && this.directionBatches.isEmpty()
+                    && this.readyRays.isEmpty()
+                    && this.pausedRayCount == 0
+                    && this.heldRayAtPauseLimit == null;
         }
 
         private void applyPendingDestroy(ServerLevel level, int maxUpdates) {
-            int checked = 0;
-            long deadline = System.nanoTime() + MK5_BLOCK_UPDATE_NANOS_PER_TICK;
-            while (checked < maxUpdates && !this.pendingDestroy.isEmpty()) {
-                if ((checked & 7) == 0 && System.nanoTime() >= deadline) {
-                    return;
+            Map<Long, LinkedHashMap<Long, List<Long>>> positionsByChunkAndSection = new LinkedHashMap<>();
+            int collected = 0;
+            while (collected < maxUpdates && !this.pendingDestroy.isEmpty()) {
+                long packedPos = this.pendingDestroy.remove();
+                this.queuedDestroy.remove(packedPos);
+                BlockPos pos = BlockPos.of(packedPos);
+                int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+                int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+                long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
+                long sectionKey = SectionPos.asLong(
+                        chunkX, SectionPos.blockToSectionCoord(pos.getY()), chunkZ);
+                positionsByChunkAndSection
+                        .computeIfAbsent(chunkKey, unused -> new LinkedHashMap<>())
+                        .computeIfAbsent(sectionKey, unused -> new ArrayList<>())
+                        .add(packedPos);
+                collected++;
+            }
+            if (positionsByChunkAndSection.isEmpty()) {
+                return;
+            }
+
+            List<DestroySectionBatch> sectionBatches = new ArrayList<>();
+            for (Map.Entry<Long, LinkedHashMap<Long, List<Long>>> chunkEntry
+                    : positionsByChunkAndSection.entrySet()) {
+                for (Map.Entry<Long, List<Long>> sectionEntry : chunkEntry.getValue().entrySet()) {
+                    sectionBatches.add(new DestroySectionBatch(
+                            chunkEntry.getKey(), sectionEntry.getKey(), sectionEntry.getValue()));
                 }
-                long pos = this.pendingDestroy.remove();
-                this.queuedDestroy.remove(pos);
-                fastDestroyCollected(level, pos);
-                checked++;
+            }
+
+            // Grouping is bounded by maxUpdates and is not allowed to consume
+            // the whole mutation slice; otherwise a highly scattered batch
+            // could be regrouped forever without ever applying a block.
+            long deadline = System.nanoTime() + MK5_BLOCK_UPDATE_NANOS_PER_TICK;
+            int checked = 0;
+            List<Long> deferred = new ArrayList<>();
+            long activeChunkKey = Long.MIN_VALUE;
+            LevelChunk activeChunk = null;
+            boolean activeChunkChanged = false;
+            boolean budgetExhausted = false;
+            for (int batchIndex = 0; batchIndex < sectionBatches.size(); batchIndex++) {
+                DestroySectionBatch batch = sectionBatches.get(batchIndex);
+                if ((checked & 7) == 0 && System.nanoTime() >= deadline) {
+                    appendRemainingDestroyBatches(deferred, sectionBatches, batchIndex);
+                    budgetExhausted = true;
+                    break;
+                }
+
+                if (batch.chunkKey() != activeChunkKey) {
+                    if (activeChunk != null && activeChunkChanged) {
+                        activeChunk.setUnsaved(true);
+                    }
+                    activeChunkKey = batch.chunkKey();
+                    activeChunk = chunkForSample(level,
+                            ChunkPos.getX(activeChunkKey), ChunkPos.getZ(activeChunkKey));
+                    activeChunkChanged = false;
+                }
+                List<Long> positions = batch.positions();
+                if (activeChunk == null) {
+                    deferred.addAll(positions);
+                    checked += positions.size();
+                    continue;
+                }
+
+                SectionPos sectionPos = SectionPos.of(batch.sectionKey());
+                int sectionIndex = level.getSectionIndex(sectionPos.minBlockY());
+                if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
+                    checked += positions.size();
+                    continue;
+                }
+                LevelChunkSection section = activeChunk.getSection(sectionIndex);
+                ShortOpenHashSet sectionChanges = null;
+                BitSet destroyedMask = this.destroyedBlockMasks.get(batch.sectionKey());
+                for (int positionIndex = 0; positionIndex < positions.size(); positionIndex++) {
+                    if ((checked & 7) == 0 && System.nanoTime() >= deadline) {
+                        deferred.addAll(positions.subList(positionIndex, positions.size()));
+                        appendRemainingDestroyBatches(deferred, sectionBatches, batchIndex + 1);
+                        budgetExhausted = true;
+                        break;
+                    }
+                    long packedPos = positions.get(positionIndex);
+                    BlockPos pos = BlockPos.of(packedPos);
+                    BlockState state = section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+                    checked++;
+                    if (state.isAir() || state.is(Blocks.BEDROCK)
+                            || state.getBlock().getExplosionResistance() >= 3_600_000.0F) {
+                        continue;
+                    }
+
+                    boolean containsFluid = containsFluid(state);
+                    if (state.hasBlockEntity()) {
+                        activeChunk.removeBlockEntity(pos);
+                    }
+                    section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15,
+                            Blocks.AIR.defaultBlockState(), false);
+                    if (sectionChanges == null) {
+                        sectionChanges = this.sectionUpdates.computeIfAbsent(
+                                batch.sectionKey(), unused -> new ShortOpenHashSet());
+                    }
+                    sectionChanges.add(SectionPos.sectionRelativePos(pos));
+                    if (destroyedMask == null) {
+                        destroyedMask = this.destroyedBlockMasks.computeIfAbsent(
+                                batch.sectionKey(), unused -> new BitSet(16 * 16 * 16));
+                    }
+                    destroyedMask.set(localBlockIndex(pos.getX(), pos.getY(), pos.getZ()));
+                    if (containsFluid && this.visitedFluidCleanup.add(packedPos)) {
+                        this.pendingFluidCleanup.add(packedPos);
+                    }
+                    activeChunkChanged = true;
+                }
+                if (activeChunkChanged) {
+                    this.resistanceCacheInvalidationPending = true;
+                }
+                if (budgetExhausted) {
+                    break;
+                }
+            }
+            if (activeChunk != null && activeChunkChanged) {
+                activeChunk.setUnsaved(true);
+            }
+            for (long pos : deferred) {
+                if (this.queuedDestroy.add(pos)) {
+                    this.pendingDestroy.add(pos);
+                }
+            }
+        }
+
+        private static void appendRemainingDestroyBatches(List<Long> destination,
+                                                          List<DestroySectionBatch> batches,
+                                                          int startIndex) {
+            for (int index = startIndex; index < batches.size(); index++) {
+                destination.addAll(batches.get(index).positions());
             }
         }
 
@@ -1089,10 +1472,10 @@ public final class NukeExplosionManager {
          * connected cleanup from surviving liquids on that boundary.
          *
          * Direct liquid in an intact sealed vessel is not a boundary seed.
-         * Waterlogged blocks are a separate case: the complete block must be
-         * removed anywhere inside the exact blast sphere, including positions
-         * missed between destruction rays. Loaded sphere sections are therefore
-         * palette-filtered for waterlogged states before any block-level scan.
+         * Fluids are a separate case: any fluid block or waterlogged block
+         * inside the exact blast sphere must be removed, including positions
+         * missed between destruction rays. Sphere sections are palette-filtered
+         * before the bounded block-level scan.
          */
         private void applyPendingFluidCleanup(ServerLevel level, int maxUpdates) {
             if (!this.fluidBoundaryScanInitialized) {
@@ -1101,6 +1484,7 @@ public final class NukeExplosionManager {
 
             int cleaned = 0;
             int scanned = 0;
+            LongOpenHashSet deferredFluidOriginsThisTick = new LongOpenHashSet();
             long deadline = System.nanoTime() + MK5_BLOCK_UPDATE_NANOS_PER_TICK;
             while (cleaned < maxUpdates && scanned < MK5_RAY_STEPS_PER_TICK) {
                 if (((cleaned + scanned) & 7) == 0 && System.nanoTime() >= deadline) {
@@ -1108,7 +1492,13 @@ public final class NukeExplosionManager {
                 }
 
                 if (!this.pendingFluidCleanup.isEmpty()) {
-                    BlockPos origin = BlockPos.of(this.pendingFluidCleanup.remove());
+                    long originKey = this.pendingFluidCleanup.remove();
+                    if (deferredFluidOriginsThisTick.contains(originKey)) {
+                        this.pendingFluidCleanup.add(originKey);
+                        return;
+                    }
+                    BlockPos origin = BlockPos.of(originKey);
+                    boolean retryOrigin = false;
                     for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
                         BlockPos adjacent = origin.relative(direction);
                         if (!intersectsExplosionSphere(adjacent)) {
@@ -1118,10 +1508,18 @@ public final class NukeExplosionManager {
                         if (this.visitedFluidCleanup.contains(packed)) {
                             continue;
                         }
+                        this.hasMissingChunk = false;
                         if (fastDestroyFluid(level, adjacent)) {
                             this.visitedFluidCleanup.add(packed);
                             this.pendingFluidCleanup.add(packed);
+                        } else if (this.hasMissingChunk) {
+                            retryOrigin = true;
+                            break;
                         }
+                    }
+                    if (retryOrigin) {
+                        deferredFluidOriginsThisTick.add(originKey);
+                        this.pendingFluidCleanup.add(originKey);
                     }
                     cleaned++;
                     continue;
@@ -1136,7 +1534,11 @@ public final class NukeExplosionManager {
 
                 if (this.hasActiveFluidProbeSection) {
                     SectionPos sectionPos = SectionPos.of(this.activeFluidProbeSection);
-                    LevelChunk chunk = level.getChunk(sectionPos.x(), sectionPos.z());
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.x(), sectionPos.z());
+                    if (chunk == null) {
+                        enqueueChunkLoad(ChunkPos.asLong(sectionPos.x(), sectionPos.z()));
+                        return;
+                    }
                     int sectionIndex = level.getSectionIndex(sectionPos.minBlockY());
                     if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
                         finishActiveFluidProbeSection();
@@ -1144,7 +1546,7 @@ public final class NukeExplosionManager {
                     }
                     LevelChunkSection section = chunk.getSection(sectionIndex);
                     if (this.activeFluidProbeIndex == 0
-                            && !section.maybeHas(state -> state.getBlock() instanceof LiquidBlock)) {
+                            && !section.maybeHas(NukeTask::containsFluid)) {
                         finishActiveFluidProbeSection();
                         continue;
                     }
@@ -1155,7 +1557,7 @@ public final class NukeExplosionManager {
                     int localZ = (localIndex >>> 4) & 15;
                     int localY = (localIndex >>> 8) & 15;
                     BlockState state = section.getBlockState(localX, localY, localZ);
-                    if (state.getBlock() instanceof LiquidBlock) {
+                    if (containsFluid(state)) {
                         int x = sectionPos.minBlockX() + localX;
                         int y = sectionPos.minBlockY() + localY;
                         int z = sectionPos.minBlockZ() + localZ;
@@ -1191,7 +1593,14 @@ public final class NukeExplosionManager {
                 }
 
                 SectionPos sectionPos = SectionPos.of(this.activeWaterloggedProbeSection);
-                LevelChunk chunk = level.getChunk(sectionPos.x(), sectionPos.z());
+                LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.x(), sectionPos.z());
+                if (chunk == null) {
+                    // Do not finish a blast while an in-sphere section remains
+                    // unchecked. Request it asynchronously and keep this probe
+                    // cursor in place; never synchronously load on the tick.
+                    enqueueChunkLoad(ChunkPos.asLong(sectionPos.x(), sectionPos.z()));
+                    return;
+                }
                 int sectionIndex = level.getSectionIndex(sectionPos.minBlockY());
                 if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
                     finishActiveWaterloggedProbeSection();
@@ -1199,7 +1608,7 @@ public final class NukeExplosionManager {
                 }
                 LevelChunkSection section = chunk.getSection(sectionIndex);
                 if (this.activeWaterloggedProbeIndex == 0
-                        && !section.maybeHas(NukeTask::isWaterlogged)) {
+                        && !section.maybeHas(NukeTask::containsFluid)) {
                     finishActiveWaterloggedProbeSection();
                     continue;
                 }
@@ -1210,7 +1619,7 @@ public final class NukeExplosionManager {
                 int localZ = (localIndex >>> 4) & 15;
                 int localY = (localIndex >>> 8) & 15;
                 BlockState state = section.getBlockState(localX, localY, localZ);
-                if (isWaterlogged(state)) {
+                if (containsFluid(state)) {
                     BlockPos waterloggedPos = new BlockPos(
                             sectionPos.minBlockX() + localX,
                             sectionPos.minBlockY() + localY,
@@ -1310,11 +1719,6 @@ public final class NukeExplosionManager {
             return destroyed != null && destroyed.get(localBlockIndex(x, y, z));
         }
 
-        private void recordDestroyedBlock(long sectionKey, BlockPos pos) {
-            this.destroyedBlockMasks.computeIfAbsent(sectionKey, unused -> new BitSet(16 * 16 * 16))
-                    .set(localBlockIndex(pos.getX(), pos.getY(), pos.getZ()));
-        }
-
         private static int localBlockIndex(int x, int y, int z) {
             return ((y & 15) << 8) | ((z & 15) << 4) | (x & 15);
         }
@@ -1345,6 +1749,10 @@ public final class NukeExplosionManager {
         private static boolean isWaterlogged(BlockState state) {
             return state.hasProperty(BlockStateProperties.WATERLOGGED)
                     && state.getValue(BlockStateProperties.WATERLOGGED);
+        }
+
+        private static boolean containsFluid(BlockState state) {
+            return !state.getFluidState().isEmpty() || isWaterlogged(state);
         }
 
         private void flushSectionUpdates(ServerLevel level) {
@@ -1439,46 +1847,16 @@ public final class NukeExplosionManager {
             return true;
         }
 
-        private boolean fastDestroyCollected(ServerLevel level, long packedPos) {
-            BlockPos pos = BlockPos.of(packedPos);
-            LevelChunk chunk = level.getChunk(
-                    SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
-            int sectionIndex = level.getSectionIndex(pos.getY());
-            if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
-                return false;
-            }
-            LevelChunkSection section = chunk.getSection(sectionIndex);
-            BlockState state = section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
-            if (state.isAir() || state.is(Blocks.BEDROCK)) {
-                return false;
-            }
-            if (state.getBlock().getExplosionResistance() >= 3_600_000.0F) {
-                return false;
-            }
-            boolean liquid = state.getBlock() instanceof LiquidBlock;
-            if (state.hasBlockEntity()) {
-                chunk.removeBlockEntity(pos);
-            }
-            section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, Blocks.AIR.defaultBlockState(), false);
-            chunk.setUnsaved(true);
-            long sectionKey = SectionPos.asLong(
-                    SectionPos.blockToSectionCoord(pos.getX()),
-                    SectionPos.blockToSectionCoord(pos.getY()),
-                    SectionPos.blockToSectionCoord(pos.getZ())
-            );
-            this.sectionUpdates.computeIfAbsent(sectionKey, unused -> new ShortOpenHashSet()).add(SectionPos.sectionRelativePos(pos));
-            HbmRadiationWorlds.invalidateResistanceSection(level, sectionKey);
-            recordDestroyedBlock(sectionKey, pos);
-            if (liquid && this.visitedFluidCleanup.add(packedPos)) {
-                this.pendingFluidCleanup.add(packedPos);
-            }
-            return true;
-        }
-
         private boolean fastDestroyFluid(ServerLevel level, BlockPos pos) {
-            LevelChunk chunk = level.getChunk(
-                    SectionPos.blockToSectionCoord(pos.getX()),
-                    SectionPos.blockToSectionCoord(pos.getZ()));
+            int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+            int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+            LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+            if (chunk == null) {
+                this.hasMissingChunk = true;
+                this.missingChunkKey = ChunkPos.asLong(chunkX, chunkZ);
+                enqueueChunkLoad(ChunkPos.asLong(chunkX, chunkZ));
+                return false;
+            }
             int sectionIndex = level.getSectionIndex(pos.getY());
             if (sectionIndex < 0 || sectionIndex >= level.getSectionsCount()) {
                 return false;
@@ -1487,7 +1865,7 @@ public final class NukeExplosionManager {
             BlockState state = section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
             // A waterlogged state is removed as one complete block: the blast
             // must not leave the solid shell behind after evaporating its water.
-            if (!(state.getBlock() instanceof LiquidBlock) && !isWaterlogged(state)) {
+            if (!containsFluid(state)) {
                 return false;
             }
             if (state.hasBlockEntity()) {
@@ -1503,7 +1881,7 @@ public final class NukeExplosionManager {
             );
             this.sectionUpdates.computeIfAbsent(sectionKey, unused -> new ShortOpenHashSet())
                     .add(SectionPos.sectionRelativePos(pos));
-            HbmRadiationWorlds.invalidateResistanceSection(level, sectionKey);
+            this.resistanceCacheInvalidationPending = true;
             return true;
         }
 
@@ -1547,35 +1925,44 @@ public final class NukeExplosionManager {
             BlockState state = Blocks.AIR.defaultBlockState();
             int sectionIndex = level.getSectionIndex(y);
             if (chunk != null && sectionIndex >= 0 && sectionIndex < level.getSectionsCount()) {
-                state = chunk.getSection(sectionIndex).getBlockState(x & 15, y & 15, z & 15);
+                long sectionKey = SectionPos.asLong(
+                        SectionPos.blockToSectionCoord(x),
+                        SectionPos.blockToSectionCoord(y),
+                        SectionPos.blockToSectionCoord(z));
+                LevelChunkSection section = this.sectionsThisTick.get(sectionKey);
+                if (section == null) {
+                    section = chunk.getSection(sectionIndex);
+                    this.sectionsThisTick.put(sectionKey, section);
+                }
+                state = section.getBlockState(x & 15, y & 15, z & 15);
             }
             BlockSample sample = new BlockSample(masqueradeResistance(state), state.isAir(), state.getFluidState().isEmpty());
             cache.put(key, encodeSample(sample));
             return sample;
         }
 
-        /**
-         * Never interpret an unloaded chunk as air.  At most one missing
-         * chunk is synchronously materialised per level tick; the active ray
-         * pauses on the same coordinate until that chunk exists.  This keeps
-         * the blast complete without allowing a ring of chunk generation to
-         * monopolise one server tick.
-         */
+        /** Never treat an unloaded chunk as air or synchronously generate it. */
         private LevelChunk chunkForSample(ServerLevel level, int chunkX, int chunkZ) {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-            if (chunk != null) {
-                return chunk;
+            long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
+            LevelChunk cached = this.loadedChunksThisTick.get(chunkKey);
+            if (cached != null) {
+                return cached;
             }
-            long gameTime = level.getGameTime();
-            if (this.chunkLoadTick != gameTime) {
-                this.chunkLoadTick = gameTime;
-                this.forcedChunkLoadsThisTick = 0;
-            }
-            if (this.forcedChunkLoadsThisTick >= 1) {
+            if (this.missingChunksThisTick.contains(chunkKey)) {
+                this.hasMissingChunk = true;
+                this.missingChunkKey = chunkKey;
                 return null;
             }
-            this.forcedChunkLoadsThisTick++;
-            return level.getChunk(chunkX, chunkZ);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+            if (chunk != null) {
+                this.loadedChunksThisTick.put(chunkKey, chunk);
+                return chunk;
+            }
+            this.missingChunksThisTick.add(chunkKey);
+            this.hasMissingChunk = true;
+            this.missingChunkKey = chunkKey;
+            enqueueChunkLoad(chunkKey);
+            return null;
         }
 
         private record BlockSample(float resistance, boolean air, boolean fluidEmpty) {
@@ -1593,6 +1980,8 @@ public final class NukeExplosionManager {
             tag.putString("entityEffectMode", this.entityEffectMode.name());
             tag.putString("completionMode", this.completionMode.name());
             tag.putInt("rayDirectionsConsumed", this.rayDirectionsConsumed);
+            tag.putInt("rayDirectionLayout", MK5_RAY_DIRECTION_LAYOUT);
+            tag.putInt("fluidProbeLayout", MK5_FLUID_PROBE_LAYOUT);
             tag.putInt("damagePulseIndex", this.damagePulseIndex);
             tag.putBoolean("damageSweepRequested",
                     this.damageSweepRequested || this.activeDamagePulse != null);
@@ -1620,6 +2009,27 @@ public final class NukeExplosionManager {
             if (this.activeRay != null) {
                 tag.put("activeRay", this.activeRay.save());
             }
+            if (this.heldRayAtPauseLimit != null) {
+                tag.putLong("heldRayChunkKey", this.heldRayChunkKey);
+                tag.put("heldRayAtPauseLimit", this.heldRayAtPauseLimit.save());
+            }
+            ListTag readyRayTags = new ListTag();
+            for (RayScan ray : this.readyRays) {
+                readyRayTags.add(ray.save());
+            }
+            tag.put("readyRays", readyRayTags);
+            ListTag pausedRayTags = new ListTag();
+            for (Map.Entry<Long, Queue<RayScan>> entry : this.pausedRaysByChunk.entrySet()) {
+                CompoundTag paused = new CompoundTag();
+                paused.putLong("chunk", entry.getKey());
+                ListTag rays = new ListTag();
+                for (RayScan ray : entry.getValue()) {
+                    rays.add(ray.save());
+                }
+                paused.put("rays", rays);
+                pausedRayTags.add(paused);
+            }
+            tag.put("pausedRays", pausedRayTags);
             ListTag masks = new ListTag();
             for (Map.Entry<Long, BitSet> entry : this.destroyedBlockMasks.entrySet()) {
                 CompoundTag mask = new CompoundTag();
@@ -1655,6 +2065,8 @@ public final class NukeExplosionManager {
                     completionMode,
                     false);
             task.rayDirectionsConsumed = Math.max(0, tag.getInt("rayDirectionsConsumed"));
+            int savedRayDirectionLayout = tag.contains("rayDirectionLayout")
+                    ? tag.getInt("rayDirectionLayout") : 0;
             task.damagePulseIndex = Math.max(0, tag.getInt("damagePulseIndex"));
             task.damageSweepRequested = tag.getBoolean("damageSweepRequested");
             task.raysDone = tag.getBoolean("raysDone");
@@ -1690,6 +2102,64 @@ public final class NukeExplosionManager {
             if (tag.contains("activeRay", Tag.TAG_COMPOUND)) {
                 task.activeRay = task.new RayScan(tag.getCompound("activeRay"));
             }
+            if (tag.contains("heldRayAtPauseLimit", Tag.TAG_COMPOUND)) {
+                task.heldRayAtPauseLimit = task.new RayScan(tag.getCompound("heldRayAtPauseLimit"));
+                task.heldRayChunkKey = tag.getLong("heldRayChunkKey");
+            }
+            ListTag readyRays = tag.getList("readyRays", Tag.TAG_COMPOUND);
+            for (int index = 0; index < readyRays.size(); index++) {
+                task.readyRays.add(task.new RayScan(readyRays.getCompound(index)));
+            }
+            ListTag pausedRays = tag.getList("pausedRays", Tag.TAG_COMPOUND);
+            for (int index = 0; index < pausedRays.size(); index++) {
+                CompoundTag paused = pausedRays.getCompound(index);
+                long chunkKey = paused.getLong("chunk");
+                ListTag rays = paused.getList("rays", Tag.TAG_COMPOUND);
+                Queue<RayScan> forChunk = new ArrayDeque<>();
+                for (int rayIndex = 0; rayIndex < rays.size(); rayIndex++) {
+                    forChunk.add(task.new RayScan(rays.getCompound(rayIndex)));
+                }
+                if (!forChunk.isEmpty()) {
+                    task.pausedRaysByChunk.put(chunkKey, forChunk);
+                    task.pausedRayCount += forChunk.size();
+                    task.enqueueChunkLoad(chunkKey);
+                }
+            }
+            if (task.heldRayAtPauseLimit != null) {
+                task.enqueueChunkLoad(task.heldRayChunkKey);
+            }
+            if (savedRayDirectionLayout != MK5_RAY_DIRECTION_LAYOUT && !task.raysDone) {
+                // Older saves enumerated directions from the lower pole to the
+                // upper pole. Re-enumerate in a permuted spherical order so a
+                // long-running blast makes progress across both hemispheres
+                // from its first batches. Existing destruction is preserved.
+                task.rayDirectionsConsumed = 0;
+                task.activeRay = null;
+                task.readyRays.clear();
+                task.pausedRaysByChunk.clear();
+                task.pausedRayCount = 0;
+                task.heldRayAtPauseLimit = null;
+                task.heldRayChunkKey = 0L;
+                task.chunkLoadQueue.clear();
+                task.queuedChunkLoads.clear();
+                task.chunkLoadsInFlight.clear();
+                task.chunkLoadRetryAt.clear();
+            }
+            int savedFluidProbeLayout = tag.contains("fluidProbeLayout")
+                    ? tag.getInt("fluidProbeLayout") : 0;
+            if (savedFluidProbeLayout != MK5_FLUID_PROBE_LAYOUT) {
+                // Old tasks only searched the whole sphere for waterlogged
+                // blocks. Restart the bounded probe so ordinary source and
+                // flowing fluids are covered as well.
+                task.fluidBoundaryScanInitialized = false;
+                task.pendingFluidProbeSections.clear();
+                task.pendingWaterloggedProbeSections.clear();
+                task.hasActiveFluidProbeSection = false;
+                task.activeFluidProbeIndex = 0;
+                task.hasActiveWaterloggedProbeSection = false;
+                task.activeWaterloggedProbeIndex = 0;
+                task.visitedFluidCleanup.clear();
+            }
             task.startDirectionPlanner();
             return task;
         }
@@ -1722,38 +2192,59 @@ public final class NukeExplosionManager {
             double[] ys = new double[xs.length];
             double[] zs = new double[xs.length];
             int count = 0;
-            double gspX = Math.PI;
-            double gspY = 0.0D;
-            for (int gspNum = 1; gspNum <= max; gspNum++) {
+            int stride = coprimeDirectionStride(max);
+            double goldenAngle = Math.PI * (3.0D - Math.sqrt(5.0D));
+            for (int directionIndex = 0; directionIndex < max; directionIndex++) {
                 if (this.cancelled) {
                     return;
                 }
-                if (gspNum > skip) {
-                    xs[count] = Math.sin(gspX) * Math.cos(gspY);
-                    zs[count] = Math.sin(gspX) * Math.sin(gspY);
-                    ys[count] = Math.cos(gspX);
+                if (directionIndex >= skip) {
+                    int sampleIndex = (int) ((long) directionIndex * stride % max);
+                    double vertical = 1.0D - 2.0D * (sampleIndex + 0.5D) / max;
+                    double horizontal = Math.sqrt(Math.max(0.0D, 1.0D - vertical * vertical));
+                    double longitude = sampleIndex * goldenAngle;
+                    xs[count] = horizontal * Math.cos(longitude);
+                    zs[count] = horizontal * Math.sin(longitude);
+                    ys[count] = vertical;
                     count++;
                     if (count >= xs.length) {
                         if (!offerRayBatch(new RayBatch(xs, ys, zs, count))) {
                             return;
                         }
-                        xs = new double[Math.min(MK5_RAY_DIRECTION_BATCH_SIZE, Math.max(1, max - gspNum))];
+                        xs = new double[Math.min(MK5_RAY_DIRECTION_BATCH_SIZE,
+                                Math.max(1, max - directionIndex - 1))];
                         ys = new double[xs.length];
                         zs = new double[xs.length];
                         count = 0;
                     }
                 }
-                if (gspNum < max) {
-                    int k = gspNum + 1;
-                    double hk = -1.0D + 2.0D * (k - 1.0D) / (max - 1.0D);
-                    gspX = Math.acos(hk);
-                    double longitude = gspY + 3.6D / Math.sqrt(max) / Math.sqrt(Math.max(1.0E-12D, 1.0D - hk * hk));
-                    gspY = longitude % (Math.PI * 2.0D);
-                }
             }
             if (count > 0 && !this.cancelled) {
                 offerRayBatch(new RayBatch(xs, ys, zs, count));
             }
+        }
+
+        private static int coprimeDirectionStride(int count) {
+            if (count <= 1) {
+                return 1;
+            }
+            int stride = Math.max(1, (int) (count * 0.6180339887498949D));
+            while (greatestCommonDivisor(stride, count) != 1) {
+                stride++;
+                if (stride >= count) {
+                    stride = 1;
+                }
+            }
+            return stride;
+        }
+
+        private static int greatestCommonDivisor(int left, int right) {
+            while (right != 0) {
+                int remainder = left % right;
+                left = right;
+                right = remainder;
+            }
+            return Math.abs(left);
         }
 
         private boolean offerRayBatch(RayBatch batch) {
@@ -1771,6 +2262,9 @@ public final class NukeExplosionManager {
         }
 
         private record RayBatch(double[] xs, double[] ys, double[] zs, int count) {
+        }
+
+        private record DestroySectionBatch(long chunkKey, long sectionKey, List<Long> positions) {
         }
 
         private final class RayScan {

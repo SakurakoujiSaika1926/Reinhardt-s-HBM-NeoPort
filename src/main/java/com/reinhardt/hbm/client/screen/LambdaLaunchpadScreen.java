@@ -11,6 +11,7 @@ import com.reinhardt.hbm.util.HbmFluidTooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +57,13 @@ public final class LambdaLaunchpadScreen extends AbstractContainerScreen<LambdaL
         if (this.menu.countdown() > 0) {
             graphics.blit(TEXTURE, this.leftPos + 43, this.topPos + 70, 210, 44, 18, 18);
         }
+
+        int rocketStatusTextureX = this.menu.hasRocket() ? 228 : 210;
+        graphics.blit(TEXTURE, this.leftPos + 34, this.topPos + 16,
+                rocketStatusTextureX, 8, 18, 18);
+        int satelliteStatusTextureX = this.menu.hasLaunchableSatellite() ? 228 : 210;
+        graphics.blit(TEXTURE, this.leftPos + 52, this.topPos + 16,
+                satelliteStatusTextureX, 8, 18, 18);
 
         drawFluid(graphics, 107, 78, 16, this.menu.gasolineScaled(52), gasoline());
         drawFluid(graphics, 125, 78, 16, this.menu.peroxideScaled(52), peroxide());
@@ -114,6 +122,12 @@ public final class LambdaLaunchpadScreen extends AbstractContainerScreen<LambdaL
             graphics.renderComponentTooltip(this.font, List.of(Component.translatable(
                     "tooltip.reinhardtshbm.energy", this.menu.energy(), LambdaLaunchpadBlockEntity.MAX_POWER)),
                     mouseX, mouseY);
+        }
+        if (isHovering(34, 43, 18, 18, mouseX, mouseY)) {
+            graphics.renderComponentTooltip(this.font, launchModeTooltip("manual"), mouseX, mouseY);
+        }
+        if (isHovering(52, 43, 18, 18, mouseX, mouseY)) {
+            graphics.renderComponentTooltip(this.font, launchModeTooltip("auto"), mouseX, mouseY);
         }
     }
 
@@ -176,5 +190,14 @@ public final class LambdaLaunchpadScreen extends AbstractContainerScreen<LambdaL
 
     private static HbmFluidDefinition peroxide() {
         return HbmFluids.byName("peroxide").orElse(HbmFluids.none());
+    }
+
+    private static List<Component> launchModeTooltip(String mode) {
+        String key = "tooltip.reinhardtshbm.launchpad_lambda." + mode;
+        return List.of(
+                Component.translatable(key + ".title").withStyle(ChatFormatting.DARK_RED),
+                Component.translatable(key + ".line1").withStyle(ChatFormatting.GRAY),
+                Component.translatable(key + ".line2").withStyle(ChatFormatting.GRAY)
+        );
     }
 }

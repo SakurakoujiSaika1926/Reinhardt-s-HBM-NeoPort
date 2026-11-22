@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.function.Consumer;
 
-public class StirlingGeneratorBlockItem extends BlockItem {
+public class StirlingGeneratorBlockItem extends LargeMachineBlockItem {
     private static final String NO_COG_TAG = "NoCog";
 
     public StirlingGeneratorBlockItem(Block block, Item.Properties properties) {

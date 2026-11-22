@@ -17,6 +17,7 @@
         "#c:crystals/lead",
         "#c:crystals/lithium",
         "#c:crystals/niter",
+        "#c:crystals/niobium",
         "#c:crystals/osmiridium",
         "#c:crystals/phosphorus",
         "#c:crystals/plutonium",
@@ -30,6 +31,7 @@
         "#c:crystals/titanium",
         "#c:crystals/trixite",
         "#c:crystals/tungsten",
-        "#c:crystals/uranium"
+        "#c:crystals/uranium",
+        "#c:crystals/zinc"
     ]
 }

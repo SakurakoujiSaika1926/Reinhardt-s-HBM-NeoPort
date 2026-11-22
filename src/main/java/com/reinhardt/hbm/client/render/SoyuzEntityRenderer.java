@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
@@ -15,8 +16,12 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ModelEvent;
 
 public class SoyuzEntityRenderer extends EntityRenderer<SoyuzEntity> {
-    private static final ModelResourceLocation MODEL = MachineModelRenderer.standalone("entity/soyuz");
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final ModelResourceLocation[] MODELS = {
+            MachineModelRenderer.standalone("entity/soyuz"),
+            MachineModelRenderer.standalone("entity/soyuz_luna"),
+            MachineModelRenderer.standalone("entity/soyuz_authentic")
+    };
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/soyuz.obj"));
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
     private static final AABB LOCAL_VISUAL_BOUNDS = buildLocalVisualBounds();
@@ -26,14 +31,18 @@ public class SoyuzEntityRenderer extends EntityRenderer<SoyuzEntity> {
     }
 
     static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
-        event.register(MODEL);
+        for (ModelResourceLocation model : MODELS) {
+            event.register(model);
+        }
     }
 
     @Override
     public void render(SoyuzEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.0D, -0.5D, 0.0D);
-        MachineModelRenderer.renderUnculled(MachineModelRenderer.model(MODEL), poseStack, bufferSource, RENDER_STATE, packedLight, 0);
+        int skin = Math.clamp(entity.skin(), 0, MODELS.length - 1);
+        MachineModelRenderer.renderUnculled(MachineModelRenderer.model(MODELS[skin]), poseStack,
+                bufferSource, RENDER_STATE, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }

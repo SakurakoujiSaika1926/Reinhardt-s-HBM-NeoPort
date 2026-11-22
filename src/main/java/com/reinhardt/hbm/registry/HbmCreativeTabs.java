@@ -1,7 +1,9 @@
 package com.reinhardt.hbm.registry;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.integration.createbigcannons.HbmCreateBigCannonsCompat;
+import com.reinhardt.hbm.item.BedrockOreBaseItem;
 import com.reinhardt.hbm.item.BedrockOreItem;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.BlueprintItem;
@@ -13,14 +15,20 @@ import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.item.LegacyVariantBlockItem;
 import com.reinhardt.hbm.item.LegacyBedrockOreStageItem;
 import com.reinhardt.hbm.item.LegacyByproductItem;
+import com.reinhardt.hbm.item.LegacyCanteenItem;
+import com.reinhardt.hbm.item.LegacyConserveItem;
+import com.reinhardt.hbm.item.LegacyCrayonItem;
+import com.reinhardt.hbm.item.LegacyEnergyDrinkItem;
 import com.reinhardt.hbm.item.MetalFenceBlockItem;
 import com.reinhardt.hbm.item.MeteorOreBlockItem;
 import com.reinhardt.hbm.item.NuclearWasteItem;
 import com.reinhardt.hbm.item.OreBasaltBlockItem;
 import com.reinhardt.hbm.item.SellafieldBlockItem;
 import com.reinhardt.hbm.item.ToasterBlockItem;
+import com.reinhardt.hbm.item.LegacySpecialFoodItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -34,12 +42,43 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
 public final class HbmCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ReinhardtsHBM.MOD_ID);
+
+    private static final List<DeferredBlock<Block>> AEROSPACE_BLOCKS = List.of(
+            HbmBlocks.MACHINE_ROCKET_ASSEMBLY,
+            HbmBlocks.LAUNCH_PAD_ROCKET,
+            HbmBlocks.LAUNCHPAD_LAMBDA,
+            HbmBlocks.LAUNCHPAD_SOYUZ,
+            HbmBlocks.SOYUZ_CAPSULE,
+            HbmBlocks.SAT_DOCK,
+            HbmBlocks.MACHINE_SATLINKER,
+            HbmBlocks.MACHINE_SATLINK,
+            HbmBlocks.ORBITAL_STATION_PORT,
+            HbmBlocks.ORBITAL_STATION_LAUNCHER,
+            HbmBlocks.ORBITAL_STATION_COMPUTER
+    );
+
+    private static final Set<DeferredItem<Item>> AEROSPACE_ROCKET_ITEMS = Set.of(
+            HbmItems.ROCKET_FUEL,
+            HbmItems.RP_F_20_12,
+            HbmItems.RP_F_20_6,
+            HbmItems.RP_F_20_3,
+            HbmItems.RP_F_20_1,
+            HbmItems.MP_FUSELAGE_20_HYDRAZINE,
+            HbmItems.RP_L_20,
+            HbmItems.RP_C_20,
+            HbmItems.RP_SC_20,
+            HbmItems.RP_POD_20,
+            HbmItems.MISSILE_SOYUZ,
+            HbmItems.MISSILE_SOYUZ_LANDER,
+            HbmItems.MISSILE_LAMBDA
+    );
 
     public static final Supplier<CreativeModeTab> ORES = TABS.register(
             "ores",
@@ -70,6 +109,9 @@ public final class HbmCreativeTabs {
                         for (var ore : HbmBlocks.NETHER_ORES) {
                             output.accept(ore);
                         }
+                        for (var depthBlock : HbmBlocks.CELESTIAL_DEPTH_BLOCKS) {
+                            acceptBlock(output, depthBlock);
+                        }
                         for (var cluster : HbmBlocks.ORE_CLUSTERS) {
                             acceptBlock(output, cluster);
                         }
@@ -87,6 +129,10 @@ public final class HbmCreativeTabs {
                                 bedrockOre.addCreativeVariants(output);
                             } else if (oreDrop.get() instanceof LegacyByproductItem byproduct) {
                                 byproduct.addCreativeVariants(output);
+                            } else if (oreDrop.get() instanceof BedrockOreBaseItem bedrockOre) {
+                                // The base ore stores the local deposit yield in CustomData.
+                                // Never expose an uninitialized zero-yield stack in the tab.
+                                bedrockOre.addCreativeVariants(output);
                             } else if (oreDrop.get() instanceof BedrockOreItem bedrockOre) {
                                 bedrockOre.addCreativeVariants(output);
                             } else {
@@ -140,7 +186,11 @@ public final class HbmCreativeTabs {
                             : new ItemStack(HbmItems.NUGGET_MATERIALS.get(0).get()))
                     .displayItems((parameters, output) -> {
                         for (var nugget : HbmItems.NUGGET_MATERIALS) {
-                            output.accept(nugget);
+                            if (nugget.get() instanceof LegacyVariantItem variantItem) {
+                                variantItem.addCreativeVariants(output);
+                            } else {
+                                output.accept(nugget);
+                            }
                         }
                     })
                     .build()
@@ -184,6 +234,10 @@ public final class HbmCreativeTabs {
                     .icon(() -> new ItemStack(HbmItems.UPGRADE_TEMPLATE.get()))
                     .displayItems((parameters, output) -> {
                         for (var component : HbmItems.MACHINE_COMPONENTS) {
+                            if (component == HbmItems.PISTON_SELENIUM
+                                    || HbmItems.PISTON_SET_ITEMS.containsValue(component)) {
+                                continue;
+                            }
                             if (component.get() instanceof LegacyVariantItem variantItem) {
                                 variantItem.addCreativeVariants(output);
                             } else if (component.get() instanceof com.reinhardt.hbm.item.LegacyMetaUpgradeItem upgrade) {
@@ -211,6 +265,7 @@ public final class HbmCreativeTabs {
                         output.accept(HbmBlocks.RED_CABLE_GAUGE);
                         output.accept(HbmBlocks.RED_WIRE_COATED);
                         output.accept(HbmBlocks.CABLE_DIODE);
+                        output.accept(HbmBlocks.NETWORK_SEPARATOR);
                         output.accept(HbmBlocks.CABLE_SWITCH);
                         output.accept(HbmBlocks.CABLE_DETECTOR);
                         output.accept(HbmBlocks.CHARGER);
@@ -242,11 +297,15 @@ public final class HbmCreativeTabs {
                         output.accept(HbmBlocks.MACHINE_STIRLING_CREATIVE);
                         output.accept(HbmBlocks.MACHINE_DIESEL);
                         output.accept(HbmBlocks.MACHINE_COMBUSTION_ENGINE);
+                        HbmItems.PISTON_SET_ITEMS.values().forEach(output::accept);
+                        output.accept(HbmItems.PISTON_SELENIUM);
                         output.accept(HbmBlocks.MACHINE_STEAM_ENGINE);
                         output.accept(HbmBlocks.MACHINE_INDUSTRIAL_TURBINE);
                         output.accept(HbmBlocks.MACHINE_CHUNGUS);
                         output.accept(HbmBlocks.MACHINE_TURBINEGAS);
                         output.accept(HbmBlocks.MACHINE_TURBOFAN);
+                        output.accept(HbmBlocks.MACHINE_RADGEN);
+                        output.accept(HbmBlocks.MACHINE_RTG_GREY);
                     })
                     .build()
     );
@@ -294,12 +353,7 @@ public final class HbmCreativeTabs {
                     .icon(() -> new ItemStack(HbmBlocks.MACHINE_REACTOR_BREEDING.get()))
                     .displayItems((parameters, output) -> {
                         for (var block : HbmBlocks.REACTOR_BLOCKS) {
-                            if ((block == HbmBlocks.ICF_COMPONENT || block == HbmBlocks.ICF_LASER_COMPONENT)
-                                    && block.get().asItem() instanceof LegacyVariantBlockItem variants) {
-                                variants.addCreativeVariants(output);
-                            } else {
-                                acceptBlock(output, block);
-                            }
+                            acceptBlock(output, block);
                         }
                         for (var item : HbmItems.REACTOR_ITEMS) {
                             output.accept(item);
@@ -409,13 +463,37 @@ public final class HbmCreativeTabs {
             "rockets_missiles",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("creative_tab.reinhardtshbm.rockets_missiles"))
-                    .icon(() -> new ItemStack(HbmItems.MISSILE_SOYUZ.get()))
+                    .icon(() -> new ItemStack(HbmBlocks.MACHINE_MISSILE_ASSEMBLY.get()))
                     .displayItems((parameters, output) -> {
                         for (var block : HbmBlocks.ROCKET_MISSILE_BLOCKS) {
+                            if (!AEROSPACE_BLOCKS.contains(block)) {
+                                acceptBlock(output, block);
+                            }
+                        }
+                        for (var item : HbmItems.ROCKET_MISSILE_ITEMS) {
+                            if (!AEROSPACE_ROCKET_ITEMS.contains(item)
+                                    && !HbmItems.isHiddenMissilePart(item)
+                                    && !HbmItems.isHiddenLegacyMissile(item)) {
+                                outputLegacyItem(output, item);
+                            }
+                        }
+                    })
+                    .build()
+    );
+
+    public static final Supplier<CreativeModeTab> AEROSPACE = TABS.register(
+            "aerospace",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("creative_tab.reinhardtshbm.aerospace"))
+                    .icon(() -> new ItemStack(HbmItems.MISSILE_SOYUZ.get()))
+                    .displayItems((parameters, output) -> {
+                        for (var block : AEROSPACE_BLOCKS) {
                             acceptBlock(output, block);
                         }
                         for (var item : HbmItems.ROCKET_MISSILE_ITEMS) {
-                            if (!HbmItems.isHiddenMissilePart(item) && !HbmItems.isHiddenLegacyMissile(item)) {
+                            if (AEROSPACE_ROCKET_ITEMS.contains(item)
+                                    && !HbmItems.isHiddenMissilePart(item)
+                                    && !HbmItems.isHiddenLegacyMissile(item)) {
                                 outputLegacyItem(output, item);
                             }
                         }
@@ -474,7 +552,12 @@ public final class HbmCreativeTabs {
                         for (var block : HbmBlocks.FLUID_BLOCKS) {
                             acceptBlock(output, block);
                         }
+                        boolean infiniteWaterTanksEnabled = HbmConfig.ENABLE_INFINITE_WATER_TANK_RECIPES.get();
                         for (var item : HbmItems.FLUID_ITEMS) {
+                            if (!infiniteWaterTanksEnabled
+                                    && (item == HbmItems.INF_WATER || item == HbmItems.INF_WATER_MK2)) {
+                                continue;
+                            }
                             if (item.get() instanceof com.reinhardt.hbm.item.HbmFluidContainerItem container) {
                                 acceptFluidContainerVariants(output, container);
                             } else if (item.get() instanceof com.reinhardt.hbm.item.HbmFluidDuctItem duct) {
@@ -592,6 +675,11 @@ public final class HbmCreativeTabs {
                     .icon(() -> new ItemStack(HbmBlocks.MACHINE_ELECTRIC_FURNACE_OFF.get()))
                     .displayItems((parameters, output) -> {
                         for (var block : HbmBlocks.MACHINE_BLOCKS) {
+                            if (block == HbmBlocks.MACHINE_RADGEN
+                                    || block == HbmBlocks.MACHINE_RTG_GREY
+                                    || block == HbmBlocks.MACHINE_TURBOFAN) {
+                                continue;
+                            }
                             // A number of 1.7.10 machines own specialised BlockItems, so
                             // DeferredBlock#asItem points at AIR rather than the actual item.
                             // Resolve the registered item by its shared registry id instead.
@@ -713,7 +801,7 @@ public final class HbmCreativeTabs {
                                 guideBook.addCreativeVariants(output);
                             } else if (tool.get() instanceof com.reinhardt.hbm.item.LegacyHolotapeImageItem holotapes) {
                                 holotapes.addCreativeVariants(output);
-                            } else if (tool.get() instanceof com.reinhardt.hbm.item.LegacyBombCallerItem bombCaller) {
+                            } else if (tool.get() instanceof com.reinhardt.hbm.item.BombCallerItem bombCaller) {
                                 bombCaller.addCreativeVariants(output);
                             } else if (tool.get() instanceof com.reinhardt.hbm.item.LegacyDroneItem drones) {
                                 drones.addCreativeVariants(output);
@@ -779,6 +867,30 @@ public final class HbmCreativeTabs {
                     .build()
     );
 
+    public static final Supplier<CreativeModeTab> FOODS = TABS.register(
+            "foods",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("creative_tab.reinhardtshbm.foods"))
+                    .icon(() -> new ItemStack(HbmItems.BOMB_WAFFLE.get()))
+                    .displayItems((parameters, output) -> {
+                        for (Item item : BuiltInRegistries.ITEM) {
+                            if (!isHbmFood(item)) {
+                                continue;
+                            }
+                            if (item instanceof LegacyConserveItem conserve) {
+                                conserve.addCreativeVariants(output);
+                            } else if (item instanceof LegacyCrayonItem crayon) {
+                                crayon.addCreativeVariants(output);
+                            } else if (item instanceof LegacySpecialFoodItem food) {
+                                food.addCreativeVariants(output);
+                            } else {
+                                output.accept(item);
+                            }
+                        }
+                    })
+                    .build()
+    );
+
     public static final Supplier<CreativeModeTab> MISCELLANEOUS = TABS.register(
             "miscellaneous",
             () -> CreativeModeTab.builder()
@@ -790,6 +902,7 @@ public final class HbmCreativeTabs {
                         }
                         for (var item : HbmItems.PORTED_PLAIN_ITEMS) {
                             if (!HbmItems.isHiddenPortedPlainItem(item)
+                                    && !isPowerStoragePlainItem(item)
                                     && !isPetroleumLegacyItem(item)
                                     && !isLegacySpawnItem(item)) {
                                 outputLegacyItem(output, item);
@@ -887,6 +1000,15 @@ public final class HbmCreativeTabs {
             "scrap_oil"
     );
 
+    private static final Set<String> POWER_STORAGE_PLAIN_ITEM_IDS = Set.of(
+            "battery_potato",
+            "battery_potatos"
+    );
+
+    private static boolean isPowerStoragePlainItem(DeferredItem<Item> item) {
+        return POWER_STORAGE_PLAIN_ITEM_IDS.contains(item.getId().getPath());
+    }
+
     private static final Set<String> LEGACY_SPAWN_ITEM_IDS = Set.of(
             "spawn_duck",
             "chopper",
@@ -962,8 +1084,46 @@ public final class HbmCreativeTabs {
         }
     }
 
+    private static void filterFoodOutOfOtherTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().location().equals(ReinhardtsHBM.id("foods"))) {
+            return;
+        }
+        var food = new ArrayList<ItemStack>();
+        for (ItemStack stack : event.getParentEntries()) {
+            if (isHbmFood(stack)) {
+                food.add(stack);
+            }
+        }
+        for (ItemStack stack : event.getSearchEntries()) {
+            if (isHbmFood(stack)) {
+                food.add(stack);
+            }
+        }
+        for (ItemStack stack : food) {
+            event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        }
+    }
+
+    private static boolean isHbmFood(Item item) {
+        var id = BuiltInRegistries.ITEM.getKey(item);
+        return id != null
+                && ReinhardtsHBM.MOD_ID.equals(id.getNamespace())
+                && (id.getPath().equals("bean_roast")
+                || id.getPath().equals("powder_coffee")
+                || id.getPath().equals("tea_leaf")
+                || new ItemStack(item).has(DataComponents.FOOD)
+                || item instanceof LegacyConserveItem
+                || item instanceof LegacyEnergyDrinkItem
+                || item instanceof LegacyCanteenItem);
+    }
+
+    private static boolean isHbmFood(ItemStack stack) {
+        return !stack.isEmpty() && isHbmFood(stack.getItem());
+    }
+
     public static void register(IEventBus eventBus) {
         TABS.register(eventBus);
         eventBus.addListener(HbmCreativeTabs::filterLegacyHiddenContent);
+        eventBus.addListener(HbmCreativeTabs::filterFoodOutOfOtherTabs);
     }
 }

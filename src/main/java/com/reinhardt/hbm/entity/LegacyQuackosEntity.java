@@ -154,6 +154,13 @@ public final class LegacyQuackosEntity extends Chicken {
         discard();
     }
 
+    /** The old peas item directly invoked EntityQuackos#despawn, bypassing normal despawn checks. */
+    public void despawnByPeas() {
+        if (!level().isClientSide && isAlive()) {
+            legacyDespawn();
+        }
+    }
+
     @Override
     public Vec3 getPassengerRidingPosition(Entity passenger) {
         float yaw = yBodyRot * ((float) Math.PI / 180.0F);

@@ -33,7 +33,8 @@
         "minecraft:custom_data": {
           "grade": "crumbs",
           "type": "nonmetal"
-        }
+        },
+        "minecraft:custom_model_data": 82
       }
     }
   ]

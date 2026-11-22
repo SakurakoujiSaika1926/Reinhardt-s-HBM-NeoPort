@@ -1,6 +1,9 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.LargeMachineBlock;
+import com.reinhardt.hbm.block.CelestialOreBlock;
+import com.reinhardt.hbm.block.PlanetaryFluidReserveBlock;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -349,8 +352,8 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return switch (slot) {
             case BATTERY_SLOT -> ShredderBlockEntity.isBattery(stack);
-            case OIL_INPUT_SLOT -> isFillableContainerFor(stack, oil());
-            case GAS_INPUT_SLOT -> isFillableContainerFor(stack, gas());
+            case OIL_INPUT_SLOT -> isFillableContainerFor(stack, this.oilTank);
+            case GAS_INPUT_SLOT -> isFillableContainerFor(stack, this.gasTank);
             case UPGRADE_START, UPGRADE_START + 1, UPGRADE_START + 2 -> isValidUpgrade(stack);
             default -> false;
         };
@@ -547,10 +550,11 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
     private void tickAfterburner() {
         int afterburnLevel = Math.min(upgradeLevel(MachineUpgradeItem.UpgradeType.AFTERBURN), 3);
         int toBurn = Math.min(this.gasTank.amount(), afterburnLevel * 10);
-        if (toBurn <= 0) {
+        HbmFluidDefinition secondary = this.gasTank.type();
+        if (toBurn <= 0 || secondary.isNone()) {
             return;
         }
-        this.gasTank.drain(gas(), toBurn, false);
+        this.gasTank.drain(secondary, toBurn, false);
         this.power = Math.min(maxPower(), this.power + toBurn * 5L);
     }
 
@@ -878,6 +882,11 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
     }
 
     private void doSuck(Level level, BlockPos pos, BlockState state) {
+        if (isTektoOilDeposit(state)) {
+            doSuckTekto(level, pos, state);
+            return;
+        }
+
         Kind kind = kind();
         this.oilTank.fill(oil(), kind.oilPerDeposit(), false);
         int gasAmount = kind.gasPerDepositMin() + level.random.nextInt(kind.gasPerDepositMax() - kind.gasPerDepositMin() + 1);
@@ -893,25 +902,56 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
         }
     }
 
+    private void doSuckTekto(Level level, BlockPos pos, BlockState state) {
+        Kind kind = kind();
+        HbmFluidDefinition tcrude = HbmFluids.byName("tcrude").orElse(HbmFluids.none());
+        HbmFluidDefinition hgas = HbmFluids.byName("hgas").orElse(HbmFluids.none());
+        this.oilTank.setType(tcrude);
+        this.gasTank.setType(hgas);
+        this.oilTank.fill(tcrude, (int) (HbmConfig.TEKTO_OIL_PER_DEPOSIT.get() * kind.oilMultiplier()), false);
+        int baseGasAmount = randomInclusive(level,
+                HbmConfig.TEKTO_GAS_PER_DEPOSIT_MIN.get(), HbmConfig.TEKTO_GAS_PER_DEPOSIT_MAX.get());
+        this.gasTank.fill(hgas, (int) (baseGasAmount * kind.gasMultiplier()), false);
+
+        level.playSound(null, this.worldPosition, SoundEvents.GENERIC_SWIM, SoundSource.BLOCKS, 2.0F, 0.5F);
+        if (level.random.nextDouble() < HbmConfig.TEKTO_OIL_DRAIN_CHANCE.get() * kind.drainChanceMultiplier()) {
+            BlockState empty = CelestialOreBlock.withHostRock(
+                    HbmBlocks.ORE_TEKTO_EMPTY.get().defaultBlockState(),
+                    state.getValue(CelestialOreBlock.HOST_ROCK)
+            );
+            level.setBlock(pos, empty, Block.UPDATE_ALL);
+        }
+    }
+
     private boolean canSuckBlock(BlockState state) {
         return isOilDeposit(state) || isEmptyOilDeposit(state);
     }
 
     private boolean isOilDeposit(BlockState state) {
-        return state.is(HbmBlocks.ORE_OIL.get()) || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get());
+        return state.is(HbmBlocks.ORE_OIL.get())
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get())
+                || isTektoOilDeposit(state);
     }
 
     private boolean isEmptyOilDeposit(BlockState state) {
-        return state.is(HbmBlocks.ORE_OIL_EMPTY.get()) || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get());
+        return state.is(HbmBlocks.ORE_OIL_EMPTY.get())
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get())
+                || state.is(HbmBlocks.ORE_TEKTO_EMPTY.get());
     }
 
-    private boolean isFillableContainerFor(ItemStack stack, HbmFluidDefinition fluid) {
-        if (stack.isEmpty() || fluid == null || fluid.isNone()) {
-            return false;
-        }
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
-                .map(handler -> handler.fill(HbmFluids.toNeoStack(fluid, 1), IFluidHandler.FluidAction.SIMULATE) > 0)
-                .orElse(false);
+    private boolean isTektoOilDeposit(BlockState state) {
+        return state.getBlock() instanceof PlanetaryFluidReserveBlock reserve
+                && reserve.reserveKind() == PlanetaryFluidReserveBlock.ReserveKind.TEKTO_CRUDE;
+    }
+
+    private boolean isFillableContainerFor(ItemStack stack, HbmFluidTank tank) {
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
+    }
+
+    private static int randomInclusive(Level level, int min, int max) {
+        int lower = Math.min(min, max);
+        int upper = Math.max(min, max);
+        return lower + level.random.nextInt(upper - lower + 1);
     }
 
     private boolean isValidUpgrade(ItemStack stack) {
@@ -1034,8 +1074,8 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
     }
 
     public enum Kind {
-        DERRICK(100_000L, 100, 50, 500, 100, 500, 0.05D, "machine_well"),
-        PUMPJACK(250_000L, 200, 25, 750, 50, 250, 0.025D, "machine_pumpjack");
+        DERRICK(100_000L, 100, 50, 500, 100, 500, 0.05D, 1.0D, 1.0D, 1.0D, "machine_well"),
+        PUMPJACK(250_000L, 200, 25, 750, 50, 250, 0.025D, 1.5D, 0.5D, 0.5D, "machine_pumpjack");
 
         private final long maxPower;
         private final int consumption;
@@ -1045,8 +1085,13 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
         private final int gasPerDepositMax;
         private final double drainChance;
         private final String translationKey;
+        private final double oilMultiplier;
+        private final double gasMultiplier;
+        private final double drainChanceMultiplier;
 
-        Kind(long maxPower, int consumption, int delay, int oilPerDeposit, int gasPerDepositMin, int gasPerDepositMax, double drainChance, String translationKey) {
+        Kind(long maxPower, int consumption, int delay, int oilPerDeposit, int gasPerDepositMin, int gasPerDepositMax,
+             double drainChance, double oilMultiplier, double gasMultiplier, double drainChanceMultiplier,
+             String translationKey) {
             this.maxPower = maxPower;
             this.consumption = consumption;
             this.delay = delay;
@@ -1055,6 +1100,9 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
             this.gasPerDepositMax = gasPerDepositMax;
             this.drainChance = drainChance;
             this.translationKey = translationKey;
+            this.oilMultiplier = oilMultiplier;
+            this.gasMultiplier = gasMultiplier;
+            this.drainChanceMultiplier = drainChanceMultiplier;
         }
 
         public long maxPower() {
@@ -1087,6 +1135,18 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
 
         public String translationKey() {
             return this.translationKey;
+        }
+
+        public double oilMultiplier() {
+            return this.oilMultiplier;
+        }
+
+        public double gasMultiplier() {
+            return this.gasMultiplier;
+        }
+
+        public double drainChanceMultiplier() {
+            return this.drainChanceMultiplier;
         }
     }
 
@@ -1147,11 +1207,11 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
                 return FluidStack.EMPTY;
             }
             HbmFluidDefinition fluid = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            if (fluid == oil()) {
-                return drainTank(oilTank, oil(), resource.getAmount(), action);
+            if (fluid == oilTank.type()) {
+                return drainTank(oilTank, oilTank.type(), resource.getAmount(), action);
             }
-            if (fluid == gas()) {
-                return drainTank(gasTank, gas(), resource.getAmount(), action);
+            if (fluid == gasTank.type()) {
+                return drainTank(gasTank, gasTank.type(), resource.getAmount(), action);
             }
             return FluidStack.EMPTY;
         }
@@ -1162,10 +1222,10 @@ public class OilDerrickBlockEntity extends BlockEntity implements PowerEndpoint,
                 return FluidStack.EMPTY;
             }
             if (oilTank.amount() > 0) {
-                return drainTank(oilTank, oil(), maxDrain, action);
+                return drainTank(oilTank, oilTank.type(), maxDrain, action);
             }
             if (gasTank.amount() > 0) {
-                return drainTank(gasTank, gas(), maxDrain, action);
+                return drainTank(gasTank, gasTank.type(), maxDrain, action);
             }
             return FluidStack.EMPTY;
         }

@@ -21,8 +21,8 @@ public final class LegacyTomEntityRenderer extends EntityRenderer<LegacyTomEntit
     private static final ResourceLocation FLAME_MODEL_LOCATION = ReinhardtsHBM.id("models/entity/weapons/legacy_tom_flame.obj");
     private static final ResourceLocation MAIN_TEXTURE = ReinhardtsHBM.id("textures/entity/weapons/legacy_tom_main.png");
     private static final ResourceLocation FLAME_TEXTURE = ReinhardtsHBM.id("textures/entity/weapons/legacy_tom_flame.png");
-    private static final LegacyEntityObjMesh MAIN_MODEL = LegacyEntityObjMesh.load(MAIN_MODEL_LOCATION);
-    private static final LegacyEntityObjMesh FLAME_MODEL = LegacyEntityObjMesh.load(FLAME_MODEL_LOCATION);
+    private static final EntityObjMesh MAIN_MODEL = EntityObjMesh.load(MAIN_MODEL_LOCATION);
+    private static final EntityObjMesh FLAME_MODEL = EntityObjMesh.load(FLAME_MODEL_LOCATION);
     private static final int[] FLAME_RANDOM_ANGLES = buildFlameRandomAngles();
     private static final AABB LOCAL_VISUAL_BOUNDS = buildLocalVisualBounds();
 

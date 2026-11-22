@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "reinhardtshbm:models/obj/weapons/detonator_laser.obj",
+  "mtl_override": "reinhardtshbm:models/obj/weapons/detonator_laser.mtl",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "visibility": { "Lights": true, "Main": false },
+  "textures": { "particle": "reinhardtshbm:models/weapons/detonator_laser" }
+}

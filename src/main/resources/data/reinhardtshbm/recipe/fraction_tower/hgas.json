@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:fraction_tower",
+  "group": "fraction.hgas",
+  "input": { "fluid": "hgas", "amount": 100 },
+  "output1": { "fluid": "chloromethane", "amount": 25 },
+  "output2": { "fluid": "chlorine", "amount": 85 }
+}

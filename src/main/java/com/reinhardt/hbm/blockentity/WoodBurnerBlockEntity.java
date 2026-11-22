@@ -16,7 +16,7 @@ import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.util.FuelItemConsumption;
-import com.reinhardt.hbm.util.LegacyFurnaceFuels;
+import com.reinhardt.hbm.util.FurnaceFuelValues;
 import com.reinhardt.hbm.util.HbmFluidContainerTransfer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -537,7 +537,7 @@ public class WoodBurnerBlockEntity extends BlockEntity implements PowerEndpoint,
         if (stack.isEmpty()) {
             return 0;
         }
-        int base = legacyRawFuelDuration(stack);
+        int base = rawFuelDuration(stack);
         if (base <= 0) {
             return 0;
         }
@@ -549,10 +549,10 @@ public class WoodBurnerBlockEntity extends BlockEntity implements PowerEndpoint,
      * obtains its baseline from TileEntityFurnace, which includes HBM's fuel
      * handler before ModuleBurnTime applies the wood/log multipliers.
      */
-    private static int legacyRawFuelDuration(ItemStack stack) {
-        int legacyDuration = LegacyFurnaceFuels.burnTime(stack);
-        if (legacyDuration > 0) {
-            return legacyDuration;
+    private static int rawFuelDuration(ItemStack stack) {
+        int hbmDuration = FurnaceFuelValues.burnTime(stack);
+        if (hbmDuration > 0) {
+            return hbmDuration;
         }
         return stack.getBurnTime(null);
     }
@@ -607,7 +607,8 @@ public class WoodBurnerBlockEntity extends BlockEntity implements PowerEndpoint,
         if (stack.isEmpty()) {
             return false;
         }
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
+        return HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)
+                || FluidUtil.getFluidHandler(stack.copyWithCount(1))
                 .map(handler -> handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE))
                 .filter(fluidStack -> !fluidStack.isEmpty())
                 .flatMap(fluidStack -> HbmFluids.fromNeoFluid(fluidStack.getFluid()))

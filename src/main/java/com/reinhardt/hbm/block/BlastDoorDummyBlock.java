@@ -54,12 +54,28 @@ public class BlastDoorDummyBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.block();
+        return level.getBlockEntity(pos) instanceof BlastDoorDummyBlockEntity dummy
+                && hasValidCoreLink(level, pos, dummy)
+                ? Shapes.block()
+                : Shapes.empty();
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.block();
+        return level.getBlockEntity(pos) instanceof BlastDoorDummyBlockEntity dummy
+                && hasValidCoreLink(level, pos, dummy)
+                ? Shapes.block()
+                : Shapes.empty();
+    }
+
+    public static boolean hasValidCoreLink(BlockGetter level, BlockPos pos, BlastDoorDummyBlockEntity dummy) {
+        BlockPos corePos = dummy.corePos();
+        int height = pos.getY() - corePos.getY();
+        return pos.getX() == corePos.getX()
+                && pos.getZ() == corePos.getZ()
+                && height >= 1
+                && height <= 6
+                && level.getBlockState(corePos).is(HbmBlocks.BLAST_DOOR.get());
     }
 
     @Override
@@ -122,6 +138,7 @@ public class BlastDoorDummyBlock extends Block implements EntityBlock {
                 && level.getBlockEntity(pos) instanceof BlastDoorDummyBlockEntity dummy) {
             BlockPos corePos = dummy.corePos();
             if (!corePos.equals(pos)
+                    && hasValidCoreLink(level, pos, dummy)
                     && level.getBlockState(corePos).getBlock() instanceof BlastDoorBlock) {
                 level.destroyBlock(corePos, dummy.consumeDropCoreWhenRemoved());
             }

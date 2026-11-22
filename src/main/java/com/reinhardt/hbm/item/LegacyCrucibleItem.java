@@ -18,7 +18,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -64,21 +63,29 @@ public final class LegacyCrucibleItem extends Item {
     }
 
     @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        // Legacy ItemCrucible#hitEntity returned ItemSwordAbility#hitEntity's
+        // result for an active hit. Its modern equivalent must report success so
+        // the post-hit durability/charge callback is allowed to run.
+        return isCharged(stack);
+    }
+
+    @Override
     public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!isCharged(stack)) {
             return;
         }
 
         Level level = attacker.level();
-        level.playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR,
-                net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.75F + target.getRandom().nextFloat() * 0.2F);
         if (!level.isClientSide && !target.isAlive() && level instanceof ServerLevel serverLevel) {
             int count = Math.min((int) Math.ceil(target.getMaxHealth() / 3.0D), 250) * 4;
             serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                     target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), count,
                     0.0D, 0.0D, 0.0D, 0.1D);
         }
-        consumeCharge(stack);
+        if (!level.isClientSide) {
+            consumeCharge(stack);
+        }
     }
 
     @Override

@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:alkylation",
+  "group": "alkylation.xylene",
+  "input": { "fluid": "xylene", "amount": 100 },
+  "reagent": { "fluid": "ccl", "amount": 60 },
+  "output1": { "fluid": "reformgas", "amount": 100 },
+  "output2": { "fluid": "chloromethane", "amount": 50 },
+  "power": 4000
+}

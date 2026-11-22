@@ -1,8 +1,12 @@
 package com.reinhardt.hbm.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.blockentity.LauncherBlockEntity;
+import com.reinhardt.hbm.item.MissilePartItem;
+import com.reinhardt.hbm.item.RideableRocketData;
+import com.reinhardt.hbm.item.SatelliteChipItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
@@ -11,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.AxisAngle4f;
@@ -29,8 +34,19 @@ public final class MissileMultipartRenderer {
         part(0.5F, 1.0F, "mp_thruster_10_solid", "mp_thruster_10_xenon", "mp_thruster_15_solid", "mp_thruster_15_solid_hexdecuple", "mp_thruster_20_solid_multi", "mp_thruster_20_solid_multier");
         part(1.5F, 1.5F, "mp_thruster_15_kerosene", "mp_thruster_15_hydrogen");
         part(1.0F, 1.5F, "mp_thruster_15_kerosene_dual", "mp_thruster_15_kerosene_triple", "mp_thruster_15_hydrogen_dual");
-        part(2.0F, 2.0F, "mp_thruster_15_balefire_short", "mp_thruster_20_kerosene_dual", "mp_thruster_20_kerosene_triple");
-        part(3.0F, 2.5F, "mp_thruster_15_balefire", "mp_thruster_15_balefire_large", "mp_thruster_15_balefire_large_rad", "mp_thruster_20_kerosene");
+        part(2.0F, 2.0F,
+                "mp_thruster_15_balefire_short",
+                // MissilePart#registerAllParts gives every regular 20-size
+                // liquid engine a 2-block model height.  The older port
+                // accidentally used the hydrazine dimensions for the
+                // kerolox engine, which made a VAB rocket and its flight
+                // entity disagree vertically.
+                "mp_thruster_20_kerosene", "mp_thruster_20_kerosene_dual", "mp_thruster_20_kerosene_triple",
+                "mp_thruster_20_methalox", "mp_thruster_20_methalox_dual", "mp_thruster_20_methalox_triple",
+                "mp_thruster_20_hydrogen", "mp_thruster_20_hydrogen_dual", "mp_thruster_20_hydrogen_triple");
+        part(3.0F, 2.5F,
+                "mp_thruster_15_balefire", "mp_thruster_15_balefire_large", "mp_thruster_15_balefire_large_rad",
+                "mp_thruster_20_hydrazine");
         part(1.0F, 1.75F, "mp_thruster_20_solid");
 
         part(0.0F, 2.0F, "mp_stability_10_flat", "mp_stability_10_space");
@@ -57,6 +73,19 @@ public final class MissileMultipartRenderer {
         part(3.0F, 2.0F, "mp_warhead_15_n2");
         part(2.75F, 2.0F, "mp_warhead_15_balefire");
         part(2.25F, 2.0F, "mp_warhead_15_turbine");
+
+        // The space-grade parts are rendered by MissilePronter#prontRocket,
+        // not by the ordinary missile silo. Keep their source model heights
+        // here so the VAB renderer and visual stage geometry share one table.
+        part(12.0F, 8.0F, "rp_f_20_12");
+        part(6.0F, 4.5F, "rp_f_20_6");
+        part(3.0F, 2.5F, "rp_f_20_3");
+        part(1.0F, 1.5F, "rp_f_20_1");
+        part(10.0F, 8.0F, "mp_fuselage_20_hydrazine");
+        part(2.4F, 3.0F, "rp_l_20");
+        part(3.5F, 2.25F, "rp_c_20");
+        part(7.0F, 5.0F, "rp_sc_20");
+        part(3.0F, 2.25F, "rp_pod_20");
     }
 
     private MissileMultipartRenderer() {
@@ -73,6 +102,10 @@ public final class MissileMultipartRenderer {
     static float partHeight(String id) {
         Geometry geometry = PARTS.get(id);
         return geometry == null ? 0.0F : geometry.height();
+    }
+
+    static float partHeight(ItemStack stack) {
+        return geometry(stack).height();
     }
 
     static Set<String> partIds() {
@@ -99,6 +132,78 @@ public final class MissileMultipartRenderer {
         renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, missile.warheadId());
     }
 
+    /**
+     * Direct hierarchy port of MissilePronter#prontRocket for a static
+     * assembled rocket. The caller supplies the VAB's pre-launch vertical
+     * offset; this method only joins individual rocket stages and payload.
+     */
+    public static void renderRideableRocket(BlockState state, PoseStack poseStack, MultiBufferSource bufferSource,
+                                            int packedLight, int packedOverlay, RideableRocketData rocket,
+                                            boolean deployed) {
+        for (RideableRocketData.Stage stage : rocket.stages()) {
+            int stack = stackCount(stage);
+            int cluster = clusterCount(stage);
+            if (deployed && partHeight(stage.fins()) > partHeight(stage.thruster())) {
+                poseStack.translate(0.0D, partHeight(stage.fins()) - partHeight(stage.thruster()), 0.0D);
+            }
+
+            for (int clusterIndex = 0; clusterIndex < cluster; clusterIndex++) {
+                poseStack.pushPose();
+                if (clusterIndex > 0) {
+                    float spin = (float) clusterIndex / (float) (cluster - 1);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(360.0F * spin));
+                    poseStack.translate(partRadius(stage.fuselage(), stage.thruster()), 0.0D, 0.0D);
+                }
+                renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, stage.thruster());
+                poseStack.translate(0.0D, partHeight(stage.thruster()), 0.0D);
+                renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, stage.fins());
+                for (int fuselage = 0; fuselage < stack; fuselage++) {
+                    renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, stage.fuselage());
+                    poseStack.translate(0.0D, partHeight(stage.fuselage()), 0.0D);
+                }
+                poseStack.popPose();
+            }
+
+            poseStack.translate(0.0D, partHeight(stage.thruster()), 0.0D);
+            poseStack.translate(0.0D, partHeight(stage.fuselage()) * stack, 0.0D);
+            deployed = false;
+        }
+
+        ItemStack capsule = rocket.capsule();
+        if (capsule.getItem() instanceof SatelliteChipItem) {
+            // Every 1.7.10 satellite payload used the station-core fairing.
+            renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, "rp_sc_20");
+        } else {
+            renderPart(state, poseStack, bufferSource, packedLight, packedOverlay, capsule);
+        }
+    }
+
+    /** RocketStage#getStack. */
+    public static int stackCount(RideableRocketData.Stage stage) {
+        return Math.max(stage.fuselageCount() / stage.thrusterCount(), 1);
+    }
+
+    /** RocketStage#getCluster. */
+    private static int clusterCount(RideableRocketData.Stage stage) {
+        return Math.max(stage.fuselageCount() / stackCount(stage), 1);
+    }
+
+    private static float partRadius(ItemStack fuselage, ItemStack thruster) {
+        MissilePartItem.Definition fuselageDefinition = MissilePartItem.definition(fuselage);
+        if (fuselageDefinition != null) return sizeRadius(fuselageDefinition.bottom());
+        MissilePartItem.Definition thrusterDefinition = MissilePartItem.definition(thruster);
+        return thrusterDefinition == null ? 0.0F : sizeRadius(thrusterDefinition.top());
+    }
+
+    private static float sizeRadius(MissilePartItem.Size size) {
+        return switch (size) {
+            case SIZE_10 -> 1.0F;
+            case SIZE_15 -> 1.5F;
+            case SIZE_20 -> 2.0F;
+            case ANY, NONE -> 0.0F;
+        };
+    }
+
     /** Direct matrix port of GUIMachineMissileAssembly's rotating OBJ preview. */
     public static void renderGui(GuiGraphics graphics, int centerX, int centerY, BlockState state,
                                  ItemStack warhead, ItemStack fuselage, ItemStack fins, ItemStack thruster) {
@@ -118,6 +223,34 @@ public final class MissileMultipartRenderer {
         poseStack.mulPose(new Quaternionf(new AxisAngle4f((float) Math.toRadians(-90.0F), 0.0F, 0.0F, 1.0F)));
         poseStack.scale(-1.0F, -1.0F, -1.0F);
         render(state, poseStack, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, warhead, fuselage, fins, thruster);
+        buffers.endBatch();
+        poseStack.popPose();
+    }
+
+    /**
+     * Direct counterpart of {@code MissilePronter.prontRocket} in the old
+     * orbit-rocket launch-pad GUI.  Keeping it here ensures the preview and
+     * the world entity share the exact same stage hierarchy.
+     */
+    public static void renderGuiRideableRocket(GuiGraphics graphics, int centerX, int centerY,
+                                               RideableRocketData rocket) {
+        float height = (float) rocket.height();
+        if (height <= 0.0F) return;
+        PoseStack poseStack = graphics.pose();
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        float scale = 86.0F / Math.max(height, 6.0F);
+        poseStack.pushPose();
+        poseStack.translate(centerX, centerY, 100.0F);
+        poseStack.mulPose(new Quaternionf(new AxisAngle4f(
+                (float) Math.toRadians((System.currentTimeMillis() / 10L) % 360L),
+                0.0F, -1.0F, 0.0F)));
+        poseStack.translate(height * scale / 2.0F, 0.0F, 0.0F);
+        poseStack.scale(scale, scale, scale);
+        poseStack.mulPose(new Quaternionf(new AxisAngle4f((float) Math.toRadians(90.0F), 1.0F, 0.0F, 0.0F)));
+        poseStack.mulPose(new Quaternionf(new AxisAngle4f((float) Math.toRadians(-90.0F), 0.0F, 0.0F, 1.0F)));
+        poseStack.scale(-1.0F, -1.0F, -1.0F);
+        renderRideableRocket(Blocks.AIR.defaultBlockState(), poseStack, buffers,
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, rocket, false);
         buffers.endBatch();
         poseStack.popPose();
     }

@@ -19,10 +19,18 @@ public class BigAssTankBlockEntity extends FluidTankBlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, BigAssTankBlockEntity tank) {
         FluidTankBlockEntity.tick(level, pos, state, tank);
-        if (!tank.tank().type().isNone() && tank.tank().type().hasTrait(HbmFluidTrait.ANTIMATTER)) {
+        if (tank.tank().amount() > 0 && !tank.tank().type().isNone()
+                && tank.tank().type().hasTrait(HbmFluidTrait.ANTIMATTER)) {
             level.destroyBlock(pos, false);
             level.explode(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 10.0F, true, Level.ExplosionInteraction.BLOCK);
         }
+    }
+
+    @Override
+    protected void checkHazardousFluid(Level level) {
+        // The 1.7.10 BAT9000 overrides TileEntityBarrel#checkFluidInteraction:
+        // it reacts only to antimatter in its own tick, not to strong acids.
+        // Keep its radius-10 antimatter handling below as the sole hazard path.
     }
 
     @Override

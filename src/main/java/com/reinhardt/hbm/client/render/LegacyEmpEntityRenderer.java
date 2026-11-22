@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 public final class LegacyEmpEntityRenderer extends EntityRenderer<LegacyEmpEntity> {
     private static final ResourceLocation MODEL_LOCATION = ReinhardtsHBM.id("models/entity/legacy_emp_ring.obj");
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/entity/legacy_emp.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(MODEL_LOCATION);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(MODEL_LOCATION);
 
     public LegacyEmpEntityRenderer(EntityRendererProvider.Context context) {
         super(context);

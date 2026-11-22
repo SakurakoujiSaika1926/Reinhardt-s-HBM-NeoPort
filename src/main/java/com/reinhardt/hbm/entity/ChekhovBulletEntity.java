@@ -115,7 +115,7 @@ public class ChekhovBulletEntity extends Entity {
             return true;
         }
         Entity hit = entityHit.getEntity();
-        LegacyProjectileUtil.SednaImpact impact = LegacyProjectileUtil.bulletImpact(
+        ProjectileUtil.SednaImpact impact = ProjectileUtil.bulletImpact(
                 ammoType().standardType(),
                 this,
                 hit,

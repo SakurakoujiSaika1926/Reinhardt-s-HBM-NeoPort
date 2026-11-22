@@ -26,6 +26,15 @@ public class FluidBarrelBlockEntity extends FluidTankBlockEntity {
         return super.canAcceptFluid(fluid);
     }
 
+    @Override
+    protected void checkHazardousFluid(Level level) {
+        // 1.7.10 barrels used TileEntityBarrel#checkFluidInteraction, which
+        // applies hazards by barrel variant. The base tank's antimatter and
+        // highly-corrosive-fluid handling is for machine tanks; applying it
+        // here incorrectly breaks corrosion-resistant barrels and the
+        // antimatter barrel that is meant to contain Stellar Flux.
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, FluidBarrelBlockEntity barrel) {
         FluidTankBlockEntity.tick(level, pos, state, barrel);
         if (barrel.tank().amount() > 0 && !barrel.tank().type().isNone()) {

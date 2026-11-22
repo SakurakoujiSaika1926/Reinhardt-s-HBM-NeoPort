@@ -42,16 +42,8 @@ public final class HbmSpecialWeaponItem extends SwordItem {
     private final Kind kind;
 
     public HbmSpecialWeaponItem(HbmToolProfile profile, Kind kind) {
-        super(profile.tier(), properties(profile));
+        super(profile.tier(), HbmToolBehavior.properties(profile));
         this.kind = kind;
-    }
-
-    private static Item.Properties properties(HbmToolProfile profile) {
-        Item.Properties properties = HbmToolBehavior.properties(profile);
-        if (profile.tier().getUses() > 0) {
-            properties.durability(profile.tier().getUses());
-        }
-        return properties;
     }
 
     @Override

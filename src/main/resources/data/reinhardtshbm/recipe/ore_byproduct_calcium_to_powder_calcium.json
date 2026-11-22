@@ -1,0 +1,90 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "calcium"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "reinhardtshbm:powder_calcium"
+  }
+}

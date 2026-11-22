@@ -2,7 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.advancement.HbmAdvancements;
 import com.reinhardt.hbm.config.HbmConfig;
-import com.reinhardt.hbm.entity.LegacyBombletEntity;
+import com.reinhardt.hbm.entity.BombletEntity;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidStack;
@@ -158,7 +158,7 @@ public class RefineryBlockEntity extends BlockEntity implements PowerEndpoint, M
     }
 
     public static void awardInfernoForBombletExplosion(Level level, BlockPos pos, Explosion explosion) {
-        if (level instanceof ServerLevel serverLevel && explosion.getDirectSourceEntity() instanceof LegacyBombletEntity) {
+        if (level instanceof ServerLevel serverLevel && explosion.getDirectSourceEntity() instanceof BombletEntity) {
             HbmAdvancements.awardNearby(serverLevel, new AABB(pos).inflate(100.0D), "inferno");
         }
     }
@@ -620,7 +620,7 @@ public class RefineryBlockEntity extends BlockEntity implements PowerEndpoint, M
         if (stack.isEmpty()) {
             return false;
         }
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack,
                 this.inputTank,
                 fluid -> !fluid.isNone() && (this.inputTank.type().isNone() || this.inputTank.type() == fluid),
@@ -633,12 +633,7 @@ public class RefineryBlockEntity extends BlockEntity implements PowerEndpoint, M
             return false;
         }
         HbmFluidTank tank = this.outputTanks[index];
-        int resultSlot = OUTPUT_CONTAINER_RESULT_START + index * 2;
-        return HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                tank,
-                output -> canPlaceOutput(resultSlot, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

@@ -1,8 +1,8 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.config.HbmConfig;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
-import com.reinhardt.hbm.explosion.LegacyMukeExplosion;
+import com.reinhardt.hbm.entity.ProjectileUtil;
+import com.reinhardt.hbm.explosion.MukeExplosion;
 import com.reinhardt.hbm.network.LandmineEffectPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -19,21 +19,21 @@ public final class LandmineExplosions {
     public static void detonate(ServerLevel level, BlockPos pos, LandmineBlock.LandmineType type) {
         Vec3 center = Vec3.atCenterOf(pos);
         switch (type) {
-            case AP -> LegacyProjectileUtil.landmineExplosion(
+            case AP -> ProjectileUtil.landmineExplosion(
                     level, center, 3.0F, HbmConfig.MINE_AP_DAMAGE.get().floatValue(),
                     0.5D, 5.0F, 0.2F, false, 16, false, 5, 1.0F, 0.5F);
-            case HE -> LegacyProjectileUtil.landmineExplosion(
+            case HE -> ProjectileUtil.landmineExplosion(
                     level, center, 4.0F, HbmConfig.MINE_HE_DAMAGE.get().floatValue(),
                     1.0D, 15.0F, 0.2F, true, 16, false, 15, 3.5F, 1.25F);
             case SHRAPNEL -> {
-                LegacyProjectileUtil.landmineExplosion(
+                ProjectileUtil.landmineExplosion(
                         level, center, 3.0F, HbmConfig.MINE_SHRAP_DAMAGE.get().floatValue(),
                         0.5D, 0.0F, 0.0F, false, 16, false, 5, 1.0F, 0.5F);
-                LegacyProjectileUtil.spawnShrapnelShower(level, center, new Vec3(0.0D, 1.0D, 0.0D), 45, 0.2D);
-                LegacyProjectileUtil.spawnShrapnel(level, center, 5);
+                ProjectileUtil.spawnShrapnelShower(level, center, new Vec3(0.0D, 1.0D, 0.0D), 45, 0.2D);
+                ProjectileUtil.spawnShrapnel(level, center, 5);
             }
             case NUCLEAR -> {
-                LegacyMukeExplosion.detonateLandmine(
+                MukeExplosion.detonateLandmine(
                         level, center, HbmConfig.MINE_NUKE_DAMAGE.get().floatValue());
                 com.reinhardt.hbm.satellite.SatelliteEventTracker.reportRadiation(
                         level,
@@ -47,7 +47,7 @@ public final class LandmineExplosions {
 
     private static void detonateNaval(ServerLevel level, BlockPos pos) {
         Vec3 legacyBlastCenter = new Vec3(pos.getX() + 5.0D, pos.getY() + 5.0D, pos.getZ() + 5.0D);
-        LegacyProjectileUtil.landmineExplosion(
+        ProjectileUtil.landmineExplosion(
                 level, legacyBlastCenter, 25.0F, HbmConfig.MINE_NAVAL_DAMAGE.get().floatValue(),
                 0.5D, 5.0F, 0.2F, true, 32, true, 10, 1.0F, 0.5F);
 

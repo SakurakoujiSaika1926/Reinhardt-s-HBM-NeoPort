@@ -30,6 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -54,13 +55,20 @@ public final class PollutionEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            HbmPollutionWorlds.unload(level);
+        }
+    }
+
     /**
-     * PollutionHandler.decorateMob received LivingSpawnEvent.CheckSpawn in
+     * Pollution mob modifiers received LivingSpawnEvent.CheckSpawn in
      * 1.7.10.  PositionCheck is its modern spawn-check counterpart.
      */
     @SubscribeEvent
-    public static void onLegacySpawnCheck(MobSpawnEvent.PositionCheck event) {
-        decorateLegacySpawn(event.getEntity(), event.getLevel());
+    public static void onPollutionSpawnCheck(MobSpawnEvent.PositionCheck event) {
+        decoratePollutedMob(event.getEntity(), event.getLevel());
     }
 
     /**
@@ -69,9 +77,9 @@ public final class PollutionEvents {
      * old World.spawnEntityInWorld did not emit a LivingSpawnEvent.
      */
     @SubscribeEvent
-    public static void onLegacyNaturalSpecialSpawn(FinalizeSpawnEvent event) {
+    public static void onNaturalMobSpawn(FinalizeSpawnEvent event) {
         if (event.getSpawnType() == MobSpawnType.NATURAL) {
-            decorateLegacySpawn(event.getEntity(), event.getLevel());
+            decoratePollutedMob(event.getEntity(), event.getLevel());
         }
     }
 
@@ -81,19 +89,19 @@ public final class PollutionEvents {
      * five bits were all set, and only for non-persistent EntityLiving mobs.
      */
     @SubscribeEvent
-    public static void onLegacyDespawnCheck(MobDespawnEvent event) {
+    public static void onPollutionDespawnCheck(MobDespawnEvent event) {
         Mob mob = event.getEntity();
         if (!mob.isPersistenceRequired() && (mob.getNoActionTime() & 0x1F) == 0x1F) {
-            decorateLegacySpawn(mob, event.getLevel());
+            decoratePollutedMob(mob, event.getLevel());
         }
     }
 
     /** Called after the exact old BossSpawnHandler doSpecialSpawn position. */
-    public static void onLegacySpecialSpawn(Mob mob, ServerLevel level) {
-        decorateLegacySpawn(mob, level);
+    public static void onPollutionSpecialSpawn(Mob mob, ServerLevel level) {
+        decoratePollutedMob(mob, level);
     }
 
-    private static void decorateLegacySpawn(Mob mob, net.minecraft.world.level.ServerLevelAccessor levelAccessor) {
+    private static void decoratePollutedMob(Mob mob, net.minecraft.world.level.ServerLevelAccessor levelAccessor) {
         if (!HbmConfig.ENABLE_POLLUTION.get()
                 || !(levelAccessor instanceof ServerLevel level)
                 || !(mob instanceof Enemy)
@@ -212,11 +220,11 @@ public final class PollutionEvents {
     }
 
     private static void handleLungDisease(ServerLevel level, LivingEntity living, BlockPos eyePos) {
-        if (!(living instanceof ServerPlayer player)) {
+        if (!HbmLivingHazards.isLungDiseaseTarget(living)) {
             return;
         }
 
-        if (player.isCreative()) {
+        if (living instanceof ServerPlayer player && player.isCreative()) {
             HbmLivingHazards.clear(living);
             return;
         }

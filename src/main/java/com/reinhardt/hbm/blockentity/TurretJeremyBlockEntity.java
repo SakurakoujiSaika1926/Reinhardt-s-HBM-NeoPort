@@ -92,6 +92,10 @@ public class TurretJeremyBlockEntity extends BlockEntity implements PowerEndpoin
     private double rotationPitch;
     private double prevRotationYaw;
     private double prevRotationPitch;
+    // Packet targets stay separate from renderer samples; see tickClient.
+    private double clientSyncedRotationYaw;
+    private double clientSyncedRotationPitch;
+    private boolean clientRotationInitialized;
     private volatile ConnectorRenderSnapshot connectorRenderSnapshot = ConnectorRenderSnapshot.EMPTY;
     @Nullable
     private Entity target;
@@ -126,10 +130,12 @@ public class TurretJeremyBlockEntity extends BlockEntity implements PowerEndpoin
                 case 5 -> TurretJeremyBlockEntity.this.targetMobs = value != 0;
                 case 6 -> TurretJeremyBlockEntity.this.targetMachines = value != 0;
                 case 7 -> TurretJeremyBlockEntity.this.stattrak = value;
-                case 8 -> TurretJeremyBlockEntity.this.rotationYaw = Math.toRadians(value / 100.0D);
-                case 9 -> TurretJeremyBlockEntity.this.rotationPitch = Math.toRadians(value / 100.0D);
-                case 10 -> TurretJeremyBlockEntity.this.prevRotationYaw = Math.toRadians(value / 100.0D);
-                case 11 -> TurretJeremyBlockEntity.this.prevRotationPitch = Math.toRadians(value / 100.0D);
+                case 8 -> TurretJeremyBlockEntity.this.acceptMenuSyncedYaw(Math.toRadians(value / 100.0D));
+                case 9 -> TurretJeremyBlockEntity.this.acceptMenuSyncedPitch(Math.toRadians(value / 100.0D));
+                // Retained for existing menu packets; client interpolation owns
+                // the previous samples now.
+                case 10, 11 -> {
+                }
                 default -> {
                 }
             }
@@ -193,12 +199,37 @@ public class TurretJeremyBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private void tickClient() {
+        // Preserve the 1.7.10 two-stage sync model.  A block-entity packet may
+        // arrive between client ticks, so interpolation must advance from the
+        // previous sample to a stored target exactly once per client tick.
+        if (this.clientRotationInitialized) {
+            this.prevRotationYaw = this.rotationYaw;
+            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = this.clientSyncedRotationYaw;
+            this.rotationPitch = this.clientSyncedRotationPitch;
+        }
         if (Math.abs(this.prevRotationYaw - this.rotationYaw) > Math.PI) {
             if (this.prevRotationYaw < this.rotationYaw) {
                 this.prevRotationYaw += Math.PI * 2.0D;
             } else {
                 this.prevRotationYaw -= Math.PI * 2.0D;
             }
+        }
+    }
+
+    private void acceptMenuSyncedYaw(double yaw) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationYaw = yaw;
+        } else {
+            this.rotationYaw = yaw;
+        }
+    }
+
+    private void acceptMenuSyncedPitch(double pitch) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationPitch = pitch;
+        } else {
+            this.rotationPitch = pitch;
         }
     }
 
@@ -762,16 +793,23 @@ public class TurretJeremyBlockEntity extends BlockEntity implements PowerEndpoin
         this.timer = tag.getInt("timer");
         this.reload = tag.getInt("reload");
         this.stattrak = tag.getInt("stattrak");
-        double oldYaw = this.rotationYaw;
-        double oldPitch = this.rotationPitch;
-        this.rotationYaw = tag.getDouble("rotation_yaw");
-        this.rotationPitch = tag.getDouble("rotation_pitch");
+        double syncedYaw = tag.getDouble("rotation_yaw");
+        double syncedPitch = tag.getDouble("rotation_pitch");
         if (this.level != null && this.level.isClientSide) {
-            this.prevRotationYaw = oldYaw;
-            this.prevRotationPitch = oldPitch;
+            this.clientSyncedRotationYaw = syncedYaw;
+            this.clientSyncedRotationPitch = syncedPitch;
+            if (!this.clientRotationInitialized) {
+                this.rotationYaw = syncedYaw;
+                this.rotationPitch = syncedPitch;
+                this.prevRotationYaw = syncedYaw;
+                this.prevRotationPitch = syncedPitch;
+                this.clientRotationInitialized = true;
+            }
         } else {
-            this.prevRotationYaw = this.rotationYaw;
-            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = syncedYaw;
+            this.rotationPitch = syncedPitch;
+            this.prevRotationYaw = syncedYaw;
+            this.prevRotationPitch = syncedPitch;
         }
     }
 

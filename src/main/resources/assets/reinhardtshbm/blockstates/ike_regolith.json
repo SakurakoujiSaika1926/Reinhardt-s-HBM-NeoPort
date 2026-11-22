@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "variant=0": { "model": "reinhardtshbm:block/ike_regolith" },
+    "variant=1": { "model": "reinhardtshbm:block/ike_regolith_light" },
+    "variant=2": { "model": "reinhardtshbm:block/ike_regolith_dark" },
+    "variant=3": { "model": "reinhardtshbm:block/ike_regolith_cracked" },
+    "variant=4": { "model": "reinhardtshbm:block/ike_regolith_pale" },
+    "variant=5": { "model": "reinhardtshbm:block/ike_regolith_pale" },
+    "variant=6": { "model": "reinhardtshbm:block/ike_regolith_pale" },
+    "variant=7": { "model": "reinhardtshbm:block/ike_regolith_pale" }
+  }
+}

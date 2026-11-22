@@ -3,6 +3,8 @@ package com.reinhardt.hbm.menu;
 import com.reinhardt.hbm.blockentity.CentrifugeBlockEntity;
 import com.reinhardt.hbm.blockentity.ShredderBlockEntity;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmMenus;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import net.minecraft.core.BlockPos;
@@ -156,9 +158,11 @@ public class CentrifugeMenu extends AbstractContainerMenu {
     }
 
     private boolean hasRecipe(ItemStack stack) {
-        return !stack.isEmpty() && this.playerInventory.player.level().getRecipeManager()
+        return !stack.isEmpty() && (LegacyBedrockOreProcessing.centrifuge(stack).isPresent()
+                || CelestialBedrockOreProcessing.centrifuge(stack).isPresent()
+                || this.playerInventory.player.level().getRecipeManager()
                 .getRecipeFor(HbmRecipeTypes.CENTRIFUGE.get(), new com.reinhardt.hbm.recipe.CentrifugeRecipe.Input(stack), this.playerInventory.player.level())
-                .isPresent();
+                .isPresent());
     }
 
     private static Container getContainer(Inventory playerInventory, BlockPos pos) {

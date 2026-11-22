@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=y": { "model": "reinhardtshbm:block/primed_log" },
+    "axis=z": { "model": "reinhardtshbm:block/primed_log", "x": 90 },
+    "axis=x": { "model": "reinhardtshbm:block/primed_log", "x": 90, "y": 90 }
+  }
+}

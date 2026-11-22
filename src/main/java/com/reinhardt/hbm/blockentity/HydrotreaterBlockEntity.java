@@ -538,7 +538,7 @@ public final class HydrotreaterBlockEntity extends BlockEntity implements PowerE
     }
 
     private boolean isDrainableForInput(ItemStack stack) {
-        return !stack.isEmpty() && HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack, tanks[INPUT_TANK],
                 fluid -> acceptsInputFluid(fluid) && (tanks[INPUT_TANK].type().isNone() || tanks[INPUT_TANK].type() == fluid),
                 output -> canPlaceOutput(INPUT_CONTAINER_RESULT_SLOT, output));
@@ -546,9 +546,8 @@ public final class HydrotreaterBlockEntity extends BlockEntity implements PowerE
 
     private boolean isFillableForOutput(int outputIndex, ItemStack stack) {
         int inputSlot = outputIndex == 0 ? OUTPUT1_CONTAINER_SLOT : OUTPUT2_CONTAINER_SLOT;
-        int resultSlot = outputIndex == 0 ? OUTPUT1_CONTAINER_RESULT_SLOT : OUTPUT2_CONTAINER_RESULT_SLOT;
         return outputIndex >= 0 && outputIndex < 2 && !stack.isEmpty()
-                && HbmFluidContainerTransfer.canFillFromTank(stack, tanks[OUTPUT1_TANK + outputIndex], output -> canPlaceOutput(resultSlot, output));
+                && HbmFluidContainerTransfer.canFillFromTank(stack, tanks[OUTPUT1_TANK + outputIndex]);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

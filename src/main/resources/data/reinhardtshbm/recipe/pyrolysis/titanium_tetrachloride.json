@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:pyrolysis",
+  "group": "pyrolysis.titanium_tetrachloride",
+  "fluid_input": { "fluid": "titanium_tetrachloride", "amount": 1000 },
+  "fluid_output": { "fluid": "chlorine", "amount": 125 },
+  "item_output": { "id": "reinhardtshbm:ingot_titanium", "count": 5 },
+  "duration": 60
+}

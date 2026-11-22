@@ -19,6 +19,10 @@ import java.util.List;
 public class HbmShovelItem extends ShovelItem {
     private final HbmToolProfile profile;
 
+    HbmToolProfile toolProfile() {
+        return this.profile;
+    }
+
     public HbmShovelItem(HbmToolProfile profile) {
         super(profile.tier(), HbmToolBehavior.properties(profile));
         this.profile = profile;

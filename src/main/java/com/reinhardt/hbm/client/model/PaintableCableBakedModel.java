@@ -77,7 +77,7 @@ public final class PaintableCableBakedModel implements IDynamicBakedModel {
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
         if (level.getBlockEntity(pos) instanceof PaintableCableBlockEntity cable) {
-            BlockState paintState = cable.paintBlock() == null ? null : cable.paintBlock().defaultBlockState();
+            BlockState paintState = cable.paintState();
             return modelData.derive().with(PAINT_DATA, new PaintData(paintState, cable.portVisible())).build();
         }
         return modelData;

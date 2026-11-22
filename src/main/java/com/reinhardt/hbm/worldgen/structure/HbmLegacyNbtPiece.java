@@ -39,7 +39,7 @@ public final class HbmLegacyNbtPiece extends StructurePiece {
         this.rotation = rotation & 3;
         this.heightOffset = selected.heightOffset();
         this.conformToTerrain = selected.conformToTerrain();
-        this.replacementProfile = "";
+        this.replacementProfile = selected.replacementProfile();
         this.tandemStructureName = selected.jigsaw() ? selected.spawnName() : "";
         this.setOrientation(null);
     }

@@ -20,13 +20,5 @@
       "count": 8
     }
   ],
-  "result": {
-    "id": "reinhardtshbm:icf_component",
-    "components": {
-      "minecraft:custom_data": {
-        "variant": "scaffold"
-      },
-      "minecraft:custom_model_data": 0
-    }
-  }
+  "result": { "id": "reinhardtshbm:icf_component_scaffold" }
 }

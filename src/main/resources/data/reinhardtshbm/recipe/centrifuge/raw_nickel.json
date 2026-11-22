@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:centrifuge",
+  "group": "centrifuge",
+  "ingredient": { "tag": "c:raw_materials/nickel" },
+  "input_count": 4,
+  "results": [
+    { "id": "reinhardtshbm:powder_nickel", "count": 3 },
+    { "id": "reinhardtshbm:powder_nickel", "count": 3 },
+    { "id": "reinhardtshbm:sulfur", "count": 3 },
+    { "id": "reinhardtshbm:powder_iron", "count": 3 }
+  ]
+}

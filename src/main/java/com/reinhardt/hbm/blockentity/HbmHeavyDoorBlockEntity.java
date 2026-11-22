@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import java.util.Map;
 
 public class HbmHeavyDoorBlockEntity extends BlockEntity {
     public static final byte STATE_CLOSED = 0;
@@ -29,10 +31,16 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
     private byte state = STATE_CLOSED;
     private int openTicks;
     private byte skinIndex;
+    /** Client-only wall-clock origin matching the legacy Collada door renderer. */
+    private byte clientAnimationState = STATE_CLOSED;
+    private long clientAnimationStartMillis = -1L;
     /** Equivalent to legacy redstonePower > 0: at least one door part is powered. */
     private boolean redstonePowered;
     /** Equivalent to the legacy one-tick redstonePower == -1 falling-edge state. */
     private boolean redstoneReleasePending;
+    private HbmDoorDecl cachedFootprintDecl;
+    private Direction cachedFootprintFacing;
+    private Map<BlockPos, BlockPos> cachedFootprint = Map.of();
 
     public HbmHeavyDoorBlockEntity(BlockPos pos, BlockState blockState) {
         super(HbmBlockEntities.HEAVY_DOOR.get(), pos, blockState);
@@ -44,7 +52,16 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
         }
         HbmDoorDecl decl = doorBlock.decl();
         if (level.isClientSide) {
+            door.updateClientAnimationClock(decl.timeToOpen());
             HbmDoorClientSounds.tick(door);
+            // The server only synchronizes animation endpoints. Advance the
+            // visual clock locally between them so per-tick block-entity
+            // packets cannot quantize/reset the rendered motion.
+            if (door.state == STATE_OPENING) {
+                door.openTicks = Math.min(decl.timeToOpen(), door.openTicks + 1);
+            } else if (door.state == STATE_CLOSING) {
+                door.openTicks = Math.max(0, door.openTicks - 1);
+            }
             return;
         }
 
@@ -55,16 +72,20 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
             door.applyOpenRangeBlocks(level, decl, true);
             if (door.openTicks >= decl.timeToOpen()) {
                 door.state = STATE_OPEN;
+                changed = true;
             }
-            changed = true;
+            // Persist authoritative progress without broadcasting the entire
+            // block entity to clients every tick.
+            door.setChanged();
         } else if (door.state == STATE_CLOSING) {
             door.playVaultAnimationSound(decl, door.openTicks);
             door.openTicks = Math.max(0, door.openTicks - 1);
             door.applyOpenRangeBlocks(level, decl, false);
             if (door.openTicks <= 0) {
                 door.state = STATE_CLOSED;
+                changed = true;
             }
-            changed = true;
+            door.setChanged();
         }
 
         // TileEntityDoorGeneric maintained a persistent positive power latch
@@ -154,12 +175,65 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
         return this.openTicks;
     }
 
+    /**
+     * Elapsed client wall-clock time for the animated transition-seal model.
+     * The 1.7.10 renderer drove this Collada track from System.currentTimeMillis
+     * instead of the per-tick openTicks used by the ordinary doors.
+     */
+    public long clientAnimationElapsedMillis(int durationTicks) {
+        updateClientAnimationClock(durationTicks);
+        if (this.clientAnimationStartMillis < 0L) {
+            return 0L;
+        }
+        return Math.max(0L, System.currentTimeMillis() - this.clientAnimationStartMillis);
+    }
+
+    private void updateClientAnimationClock(int durationTicks) {
+        if (this.level == null || !this.level.isClientSide) {
+            return;
+        }
+        if (this.state != STATE_OPENING && this.state != STATE_CLOSING) {
+            this.clientAnimationState = this.state;
+            this.clientAnimationStartMillis = -1L;
+            return;
+        }
+        if (this.clientAnimationStartMillis >= 0L && this.clientAnimationState == this.state) {
+            return;
+        }
+
+        long elapsedTicks = this.state == STATE_OPENING
+                ? this.openTicks
+                : Math.max(0, durationTicks - this.openTicks);
+        this.clientAnimationStartMillis = System.currentTimeMillis() - elapsedTicks * 50L;
+        this.clientAnimationState = this.state;
+    }
+
     public byte skinIndex() {
         return this.skinIndex;
     }
 
     public boolean isOpenForCollision() {
         return this.state != STATE_CLOSED;
+    }
+
+    /**
+     * Resolves a part position against the actual declared footprint. Keeping
+     * this map on the controller avoids rebuilding a large door footprint for
+     * every collision query and every part tick.
+     */
+    public BlockPos expectedPartLocalOffset(BlockPos partPos) {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof HbmHeavyDoorBlock doorBlock)) {
+            return null;
+        }
+        Direction facing = state.getValue(HbmHeavyDoorBlock.FACING);
+        HbmDoorDecl decl = doorBlock.decl();
+        if (this.cachedFootprintDecl != decl || this.cachedFootprintFacing != facing) {
+            this.cachedFootprint = HbmHeavyDoorBlock.worldOffsets(decl, facing, this.worldPosition);
+            this.cachedFootprintDecl = decl;
+            this.cachedFootprintFacing = facing;
+        }
+        return this.cachedFootprint.get(partPos);
     }
 
     public void cycleSkin(HbmDoorDecl decl) {
@@ -255,14 +329,9 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
         setChanged();
         if (this.level != null) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
-            if (!this.level.isClientSide && this.getBlockState().getBlock() instanceof HbmHeavyDoorBlock doorBlock) {
-                Direction facing = this.getBlockState().getValue(HbmHeavyDoorBlock.FACING);
-                for (BlockPos partPos : HbmHeavyDoorBlock.worldOffsets(
-                        doorBlock.decl(), facing, this.worldPosition).keySet()) {
-                    BlockState state = this.level.getBlockState(partPos);
-                    this.level.sendBlockUpdated(partPos, state, state, Block.UPDATE_CLIENTS);
-                }
-            }
+            // Door-part states are synchronized by setRangeColumn when their
+            // EXTRA bit actually changes. Re-sending every part here on every
+            // animation tick forces needless client chunk rebuilds.
         }
     }
 
@@ -296,5 +365,17 @@ public class HbmHeavyDoorBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider registries) {
+        loadAdditional(packet.getTag(), registries);
+        if (this.level != null && this.level.isClientSide
+                && this.getBlockState().getBlock() instanceof HbmHeavyDoorBlock doorBlock) {
+            // Legacy handleNewState started the Collada clock as soon as the
+            // client received a transition-state update. Preserve that origin.
+            updateClientAnimationClock(doorBlock.decl().timeToOpen());
+        }
     }
 }

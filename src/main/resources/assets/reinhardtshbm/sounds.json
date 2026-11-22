@@ -576,6 +576,10 @@
       "reinhardtshbm:player/groan3"
     ]
   },
+  "player.oil": {
+    "category": "player",
+    "sounds": ["reinhardtshbm:player/oil"]
+  },
   "potatos.random": {
     "category": "player",
     "sounds": [
@@ -652,6 +656,15 @@
       }
     ]
   },
+  "block.reactor_loop": {
+    "subtitle": "subtitles.block.reactor_loop",
+    "sounds": [
+      {
+        "name": "reinhardtshbm:block/reactorloop",
+        "stream": false
+      }
+    ]
+  },
   "weapon.dflash": {
     "subtitle": "subtitles.weapon.dFlash",
     "sounds": [
@@ -698,6 +711,12 @@
     "sounds": [
       "reinhardtshbm:block/door_close_1",
       "reinhardtshbm:block/door_close_2"
+    ]
+  },
+  "block.fence_gate": {
+    "category": "block",
+    "sounds": [
+      { "name": "reinhardtshbm:block/fence_gate", "stream": false }
     ]
   },
   "block.screm": {
@@ -805,6 +824,15 @@
     "sounds": [
       {
         "name": "reinhardtshbm:alarm/soyuzed",
+        "stream": false
+      }
+    ]
+  },
+  "alarm.ping": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "reinhardtshbm:alarm/alarmping",
         "stream": false
       }
     ]
@@ -1273,6 +1301,10 @@
     "category": "block",
      "sounds": [{"name": "reinhardtshbm:block/squeaky_toy", "stream": false}]
   }
+  ,"block.teto": {
+    "category": "block",
+    "sounds": [{"name": "reinhardtshbm:block/teto", "stream": false}]
+  }
   ,"block.hunduns_magnificent_howl": {
     "category": "block",
     "sounds": [{"name": "reinhardtshbm:block/hunduns_magnificent_howl", "stream": false}]
@@ -1292,5 +1324,32 @@
   ,"block.horn_far_dual": {
     "category": "block",
      "sounds": [{"name": "reinhardtshbm:block/horn_far_dual", "stream": false}]
+  }
+  ,"weapon.cal_shoot": {
+    "category": "hostile",
+    "sounds": [
+      "reinhardtshbm:weapon/cal1",
+      "reinhardtshbm:weapon/cal2",
+      "reinhardtshbm:weapon/cal3"
+    ]
+  }
+  ,"entity.beep": {
+    "category": "hostile",
+    "sounds": [{"name": "reinhardtshbm:footsteps/deepbeep", "stream": false}]
+  }
+  ,"misc.spincharge": {
+    "category": "block",
+    "sounds": [{"name": "reinhardtshbm:misc/spincharge", "stream": false}]
+  }
+  ,"misc.spinshot": {
+    "category": "block",
+    "sounds": [
+      {"name": "reinhardtshbm:misc/spinshot1", "stream": false},
+      {"name": "reinhardtshbm:misc/spinshot2", "stream": false}
+    ]
+  }
+  ,"block.dyson_beam": {
+    "category": "block",
+    "sounds": [{"name": "reinhardtshbm:block/dyson_beam", "stream": true}]
   }
 }

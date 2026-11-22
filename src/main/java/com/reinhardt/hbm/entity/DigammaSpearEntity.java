@@ -5,6 +5,7 @@ import com.reinhardt.hbm.radiation.ChunkRadiationData;
 import com.reinhardt.hbm.radiation.HbmLivingRadiation;
 import com.reinhardt.hbm.registry.HbmDamageTypes;
 import com.reinhardt.hbm.registry.HbmEntityTypes;
+import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 public class DigammaSpearEntity extends Entity {
     private static final EntityDataAccessor<Integer> TICKS_IN_GROUND =
             SynchedEntityData.defineId(DigammaSpearEntity.class, EntityDataSerializers.INT);
+    /** Client-only equivalent of the old server-to-client radialDigamma packet. */
+    private boolean emittedFlashSmoke;
 
     public DigammaSpearEntity(EntityType<? extends DigammaSpearEntity> type, Level level) {
         super(type, level);
@@ -63,6 +66,10 @@ public class DigammaSpearEntity extends Entity {
             move(MoverType.SELF, getDeltaMovement());
             if (!level().isClientSide && level() instanceof ServerLevel serverLevel) {
                 strikeNearbySurface(serverLevel);
+            } else if (level().isClientSide) {
+                int surfaceY = level().getHeight(Heightmap.Types.MOTION_BLOCKING,
+                        (int) Math.floor(getX()), (int) Math.floor(getZ())) + 2;
+                spawnDigammaSmoke(5, surfaceY);
             }
             if (level().getBlockState(pos.below(3)).isAir()) {
                 setTicksInGround(0);
@@ -72,7 +79,23 @@ public class DigammaSpearEntity extends Entity {
             setTicksInGround(ticks);
             if (!level().isClientSide && ticks > 100) {
                 detonate();
+            } else if (level().isClientSide && ticks > 100 && !emittedFlashSmoke) {
+                // 1.7.10 sent 100 radialDigamma particles at y + 7 alongside
+                // the detonation sound. The tracked entity is available to the
+                // same clients, so emit the exact client-side equivalent once.
+                emittedFlashSmoke = true;
+                spawnDigammaSmoke(100, getY() + 7.0D);
             }
+        }
+    }
+
+    private void spawnDigammaSmoke(int count, double y) {
+        double angle = random.nextFloat() * Math.PI * 2.0D;
+        double angleStep = Math.PI * 2.0D / count;
+        for (int index = 0; index < count; index++) {
+            level().addParticle(HbmParticleTypes.DIGAMMA_SMOKE.get(),
+                    getX(), y, getZ(), Math.cos(angle) * 2.0D, 0.0D, Math.sin(angle) * 2.0D);
+            angle += angleStep;
         }
     }
 

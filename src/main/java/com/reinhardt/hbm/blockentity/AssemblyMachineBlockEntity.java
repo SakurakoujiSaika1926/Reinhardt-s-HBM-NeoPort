@@ -98,6 +98,8 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
     private long lastClientAnimationTick = Long.MIN_VALUE;
     @Nullable
     private ResourceLocation selectedRecipeId;
+    @Nullable
+    private ResourceLocation networkRecipeId;
     private long observedRecipeCacheGeneration = Long.MIN_VALUE;
     private boolean recipeCatalogDirty = true;
     private boolean workStateDirty = true;
@@ -426,6 +428,7 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
             this.items.set(slot, ItemStack.EMPTY);
         }
         this.progress = 0;
+        this.networkRecipeId = null;
         invalidateRecipeCatalog();
         setChanged();
     }
@@ -456,6 +459,17 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         if (!isInputSlot(slot) || stack.isEmpty() || this.level == null) {
             return false;
         }
+        if (this.networkRecipeId != null) {
+            return findNetworkRecipe(this.level)
+                    .map(holder -> {
+                        int inputIndex = slot - INPUT_START;
+                        List<AssemblyMachineRecipe.CountedIngredient> ingredients = holder.value().ingredients();
+                        return inputIndex >= 0
+                                && inputIndex < ingredients.size()
+                                && ingredients.get(inputIndex).ingredient().test(stack);
+                    })
+                    .orElse(false);
+        }
         Optional<RecipeHolder<AssemblyMachineRecipe>> selectedRecipe = selectedRecipe(this.level);
         if (selectedRecipe.isEmpty()) {
             return canAcceptUnselectedAutomationInput(slot, stack);
@@ -481,6 +495,7 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
             drop(level, pos, this.items.get(slot));
             this.items.set(slot, ItemStack.EMPTY);
         }
+        this.networkRecipeId = null;
     }
 
     @Override
@@ -501,6 +516,9 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         if (this.selectedRecipeId != null) {
             tag.putString("SelectedRecipe", this.selectedRecipeId.toString());
         }
+        if (this.networkRecipeId != null) {
+            tag.putString("NetworkRecipe", this.networkRecipeId.toString());
+        }
     }
 
     @Override
@@ -519,6 +537,7 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         this.currentDemand = Math.max(1, tag.getInt("CurrentDemand"));
         this.completedCycles = tag.getInt("CompletedCycles");
         this.selectedRecipeId = tag.contains("SelectedRecipe") ? ResourceLocation.tryParse(tag.getString("SelectedRecipe")) : null;
+        this.networkRecipeId = tag.contains("NetworkRecipe") ? ResourceLocation.tryParse(tag.getString("NetworkRecipe")) : null;
         invalidateRecipeCatalog();
         clientRecipeIconSnapshotDirty = true;
         refreshClientRecipeIconSnapshot();
@@ -616,8 +635,10 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         this.workStateDirty = false;
         this.cachedWorkRecipe = null;
         this.cachedCanProcess = false;
-        Optional<RecipeHolder<AssemblyMachineRecipe>> recipeHolder = getSelectedRecipe(level);
-        if (recipeHolder.isEmpty()) {
+        Optional<RecipeHolder<AssemblyMachineRecipe>> recipeHolder = this.networkRecipeId == null
+                ? getSelectedRecipe(level)
+                : findNetworkRecipe(level);
+        if (recipeHolder.isEmpty() && this.networkRecipeId == null) {
             recipeHolder = inferAutomationRecipe();
         }
         this.hasRecipe = recipeHolder.isPresent();
@@ -628,7 +649,11 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
         }
 
         RecipeHolder<AssemblyMachineRecipe> selectedHolder = recipeHolder.get();
-        Optional<RecipeHolder<AssemblyMachineRecipe>> matchingRecipe = selectedRecipeForInputs(level, selectedHolder);
+        Optional<RecipeHolder<AssemblyMachineRecipe>> matchingRecipe = this.networkRecipeId == null
+                ? selectedRecipeForInputs(level, selectedHolder)
+                : selectedHolder.value().matches(new AssemblyMachineRecipe.Input(inputStacks(), inputFluidStacks()), level)
+                        ? Optional.of(selectedHolder)
+                        : Optional.empty();
         AssemblyMachineRecipe recipe = matchingRecipe.orElse(selectedHolder).value();
         setupTanks(recipe);
         this.workTime = currentWorkTime(recipe);
@@ -656,6 +681,122 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
 
     public Optional<ResourceLocation> selectedRecipeId() {
         return Optional.ofNullable(this.selectedRecipeId);
+    }
+
+    /** Active recipes visible to an optional network adapter, backed by this machine's recipe cache. */
+    public List<RecipeHolder<AssemblyMachineRecipe>> networkPatternRecipes() {
+        if (this.level == null) {
+            return List.of();
+        }
+        ensureRecipeCatalog(this.level);
+        return this.cachedActiveRecipes;
+    }
+
+    /** True while the machine can accept a new recipe-locked network job. */
+    public boolean canAcceptNetworkPattern() {
+        if (this.level == null || this.level.isClientSide) {
+            return false;
+        }
+        if (this.networkRecipeId != null) {
+            return this.selectedRecipeId == null || this.selectedRecipeId.equals(this.networkRecipeId);
+        }
+        return inputSlotsEmpty();
+    }
+
+    /**
+     * Reserves the exact assembly recipe before AE2 supplies its ingredients. All inputs are
+     * checked first and then committed together, so a rejected pattern cannot leave a partial job.
+     */
+    public boolean acceptNetworkPattern(ResourceLocation recipeId, List<ItemStack> patternInputs) {
+        if (!canAcceptNetworkPattern() || this.level == null) {
+            return false;
+        }
+        RecipeHolder<AssemblyMachineRecipe> holder = networkPatternRecipes().stream()
+                .filter(candidate -> candidate.id().equals(recipeId))
+                .findFirst()
+                .orElse(null);
+        if (holder == null) {
+            return false;
+        }
+
+        AssemblyMachineRecipe recipe = holder.value();
+        if (recipe.ingredients().isEmpty()
+                || !recipe.inputFluids().isEmpty()
+                || !recipe.outputFluids().isEmpty()
+                || !recipe.outputs().isEmpty()
+                || recipe.ingredients().size() != patternInputs.size()
+                || recipe.ingredients().size() > INPUT_END - INPUT_START
+                || !canOutput(recipe)
+                || (this.selectedRecipeId != null && !this.selectedRecipeId.equals(recipeId))
+                || (this.networkRecipeId != null && !this.networkRecipeId.equals(recipeId))) {
+            return false;
+        }
+
+        for (int inputIndex = 0; inputIndex < patternInputs.size(); inputIndex++) {
+            ItemStack incoming = patternInputs.get(inputIndex);
+            ItemStack existing = this.items.get(INPUT_START + inputIndex);
+            AssemblyMachineRecipe.CountedIngredient ingredient = recipe.ingredients().get(inputIndex);
+            if (incoming.isEmpty()
+                    || incoming.getCount() <= 0
+                    || incoming.getCount() > incoming.getMaxStackSize()
+                    || !ingredient.ingredient().test(incoming)
+                    || (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, incoming))
+                    || existing.getCount() + incoming.getCount() > incoming.getMaxStackSize()) {
+                return false;
+            }
+        }
+        for (int slot = INPUT_START + patternInputs.size(); slot < INPUT_END; slot++) {
+            if (!this.items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+
+        this.networkRecipeId = recipeId;
+        for (int inputIndex = 0; inputIndex < patternInputs.size(); inputIndex++) {
+            int slot = INPUT_START + inputIndex;
+            ItemStack existing = this.items.get(slot);
+            if (existing.isEmpty()) {
+                this.items.set(slot, patternInputs.get(inputIndex).copy());
+            } else {
+                existing.grow(patternInputs.get(inputIndex).getCount());
+            }
+        }
+        setChangedAndSync();
+        return true;
+    }
+
+    /** The core and twelve edge automation ports are valid ME pattern targets. */
+    public boolean isNetworkPatternPort(BlockPos pos) {
+        if (this.level == null) {
+            return false;
+        }
+        for (BlockPos connector : getPowerConnectorPositions(this.level)) {
+            int distance = Math.abs(connector.getX() - pos.getX())
+                    + Math.abs(connector.getY() - pos.getY())
+                    + Math.abs(connector.getZ() - pos.getZ());
+            if (connector.equals(pos) || distance == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Optional<RecipeHolder<AssemblyMachineRecipe>> findNetworkRecipe(Level level) {
+        ensureRecipeCatalog(level);
+        return this.networkRecipeId == null
+                ? Optional.empty()
+                : this.cachedActiveRecipes.stream()
+                        .filter(holder -> holder.id().equals(this.networkRecipeId))
+                        .findFirst();
+    }
+
+    private boolean inputSlotsEmpty() {
+        for (int slot = INPUT_START; slot < INPUT_END; slot++) {
+            if (!this.items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId) {
@@ -1222,6 +1363,10 @@ public class AssemblyMachineBlockEntity extends BlockEntity implements PowerEndp
             }
             this.observedAutomationItems.set(slot, current.copy());
             inventoryChanged(slot);
+        }
+        if (this.networkRecipeId != null && inputSlotsEmpty()) {
+            this.networkRecipeId = null;
+            invalidateWorkState();
         }
         super.setChanged();
     }

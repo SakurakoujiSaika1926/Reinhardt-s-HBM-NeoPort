@@ -19,10 +19,13 @@
     "#c:nuggets/desh",
     "#c:nuggets/dineutronium",
     "#c:nuggets/euphemium",
+    "#c:nuggets/gaas",
     "#c:nuggets/gh336",
     "#c:nuggets/gold",
+    "#c:nuggets/hafnium",
     "#c:nuggets/hes",
     "#c:nuggets/iron",
+    "#c:nuggets/lanthanium",
     "#c:nuggets/lead",
     "#c:nuggets/les",
     "#c:nuggets/mercury",
@@ -30,6 +33,7 @@
     "#c:nuggets/mox_fuel",
     "#c:nuggets/neptunium",
     "#c:nuggets/neptunium_fuel",
+    "#c:nuggets/nickel",
     "#c:nuggets/niobium",
     "#c:nuggets/osmiridium",
     "#c:nuggets/pb209",
@@ -57,6 +61,7 @@
     "#c:nuggets/u238",
     "#c:nuggets/uranium",
     "#c:nuggets/uranium_fuel",
-    "#c:nuggets/zirconium"
+    "#c:nuggets/zirconium",
+    "#c:nuggets/zinc"
   ]
 }

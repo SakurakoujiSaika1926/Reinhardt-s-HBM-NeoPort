@@ -198,6 +198,7 @@ tasks.named('compileJava') {
 }
 
 def localClientModsDir = file(findProperty('local_client_mods_dir') ?: "${buildDir}/deployed-mods")
+def localDeployModsDir = file(findProperty('local_deploy_mods_dir') ?: localClientModsDir)
 def compileOnlyModsDir = file(findProperty('compile_only_mods_dir') ?: localClientModsDir)
 def jeiCompileOnlyFiles = fileTree(localClientModsDir) {
     include '*jei*.jar'
@@ -270,6 +271,19 @@ if (curiosCompileOnlyFiles.isEmpty()) {
         include '*curios*.jar'
     }
 }
+def ae2CompileOnlyFiles = fileTree(compileOnlyModsDir) {
+    include '*appliedenergistics2*.jar'
+}
+if (ae2CompileOnlyFiles.isEmpty()) {
+    ae2CompileOnlyFiles = fileTree(localClientModsDir) {
+        include '*appliedenergistics2*.jar'
+    }
+}
+if (ae2CompileOnlyFiles.isEmpty()) {
+    ae2CompileOnlyFiles = fileTree('local-deps') {
+        include '*appliedenergistics2*.jar'
+    }
+}
 
 repositories {
     mavenCentral()
@@ -283,6 +297,9 @@ dependencies {
     // VirtualBlockEntity. Keep this compile-only: Create supplies it at run time.
     compileOnly files(ponderCompileOnlyFiles)
     compileOnly files(curiosCompileOnlyFiles)
+    // AE2 remains an optional runtime integration; this local jar is only used
+    // to compile the isolated adapter classes and is never bundled in HBM.
+    compileOnly files(ae2CompileOnlyFiles)
 }
 
 tasks.withType(ProcessResources).configureEach {
@@ -645,7 +662,8 @@ tasks.register('validateObjModels') {
         def legacyVariantBlocks = [
                 'cm_block', 'cm_sheet', 'cm_tank', 'cm_port', 'cm_engine', 'cm_circuit',
                 'glyphid_base', 'glyphid_spawner', 'rad_absorber', 'watz_end',
-                'icf_component', 'icf_block', 'concrete_double_slab', 'stones_double_slab'
+                'icf_block',
+                'concrete_double_slab', 'stones_double_slab'
         ]
         def legacyVariantSlabs = ['concrete_slab', 'stones_slab']
         def selectorContains = { String selector, Map<String, String> expected ->
@@ -1042,6 +1060,37 @@ tasks.register('validateObjModels') {
             }
         }
 
+        // Orientation-debt ledger. A machine may not take its footprint rotation
+        // from the shared LegacyMachineBlock.Kind table: that table is how models
+        // and collision boxes drifted 90 degrees apart before. Machines migrated
+        // off it pass the concrete machine's own OffsetMapper to super(); the
+        // remaining ones are listed here so the debt is visible and cannot grow.
+        // Every machine now owns its placement mapping, so the debt table is empty.
+        def legacyKindOrientationMachines = [] as Set
+        def kindRoutedMachines = [] as Set
+        blocksSource.readLines().each { sourceLine ->
+            def routed = sourceLine =~ /legacyMachine\("([a-z0-9_]+)",.*LegacyMachineBlock\.Kind\./
+            if (routed.find()) {
+                kindRoutedMachines << routed.group(1)
+            }
+        }
+        (kindRoutedMachines - legacyKindOrientationMachines).sort().each { machineId ->
+            problems << "Machine ${machineId} takes its footprint rotation from the shared LegacyMachineBlock.Kind table; pass the concrete machine's own OffsetMapper instead."
+        }
+        (legacyKindOrientationMachines - kindRoutedMachines).sort().each { machineId ->
+            problems << "Stale orientation-debt entry '${machineId}': it no longer routes through the shared Kind table. Remove it from legacyKindOrientationMachines."
+        }
+        logger.lifecycle("Machine orientation ownership: ${kindRoutedMachines.size()} machine(s) still share the " +
+                "LegacyMachineBlock.Kind table (${legacyKindOrientationMachines.size()} listed as debt).")
+        fileTree(file('src/main/java/com/reinhardt/hbm/block')) {
+            include '**/*.java'
+        }.each { blockSourceFile ->
+            def source = blockSourceFile.getText('UTF-8').replaceFirst('^\uFEFF', '')
+            if (source =~ /\bextends\s+LegacyMachineBlock\b/ && (source =~ /(?s)super\([^;]*?LegacyMachineBlock\.Kind\./).find()) {
+                problems << "${project.relativePath(blockSourceFile)} delegates its footprint rotation to the shared LegacyMachineBlock.Kind table; pass the machine's own OffsetMapper to super."
+            }
+        }
+
         def legacyNukeSource = machineSources['LegacyNukeBlock']?.source as String
         if (legacyNukeSource != null) {
             ['Gadget', 'Man', 'Mike', 'Tsar', 'Fleija', 'Prototype', 'Solinium', 'N2', 'Custom', 'Balefire'].each { token ->
@@ -1288,6 +1337,10 @@ tasks.register('validateBlockDestroyParticles') {
                 'minecraft:block/air'                           : null,
                 'minecraft:block/block'                         : null,
                 'minecraft:block/cross'                         : '#cross',
+                // Crop is a two-plane model whose particle sprite is its
+                // crop texture.  The paraffin crop is a direct legacy block
+                // and must be validated like every other breakable block.
+                'minecraft:block/crop'                          : '#crop',
                 'minecraft:block/cube'                          : null,
                 'minecraft:block/cube_all'                      : '#all',
                 'minecraft:block/cube_bottom_top'               : '#side',
@@ -1526,7 +1579,7 @@ tasks.register('validateBlockDestroyParticles') {
 }
 
 tasks.register('cleanDeployedClientMod', Delete) {
-    delete fileTree(localClientModsDir) {
+    delete fileTree(localDeployModsDir) {
         include "${mod_id}-*.jar"
     }
 }
@@ -1655,8 +1708,8 @@ tasks.register('validateLangFiles') {
                     'asphalt_stairs', 'icf_controller', 'machine_reactor', 'machine_weapon_table',
                     'ore_bedrock', 'rebar', 'vending_machine'
             ].each { id -> requiredPortedKeys << "block.reinhardtshbm.${id}" }
-            ['casing', 'port', 'cell', 'emitter', 'capacitor', 'turbo'].each { variant ->
-                requiredPortedKeys << "block.reinhardtshbm.icf_laser_component.${variant}"
+            ['casing', 'port', 'cell', 'emitter', 'capacitor', 'turbo'].each { part ->
+                requiredPortedKeys << "block.reinhardtshbm.icf_laser_${part}"
             }
             // Menu titles assembled from enum ids are invisible to the literal-call scan.
             // Read the ids from their source enums so newly added variants cannot expose raw keys.
@@ -1776,7 +1829,6 @@ tasks.register('validateLangFiles') {
                     'src/main/java/com/reinhardt/hbm/client/screen/CraneMachineScreen.java'
             ] as Set
             def expectedDynamicGuiSources = [
-                    'src/main/java/com/reinhardt/hbm/client/screen/FluidPumpScreen.java',
                     'src/main/java/com/reinhardt/hbm/client/screen/ParticleAcceleratorScreen.java'
             ] as Set
             def dynamicContainerSources = [] as Set
@@ -2056,7 +2108,11 @@ tasks.register('validateLegacyRecipes') {
                 'gas.json'                : [input: [fluid: 'gas', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 5, pressure: 1], output1: [fluid: 'petroleum', amount: 80, pressure: 0], output2: [fluid: 'sourgas', amount: 15, pressure: 0]],
                 'diesel_crack.json'       : [input: [fluid: 'diesel_crack', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'diesel', amount: 80, pressure: 0], output2: [fluid: 'sourgas', amount: 30, pressure: 0]],
                 'diesel_crack_reform.json': [input: [fluid: 'diesel_crack_reform', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'diesel_reform', amount: 80, pressure: 0], output2: [fluid: 'sourgas', amount: 30, pressure: 0]],
-                'coaloil.json'            : [input: [fluid: 'coaloil', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'coalgas', amount: 80, pressure: 0], output2: [fluid: 'sourgas', amount: 15, pressure: 0]]
+                'coaloil.json'            : [input: [fluid: 'coaloil', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'coalgas', amount: 80, pressure: 0], output2: [fluid: 'sourgas', amount: 15, pressure: 0]],
+                // Additional recipes verified directly in the 1.7.10 Space Travel branch.
+                'cbenz.json'              : [input: [fluid: 'cbenz', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'xylene', amount: 50, pressure: 0], output2: [fluid: 'chlorine', amount: 40, pressure: 0]],
+                'ccl.json'                : [input: [fluid: 'ccl', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'chloromethane', amount: 80, pressure: 0], output2: [fluid: 'hcl', amount: 20, pressure: 0]],
+                'chloroethane.json'       : [input: [fluid: 'chloroethane', amount: 100, pressure: 0], hydrogen: [fluid: 'hydrogen', amount: 10, pressure: 1], output1: [fluid: 'vinyl', amount: 50, pressure: 0], output2: [fluid: 'chlorine', amount: 20, pressure: 0]]
         ]
         validateRecipeSet(file("src/main/resources/data/${project.mod_id}/recipe/hydrotreating"), expectedHydrotreating) { recipe, expected, prefix ->
             if (recipe.type != "${project.mod_id}:hydrotreating") {
@@ -2367,6 +2423,101 @@ tasks.named('validateLegacyRecipes') {
  * coverage check close to the data so a future port cannot leave only a final
  * item (or a creative-only shortcut) without its manufacturing chain.
  */
+// Machine menus read the owning block position from the open-screen payload.
+// A machine block entity that forgets to ship it makes the client abort the
+// screen with a network protocol error (instant disconnect on right click).
+tasks.register('validateMachineMenuData') {
+    group = 'verification'
+    description = 'Ensures every machine block entity ships its position to the client menu.'
+    def baseEntity = file('src/main/java/com/reinhardt/hbm/blockentity/AbstractMachineBlockEntity.java')
+    inputs.file(baseEntity)
+    doLast {
+        def source = baseEntity.getText('UTF-8')
+        def problems = []
+        if (!source.contains('public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer)')) {
+            problems << 'AbstractMachineBlockEntity does not override writeClientSideData'
+        }
+        if (!source.contains('buffer.writeBlockPos(this.worldPosition)')) {
+            problems << 'writeClientSideData does not write the block position'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Machine menu data validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Machine menu data validation passed: machine menus receive their block position.')
+    }
+}
+// Every machine block whose blockstate is only an empty placeholder (or a bare
+// particle sprite) is invisible unless its block entity type has a renderer.
+// Catch a missing registration at build time instead of in a test world.
+// 1.7.10 MachineRocketAssembly placed its core two blocks above the clicked
+// position so the two-block legs stand in the air gap. Dropping that offset
+// makes the footprint check fail forever (the legs would be inside the ground).
+tasks.register('validateRocketAssemblyPlacement') {
+    group = 'verification'
+    description = 'Ensures the rocket assembly keeps its legacy placement height offset.'
+    def blockFile = file('src/main/java/com/reinhardt/hbm/block/RocketAssemblyMachineBlock.java')
+    def baseFile = file('src/main/java/com/reinhardt/hbm/block/LargeMachineBlock.java')
+    def itemFile = file('src/main/java/com/reinhardt/hbm/item/LegacyOffsetBlockItem.java')
+    inputs.files(blockFile, baseFile, itemFile)
+    doLast {
+        def block = blockFile.getText('UTF-8')
+        def base = baseFile.getText('UTF-8')
+        def item = itemFile.getText('UTF-8')
+        def problems = []
+        if (!base.contains('public int placementHeightOffset()')) {
+            problems << 'LargeMachineBlock lost the placementHeightOffset hook'
+        }
+        if (!(block =~ /(?s)public int placementHeightOffset\(\)\s*\{\s*return 2;/)) {
+            problems << 'RocketAssemblyMachineBlock no longer raises its core by two blocks'
+        }
+        if (!item.contains('machine.placementHeightOffset()')) {
+            problems << 'LegacyOffsetBlockItem no longer applies the height offset to the core'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Rocket assembly placement validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Rocket assembly placement validation passed: core raised by two blocks.')
+    }
+}
+tasks.register('validateMachineRendererCoverage') {
+    group = 'verification'
+    description = 'Ensures every empty-model machine block has a block entity renderer.'
+    def blockEntitiesFile = file('src/main/java/com/reinhardt/hbm/registry/HbmBlockEntities.java')
+    def renderersFile = file('src/main/java/com/reinhardt/hbm/client/render/HbmClientRenderers.java')
+    def blockstateDir = file('src/main/resources/assets/reinhardtshbm/blockstates')
+    inputs.files(blockEntitiesFile, renderersFile)
+    inputs.dir(blockstateDir)
+    doLast {
+        def source = blockEntitiesFile.getText('UTF-8')
+        def renderers = renderersFile.getText('UTF-8')
+        def matcher = source =~ /(?s)BlockEntityType<(\w+)>>\s+(\w+)\s*=\s*BLOCK_ENTITIES\.register\(\s*"([a-z0-9_]+)",\s*\(\)\s*->\s*BlockEntityType\.Builder\.of\(/
+        def problems = []
+        def checked = 0
+        matcher.each { match ->
+            def typeName = match[2]
+            def id = match[3]
+            if (!id.startsWith('machine_')) {
+                return
+            }
+            def blockstate = new File(blockstateDir, id + '.json')
+            if (!blockstate.isFile()) {
+                return
+            }
+            def model = blockstate.getText('UTF-8')
+            if (!(model.contains('_empty') || model.contains('_particle'))) {
+                return
+            }
+            checked++
+            if (!renderers.contains('HbmBlockEntities.' + typeName + '.get()')) {
+                problems << id + ' (' + typeName + ') has no block entity renderer, so it places invisible'
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Machine renderer coverage validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Machine renderer coverage validation passed: ' + checked + ' placeholder-model machine block(s) all have renderers.')
+    }
+}
 tasks.register('validateRocketMissileRecipes') {
     group = 'verification'
     description = 'Checks 1.7.10 rocket, missile, and satellite recipe coverage and dependency closure.'
@@ -3031,15 +3182,15 @@ tasks.register('validateRocketMissileRecipes') {
         // fuselage, optional fins and thruster parts at runtime. Assert that
         // this final construction path remains present alongside the JSON
         // component tree above.
-        def customAssemblySource = file('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java')
+        def customAssemblySource = file('src/main/java/com/reinhardt/hbm/blockentity/MissileAssemblyMachineBlockEntity.java')
         if (customAssemblySource.isFile()) {
             def customAssembly = customAssemblySource.getText('UTF-8')
             [
                     'public boolean canConstructMissile()',
-                    'missileChipState() == 1',
-                    'missileWarheadState() == 1',
-                    'missileFuselageState() == 1',
-                    'missileThrusterState() == 1',
+                    'chipState() == 1',
+                    'warheadState() == 1',
+                    'fuselageState() == 1',
+                    'thrusterState() == 1',
                     'CustomMissileItem.build('
             ].each { requiredSource ->
                 if (!customAssembly.contains(requiredSource)) {
@@ -3159,7 +3310,7 @@ tasks.register('validatePortRegressionFixes') {
              file('src/main/java/com/reinhardt/hbm/client/render/RadarScreenItemRenderer.java'),
              file('src/main/resources/assets/reinhardtshbm/models/block/radar_screen.json'),
              file('src/main/resources/assets/reinhardtshbm/blockstates/radar_screen.json'),
-             file('src/main/java/com/reinhardt/hbm/client/LegacyExplosionClientEffects.java'),
+             file('src/main/java/com/reinhardt/hbm/client/ExplosionClientEffects.java'),
              file('src/main/java/com/reinhardt/hbm/entity/LegacyLauncherImpact.java'),
              file('src/main/java/com/reinhardt/hbm/registry/HbmSoundEvents.java'),
              file('src/main/java/com/reinhardt/hbm/client/sound/ArcFurnaceClientSounds.java'),
@@ -3244,7 +3395,7 @@ tasks.register('validatePortRegressionFixes') {
          def compressorScreen = source('src/main/java/com/reinhardt/hbm/client/screen/CompressorScreen.java')
         def hydrotreater = source('src/main/java/com/reinhardt/hbm/client/screen/HydrotreaterScreen.java')
         def fluidTooltipRenderer = source('src/main/java/com/reinhardt/hbm/client/screen/HbmFluidTooltipRenderer.java')
-        def legacyExplosionClientEffects = source('src/main/java/com/reinhardt/hbm/client/LegacyExplosionClientEffects.java')
+        def explosionClientEffects = source('src/main/java/com/reinhardt/hbm/client/ExplosionClientEffects.java')
         def legacyLauncherImpact = source('src/main/java/com/reinhardt/hbm/entity/LegacyLauncherImpact.java')
         def soundEvents = source('src/main/java/com/reinhardt/hbm/registry/HbmSoundEvents.java')
         def arcSounds = source('src/main/java/com/reinhardt/hbm/client/sound/ArcFurnaceClientSounds.java')
@@ -3351,7 +3502,7 @@ tasks.register('validatePortRegressionFixes') {
                 || !legacyContentVisibility.contains('spotlight_incandescent_off')
                 || !legacyContentVisibility.contains('spotlight_fluoro_off')
                 || !legacyContentVisibility.contains('spotlight_halogen_off')
-                || !jeiPlugin.contains('.filter(LegacyContentVisibility::isJeiHidden)')) {
+                || !jeiPlugin.contains('LegacyContentVisibility.isJeiHidden(stack)')) {
             problems << 'Spotlight off-state blocks must remain internal states, excluded from the creative inventory and hidden from JEI as in 1.7.10.'
         }
         if (!halogenSpotlightRecipe.contains('"reinhardtshbm:spotlight_halogen"')
@@ -3580,9 +3731,9 @@ tasks.register('validatePortRegressionFixes') {
                 || !file('src/main/resources/assets/reinhardtshbm/sounds/block/electric_hum.ogg').isFile()) {
              problems << 'Large arc furnace must retain the legacy electric_hum working loop and its local sound asset.'
          }
-         if (!legacyExplosionClientEffects.contains('HbmSoundEvents.WEAPON_EXPLOSION_LARGE_NEAR.get()')
-                 || !legacyExplosionClientEffects.contains('HbmSoundEvents.WEAPON_EXPLOSION_LARGE_FAR.get()')
-                 || !legacyExplosionClientEffects.contains('playDelayed(instance, (int) (distance / SPEED_OF_SOUND))')) {
+         if (!explosionClientEffects.contains('HbmSoundEvents.WEAPON_EXPLOSION_LARGE_NEAR.get()')
+                 || !explosionClientEffects.contains('HbmSoundEvents.WEAPON_EXPLOSION_LARGE_FAR.get()')
+                 || !explosionClientEffects.contains('playDelayed(instance, (int) (distance / SPEED_OF_SOUND))')) {
              problems << 'Conventional missiles must retain the 1.7.10 distance-selected, speed-of-sound-delayed blast audio.'
          }
          if (!soundEvents.contains('WEAPON_ROBIN_EXPLOSION = sound("weapon.robin_explosion")')
@@ -3593,12 +3744,43 @@ tasks.register('validatePortRegressionFixes') {
                  || !legacyLauncherImpact.contains('playLegacyExplosionLargeSound(level, missile.position());')) {
              problems << 'Missile impacts must retain the shuttle-specific robin explosion and ExplosionLarge fallback sounds.'
          }
-         if (!batteryRedd.contains('new BlockPos(3, 0, 2), Direction.EAST')
-                 || !batteryRedd.contains('new BlockPos(3, 0, -2), Direction.EAST')
-                 || !batteryRedd.contains('new BlockPos(-3, 0, 2), Direction.WEST')
-                 || !batteryRedd.contains('new BlockPos(-3, 0, -2), Direction.WEST')
-                 || !batteryRedd.contains('new BlockPos(0, 0, 5), Direction.SOUTH')
-                 || !batteryRedd.contains('new BlockPos(0, 0, -5), Direction.NORTH')
+         def batteryPortsStart = batteryRedd.indexOf('private static List<Port> portsFor(BlockPos corePos, Direction facing)')
+         def batteryPortsEnd = batteryPortsStart < 0 ? -1 : batteryRedd.indexOf('private record Port(', batteryPortsStart)
+         def batteryPorts = batteryPortsStart >= 0 && batteryPortsEnd > batteryPortsStart
+                 ? batteryRedd.substring(batteryPortsStart, batteryPortsEnd)
+                 : ''
+         def exactBatteryPorts = [
+                 'return switch (facing) {',
+                 'case NORTH -> List.of(',
+                 'Port.atConnector(corePos, 2, -3, Direction.NORTH)',
+                 'Port.atConnector(corePos, -2, -3, Direction.NORTH)',
+                 'Port.atConnector(corePos, 2, 3, Direction.SOUTH)',
+                 'Port.atConnector(corePos, -2, 3, Direction.SOUTH)',
+                 'Port.atConnector(corePos, 5, 0, Direction.EAST)',
+                 'Port.atConnector(corePos, -5, 0, Direction.WEST)',
+                 'case EAST -> List.of(',
+                 'Port.atConnector(corePos, 3, 2, Direction.EAST)',
+                 'Port.atConnector(corePos, 3, -2, Direction.EAST)',
+                 'Port.atConnector(corePos, -3, 2, Direction.WEST)',
+                 'Port.atConnector(corePos, -3, -2, Direction.WEST)',
+                 'Port.atConnector(corePos, 0, 5, Direction.SOUTH)',
+                 'Port.atConnector(corePos, 0, -5, Direction.NORTH)',
+                 'case SOUTH -> List.of(',
+                 'Port.atConnector(corePos, 2, 3, Direction.SOUTH)',
+                 'Port.atConnector(corePos, -2, 3, Direction.SOUTH)',
+                 'Port.atConnector(corePos, 2, -3, Direction.NORTH)',
+                 'Port.atConnector(corePos, -2, -3, Direction.NORTH)',
+                 'Port.atConnector(corePos, 5, 0, Direction.EAST)',
+                 'Port.atConnector(corePos, -5, 0, Direction.WEST)',
+                 'case WEST -> List.of(',
+                 'Port.atConnector(corePos, -3, 2, Direction.WEST)',
+                 'Port.atConnector(corePos, -3, -2, Direction.WEST)',
+                 'Port.atConnector(corePos, 3, 2, Direction.EAST)',
+                 'Port.atConnector(corePos, 3, -2, Direction.EAST)',
+                 'Port.atConnector(corePos, 0, 5, Direction.SOUTH)',
+                 'Port.atConnector(corePos, 0, -5, Direction.NORTH)'
+         ]
+         if (exactBatteryPorts.any { !batteryPorts.contains(it) }
                  || !batteryRedd.contains('BlockPos neighbor = port.proxyPos().relative(direction);')
                  || !batteryRedd.contains('if (isOwnMachinePart(neighbor))')
                  || !batteryRedd.contains('this.level.getSignal(neighbor, direction.getOpposite()) > 0')) {
@@ -3627,21 +3809,30 @@ tasks.register('validatePortRegressionFixes') {
                  || radarScreenBlockstate.contains('legacy_machine_empty')) {
              problems << 'Radar screen block particles must resolve through its texture-bearing empty block model, not legacy_machine_empty.'
          }
-         if (!legacyMachineRenderer.contains('case "machine_autosaw"')
-                 || !source('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineProfile.java').contains('entry("machine_autosaw", 0, 0, 0L, 0L, 1, false, tanks(100), indices(0), indices(), false)')) {
+         def autosawMachine = source('src/main/java/com/reinhardt/hbm/blockentity/AutosawMachineBlockEntity.java')
+         if (!legacyMachineRenderer.contains('static void renderAutosawMachine')
+                 || !autosawMachine.contains('TANK_CAPACITY = 100')
+                 || !autosawMachine.contains('super(HbmBlockEntities.AUTOSAW_MACHINE.get(), pos, state, 0, TANK_CAPACITY)')) {
              problems << 'Autosaw must retain the verified 1.7.10 single 100 mB input tank profile.'
          }
-         def legacyMachine = source('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java')
-         if (!legacyMachine.contains('getChunkNow(chunkX, chunkZ)')
-                 || !legacyMachine.contains('chunkMap.read(new ChunkPos(chunkX, chunkZ))')
-                 || !legacyMachine.contains('RadarHeightSnapshot.fromNbt(')
-                 || legacyMachine.contains('getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);')) {
+         def radarMachine = source('src/main/java/com/reinhardt/hbm/blockentity/RadarMachineBlockEntity.java')
+         if (!radarMachine.contains('getChunkNow(chunkX, chunkZ)')
+                 || !radarMachine.contains('chunkMap.read(new ChunkPos(chunkX, chunkZ))')
+                 || !radarMachine.contains('RadarHeightSnapshot.fromNbt(')
+                 || radarMachine.contains('getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);')) {
              problems << 'Radar terrain sampling must never synchronously load a chunk on the server thread.'
          }
-         if (!legacyMachine.contains('if (machineId().equals("machine_autosaw")) {')
-                 || !legacyMachine.contains('if (!this.worldPosition.equals(accessorPos) || side == Direction.UP)')
-                 || !legacyMachine.contains('return new LegacyFluidHandler(new int[]{0}, new int[0]);')) {
+         if (!autosawMachine.contains('public IFluidHandler fluidHandler(@Nullable Direction side)')
+                 || !autosawMachine.contains('if (side == Direction.UP)')
+                 || !autosawMachine.contains('public FluidStack drain(FluidStack resource, FluidAction action)')
+                 || !autosawMachine.contains('return FluidStack.EMPTY;')) {
              problems << 'Autosaw fluid automation must expose only the core tank on the five non-UP faces and never drain.'
+         }
+         def purex = source('src/main/java/com/reinhardt/hbm/blockentity/PurexBlockEntity.java')
+         if (!purex.contains('boolean reserved = tank.type() == fluid')
+                 || !purex.contains('// 1.7.10 kept unused input tanks untouched')
+                 || !purex.contains('if (tank.amount() == 0) {')) {
+             problems << 'PUREX must never void delivered input fluid: pipes may only fill a reserved tank and setupTanks must not wipe non-empty tanks.'
          }
         [
                 'container.reinhardtshbm.machine_microwave',
@@ -3989,8 +4180,10 @@ tasks.register('validatePortRegressionFixes') {
                 'part.transformAssemblyLink',
                 'controller.transformAssemblyLinks',
                 'repairProxyLink',
-                'sourcePos.offset(dummy.getCoreOffset())',
-                'movedPositions.get(sourceCore)'
+                'sourceCore = dummy.getCorePos()',
+                'movedPositions.get(sourceCore)',
+                'dummy.getCorePos().subtract(blockEntity.getBlockPos())',
+                'movedPositions.get(sourceCoreFromDelta)'
         ].each { fragment ->
             if (!sableAssemblyCompat.contains(fragment)) {
                 problems << "Sable batch relocation support is missing '${fragment}'."
@@ -4252,12 +4445,14 @@ tasks.register('validateRendererCullingBounds') {
                 'FoundryTankBlockEntityRenderer'    : 'Procedural shell/liquid vertices are explicitly X/Z=0..1 and Y=0..1.',
                 'FunnelBlockEntityRenderer'         : 'Face-used OBJ [-.5,0,-.5]..[.5,1,.5] receives only exact +(.5,0,.5).',
                 'GeigerBlockEntityRenderer'         : 'Face-used floats through all four actual JOML poses remain 0..1 (raw [-.40625,0,-.5]..[.5,.6875,.375]).',
+                'AlgaeFilmBlockEntityRenderer'      : 'All 48 algae-film OBJ vertices are X=-.5..+.5, Y=0..1 and Z=-.4375..+.4375; the exact +(.5,0,.5) origin and every authored cardinal yaw remain within [0,1]^3.',
                 'RadioTorchBlockEntityRenderer'     : 'Raw [-.125,-.5,-.125]..[.125,.125,.125] through all six compound float poses remains 0..1.',
                 'RefuelerBlockEntityRenderer'       : 'Body/fluid face-used floats through the sequential legacy yaw table remain 0..1 at every fill.',
                 'SoyuzCapsuleBlockEntityRenderer'   : 'World renderer emits only the explicit unit-cube capsule block.',
                 'TapeDriveBlockEntityRenderer'      : 'Frame OBJ is [-.5,0,-.5]..[.25,1,.5]; all twelve translated Drive/Light groups remain inside that frame, and the four dedicated legacy yaws produce the published one-block sub-boxes.',
                 'TapeRecorderBlockEntityRenderer'   : 'Raw [-.5,0,-.5]..[.375,1,.5] face vertices stay 0..1 through every actual float yaw.',
-                'WallChargeBlockEntityRenderer'     : 'Both face-used charge meshes and the clamped five-character timer stay 0..1 in all six poses.'
+                'WallChargeBlockEntityRenderer'     : 'Both face-used charge meshes and the clamped five-character timer stay 0..1 in all six poses.',
+                'BedrockOreBlockEntityRenderer'     : 'Six overlay faces are confined to the owner unit cube plus a 0.0005 surface offset.'
         ]
 
         unitRendererWhitelist.each { name, reason ->
@@ -4706,7 +4901,7 @@ tasks.register('validateRendererCullingBounds') {
         if (nukeTorexCloudBody.contains('new ArrayList<>(cloud.cloudlets)')) {
             problems << 'Torex cloudlet renderer must reuse its sorting list instead of copying every cloudlet each frame.'
         }
-        def entityMeshSource = readSource('src/main/java/com/reinhardt/hbm/client/render/LegacyEntityObjMesh.java')
+        def entityMeshSource = readSource('src/main/java/com/reinhardt/hbm/client/render/EntityObjMesh.java')
         def entityMeshNormalBody = requiredMethodBody(entityMeshSource,
                 'private Vec3 normalAt(', 'Legacy entity OBJ normal fallback')
         if (!entityMeshNormalBody.contains('return index >= 0 && index < normals.size() ? normals.get(index) : DEFAULT_NORMAL;')) {
@@ -4871,12 +5066,15 @@ tasks.register('validateRendererCullingBounds') {
         requireFragments('src/main/java/com/reinhardt/hbm/client/render/AssemblyFactoryBlockEntityRenderer.java',
                 ['recipeIconsRenderSnapshot()', 'BakedItemGeometrySnapshot.build', 'icon.modelToken()',
                  'machineBounds.minmax'])
-        requireFragments('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java',
-                ['volatile PrecisionIconRenderSnapshot', 'Object modelToken', 'refreshClientPrecisionIconSnapshot',
-                 'ForcefieldRenderSnapshot'])
+        requireFragments('src/main/java/com/reinhardt/hbm/blockentity/PrecisionAssemblerMachineBlockEntity.java',
+                ['volatile PrecisionIconRenderSnapshot', 'Object modelToken', 'refreshClientPrecisionIconSnapshot'])
+        requireFragments('src/main/java/com/reinhardt/hbm/client/render/PrecisionAssemblerMachineBlockEntityRenderer.java',
+                ['precisionIconRenderSnapshot()', 'machineBounds.minmax'])
+        requireFragments('src/main/java/com/reinhardt/hbm/blockentity/ForcefieldMachineBlockEntity.java',
+                ['volatile ForcefieldRenderSnapshot', 'record ForcefieldRenderSnapshot',
+                 'publishRenderSnapshot', 'forcefieldRenderable'])
         requireFragments('src/main/java/com/reinhardt/hbm/client/render/LegacyMachineBlockEntityRenderer.java',
-                ['precisionIconRenderSnapshot()', 'BakedItemGeometrySnapshot.build', 'snapshot.modelToken()',
-                 'machineBounds.minmax'])
+                ['BakedItemGeometrySnapshot.build', 'snapshot.modelToken()'])
         requireFragments('src/main/java/com/reinhardt/hbm/blockentity/LauncherBlockEntity.java',
                 ['volatile RenderSnapshot', 'Object geometryToken', 'emptyRenderBounds',
                  'invalidateClientRenderSnapshotsAfterBake', 'setClientGpuCacheDisposer',
@@ -5293,6 +5491,10 @@ tasks.register('validateRendererCullingBounds') {
         requireFragments('src/main/java/com/reinhardt/hbm/client/render/RbmkComponentBlockEntityRenderer.java',
                 ['VertexBuffer', 'GeometryGeneration', 'CapturedLayer', 'CapturedModel',
                  'IdentityHashMap', 'beginGeometryReload', 'rebuildGeometryGenerationAfterBake',
+                 // Mini-panel backplates are element models in block space and must
+                 // rotate around the block centre, never around the model origin.
+                 'applyMiniPanelBaseTransform(PoseStack poseStack, Direction facing)',
+                 'poseStack.translate(-0.5D, 0.0D, -0.5D)',
                  'buildColumnLayers', 'buildFuelLayers', 'buildRepeatedLayers',
                  'ColumnKey', 'FuelKey', 'GirderKey', 'TubeKey',
                  'craneConsoleRotationEnvelope', 'snapshot.geometryToken() instanceof GeometryGeneration',
@@ -5311,7 +5513,15 @@ tasks.register('validateRendererCullingBounds') {
             problems << 'RBMK post-bake capture must traverse its baked quads.'
         }
         requireFragments('src/main/java/com/reinhardt/hbm/client/render/MachineModelRenderer.java',
-                ['emitCapturedQuadsTinted', 'renderCapturedQuadsStandaloneTexture'])
+                ['emitCapturedQuadsTinted', 'renderCapturedQuadsStandaloneTexture',
+                 // Unculled machine quads bypass ModelBlockRenderer, so this path
+                 // must keep applying vanilla's per-face shade table.
+                 'quad.isShade()', 'case DOWN -> 0.5F', 'case NORTH, SOUTH -> 0.8F',
+                 'case WEST, EAST -> 0.6F',
+                 // OBJ materials with an ambient colour (Ka) bake light 15/15 and
+                 // clear the shade flag; that baked light must not win over the
+                 // world light or the machine renders self-illuminated.
+                 'hasBakedAmbientLight', 'int light = packedLight;'])
         requireFragments('src/main/java/com/reinhardt/hbm/blockentity/LegacyTurretRenderBounds.java',
                 ['MAX_INTERVAL_SPLITS', 'rendererFloatRange', 'FloatRotation', 'FloatMatrix',
                  'cosFromSin', 'floatCast()', 'Math.nextDown', 'Math.nextUp'])
@@ -6615,6 +6825,7 @@ tasks.register('validateDoorRenderingIntegrity') {
             file('src/main/java/com/reinhardt/hbm/door/HbmDoorDecl.java'),
             file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java'),
             file('src/main/java/com/reinhardt/hbm/registry/HbmBlockEntities.java'),
+            file('src/main/java/com/reinhardt/hbm/block/HbmHeavyDoorPartBlock.java'),
             file('src/main/java/com/reinhardt/hbm/client/render/HbmClientRenderers.java'),
             file('src/main/java/com/reinhardt/hbm/client/render/HbmHeavyDoorBlockEntityRenderer.java'),
             file('src/main/java/com/reinhardt/hbm/client/render/BlastDoorBlockEntityRenderer.java')
@@ -6685,7 +6896,12 @@ tasks.register('validateDoorRenderingIntegrity') {
         def declaration = readSource('src/main/java/com/reinhardt/hbm/door/HbmDoorDecl.java')
         def blocks = readSource('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
         def blockEntities = readSource('src/main/java/com/reinhardt/hbm/registry/HbmBlockEntities.java')
+        def heavyDoorPart = readSource('src/main/java/com/reinhardt/hbm/block/HbmHeavyDoorPartBlock.java')
         def clientRenderers = readSource('src/main/java/com/reinhardt/hbm/client/render/HbmClientRenderers.java')
+        if (!heavyDoorPart?.contains('boolean open = state.getValue(EXTRA);')
+                || heavyDoorPart?.contains('door.isOpenForCollision()')) {
+            problems << 'Heavy-door part collision must follow its per-part EXTRA state; opening the controller must not make the entire multiblock passable at once.'
+        }
         def doorDecls = new LinkedHashMap<String, String>()
         def declMatcher = java.util.regex.Pattern.compile(
                 '(?m)^\\s*([A-Z][A-Z0-9_]*)\\("([a-z0-9_]+)"').matcher(declaration ?: '')
@@ -6921,7 +7137,7 @@ tasks.register('validateEntityRendererCullingBounds') {
                 'LegacyPigeonEntityRenderer'         : 'Authored pivots/cubes, including fat-wing motion, stay inside the entity AABB plus vanilla 0.5 culling margin.',
                 'LegacyPlasticBagEntityRenderer'     : 'Face-used OBJ radius is below 0.5 under both entity rotations; registered AABB plus 0.5 margin contains it.',
                 'LegacyChopperMineEntityRenderer'    : 'The authored 8-pixel cube scaled 1.5 has radius sqrt(3)*0.375; its registered 12x12 AABB is strictly larger.',
-                'LegacyShrapnelEntityRenderer'       : 'The analytic cube maximum corner radius is 0.439727 under its norm-preserving rotations, below the registered AABB plus 0.5 margin.',
+                'ShrapnelEntityRenderer'             : 'The analytic cube maximum corner radius is 0.439727 under its norm-preserving rotations, below the registered AABB plus 0.5 margin.',
                 'ConveyorMovingItemRenderer'         : 'Uses Minecraft item-display culling; the renderer adds at most 0.0625 Y and never enlarges the selected vanilla display model.',
                 'GlyphidAcidSprayEntityRenderer'     : 'Particle-only projectile; this renderer emits no vertices.'
         ]
@@ -6984,10 +7200,14 @@ tasks.register('validateEntityRendererCullingBounds') {
                 'CogEntityRenderer.java'                     : ['BakedBlockGeometrySnapshot.build', 'EntityRenderBounds.shouldRender'],
                 'SawbladeEntityRenderer.java'                : ['BakedBlockGeometrySnapshot.build', 'EntityRenderBounds.shouldRender'],
                 'RbmkDebrisEntityRenderer.java'              : ['maximumFaceRadius', 'EntityRenderBounds.shouldRender'],
-                'ZirnoxDebrisEntityRenderer.java'            : ['BakedItemGeometrySnapshot.build', 'EntityRenderBounds.shouldRender'],
+                'ZirnoxDebrisEntityRenderer.java'            : ['VISUAL_RADII.get(entity.debrisType())', 'maximumFaceRadius', 'EntityRenderBounds.shouldRender'],
                 'LegacyFallingNukeEntityRenderer.java'       : ['BakedBlockGeometrySnapshot.build', 'applyFacingPose', 'EntityRenderBounds.shouldRender'],
                 'NukeTorexEntityRenderer.java'               : ['visualBounds', 'billboardSweepExtent', 'EntityRenderBounds.shouldRender'],
                 'LegacyBlackHoleEntityRenderer.java'         : ['visualBounds', 'gamma64', 'EntityRenderBounds.shouldRender'],
+                'LegacySiegeUfoEntityRenderer.java'          : ['maximumFaceRadius', 'VISUAL_RADIUS', 'EntityRenderBounds.shouldRender'],
+                'LegacySiegeCraftEntityRenderer.java'         : ['maximumFaceRadius', 'beamActive()', 'lockPosition()', 'EntityRenderBounds.shouldRender'],
+                'LegacyBFAngelEntityRenderer.java'            : ['maximumFaceRadius', 'FLASH_CENTER_RADIUS', '11.2D, 1.6D', 'EntityRenderBounds.shouldRender'],
+                'LegacyCombatDropPodEntityRenderer.java'      : ['maximumFaceRadius', 'hatchOne()', 'hatchTwo()', 'EntityRenderBounds.shouldRender'],
                 'LegacyVortexEntityRenderer.java'            : ['visualBounds', 'gamma64', 'EntityRenderBounds.shouldRender']
         ]
         requiredContracts.each { String name, List<String> fragments ->
@@ -7035,7 +7255,7 @@ tasks.register('validateEntityRendererCullingBounds') {
         def legacyAlwaysDistanceVisible = [
                 'CogEntity.java', 'SawbladeEntity.java', 'NukeTorexEntity.java', 'MeteorEntity.java',
                 'LegacyLauncherMissileEntity.java', 'LegacyHimarsRocketEntity.java',
-                'LegacyBomberEntity.java', 'LegacyArtilleryShellEntity.java',
+                'BomberEntity.java', 'LegacyArtilleryShellEntity.java',
                 'LegacyTomCloudEntity.java'
         ] as Set
         fileTree('src/main/java/com/reinhardt/hbm/entity') { include '**/*.java' }.each { File sourceFile ->
@@ -7198,6 +7418,30 @@ tasks.register('validateThermalParity') {
         if (!problems.isEmpty()) {
             throw new GradleException("Thermal parity validation failed:\n - " + problems.join('\n - '))
         }
+    }
+}
+
+tasks.register('validatePowerBufferRouting') {
+    group = 'verification'
+    description = 'Checks that battery buffers discharge through the reachable branch of a directed power network.'
+
+    def networkManager = file('src/main/java/com/reinhardt/hbm/power/PowerNetworkManager.java')
+    def batterySocket = file('src/main/java/com/reinhardt/hbm/blockentity/BatterySocketBlockEntity.java')
+    inputs.files(networkManager, batterySocket)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def managerSource = networkManager.getText('UTF-8')
+        def batterySource = batterySocket.getText('UTF-8')
+        def ordinarySupplyCheck = 'sumOutput(reachableProviders(component, regularProviders, regularConsumers))'
+        def oldBufferInclusiveCheck = 'sumOutput(reachableProviders(component, regularProviders, possibleConsumers))'
+        if (!managerSource.contains(ordinarySupplyCheck) || managerSource.contains(oldBufferInclusiveCheck)) {
+            throw new GradleException('Buffer routing must measure ordinary supply only against reachable ordinary consumers.')
+        }
+        if (!batterySource.contains('return relevantMode() == MODE_BUFFER;')) {
+            throw new GradleException('Battery socket buffer mode must remain explicitly marked as a bidirectional power buffer.')
+        }
+        logger.lifecycle('Battery-buffer routing validation passed (ordinary supply excludes buffer-only charge paths).')
     }
 }
 
@@ -7488,7 +7732,7 @@ tasks.register('validateLegacyItemPorts') {
         if (removedCropItem.exists() || removedFlowerBlock.exists() || removedTallBlock.exists()) {
             problems << 'Legacy shared crop item/block implementations must remain deleted.'
         }
-        if (blockRegistrySource.contains('PLANT_FLOWER') || blockRegistrySource.contains('PLANT_TALL')) {
+        if (blockRegistrySource =~ /register\w*\("plant_(?:flower|tall)"/) {
             problems << 'Shared plant_flower/plant_tall block registrations must not be reintroduced.'
         }
         if (!legacyRegistrySource.contains('"plant_flower"') || !legacyRegistrySource.contains('"plant_tall"')) {
@@ -7636,25 +7880,27 @@ tasks.register('validateFlattenedScraps') {
         def expectedItems = [
                 'scraps_actinium', 'scraps_advanced_alloy', 'scraps_aluminium', 'scraps_am_mix',
                 'scraps_am241', 'scraps_am242', 'scraps_arsenic', 'scraps_arsenic_bronze',
-                'scraps_asbestos', 'scraps_au198', 'scraps_beryllium', 'scraps_bismuth',
+                'scraps_asbestos', 'scraps_au198', 'scraps_australium', 'scraps_ayerite',
+                'scraps_beryllium', 'scraps_bismuth',
                 'scraps_bismuth_bronze', 'scraps_borax', 'scraps_boron', 'scraps_bscco',
                 'scraps_cadmium', 'scraps_calcium', 'scraps_cdalloy', 'scraps_co60',
                 'scraps_coal', 'scraps_cobalt', 'scraps_combine_steel', 'scraps_copper',
                 'scraps_desh', 'scraps_dineutronium', 'scraps_dura_steel', 'scraps_ferrouranium',
-                'scraps_flux', 'scraps_gh336', 'scraps_gold', 'scraps_gunmetal', 'scraps_hematite',
+                'scraps_flux', 'scraps_gaas', 'scraps_gallium', 'scraps_gh336', 'scraps_gold',
+                'scraps_gunmetal', 'scraps_hafnium', 'scraps_hematite',
                 'scraps_iron', 'scraps_lanthanium', 'scraps_lead', 'scraps_lithium',
                 'scraps_magnetized_tungsten', 'scraps_malachite', 'scraps_meteoric_iron',
-                'scraps_mud', 'scraps_neodymium', 'scraps_neptunium', 'scraps_niobium',
+                'scraps_mud', 'scraps_neodymium', 'scraps_neptunium', 'scraps_nickel', 'scraps_niobium',
                 'scraps_obsidian', 'scraps_osmiridium', 'scraps_pb209', 'scraps_pig_iron',
                 'scraps_plutonium', 'scraps_polonium', 'scraps_pu_mix', 'scraps_pu238',
                 'scraps_pu239', 'scraps_pu240', 'scraps_pu241', 'scraps_ra226',
                 'scraps_red_copper', 'scraps_redstone', 'scraps_saturnite', 'scraps_schrabidate',
                 'scraps_schrabidium', 'scraps_schraranium', 'scraps_silicon', 'scraps_slag',
-                'scraps_sodium', 'scraps_solinium', 'scraps_starmetal', 'scraps_steel',
+                'scraps_sodium', 'scraps_solinium', 'scraps_stainless', 'scraps_starmetal', 'scraps_steel',
                 'scraps_stone', 'scraps_strontium', 'scraps_tantalium', 'scraps_tcalloy', 'scraps_technetium',
-                'scraps_th232', 'scraps_titanium', 'scraps_tungsten', 'scraps_u233',
+                'scraps_tasmanite', 'scraps_th232', 'scraps_titanium', 'scraps_tungsten', 'scraps_u233',
                 'scraps_u235', 'scraps_u238', 'scraps_uranium', 'scraps_weaponsteel',
-                'scraps_wrought_iron', 'scraps_zirconium'
+                'scraps_wrought_iron', 'scraps_zinc', 'scraps_zirconium'
         ]
         def actualModels = fileTree(modelRoot) {
             include 'scraps_*.json'
@@ -7977,7 +8223,7 @@ tasks.register('validateChicagoPileMk2Parity') {
                         type: "${hbm}:assembly_machine", group: 'ass.pileblock', duration: 20, power: 250,
                         ingredients: [
                                 counted(tag('minecraft:planks'), 1),
-                                counted(tag('c:ingots/graphite'), 4),
+                                counted(tag('c:ingots/graphite'), 2),
                                 counted(tag('c:bolts/steel'), 2)
                         ],
                         result: output('pile_brick')
@@ -8623,6 +8869,10 @@ tasks.register('validateBlueprintParity') {
         ]
         def expectedPoolReferenceCounts = [
                 '528.arty'          : 2,
+                // The space branch exposes this pool through the annihilator
+                // and uses it for the launch pad, rocket assembly and both
+                // normal/expensive stardar routes.
+                '528.aluminium'     : 4,
                 '528.bmg'           : 8,
                 '528.chip'          : 1,
                 '528.chip_bismoid'  : 1,
@@ -8635,6 +8885,9 @@ tasks.register('validateBlueprintParity') {
                 '528.plastic'       : 6,
                 '528.rubber'        : 2,
                 '528.soyuz'         : 3,
+                // The exact latest-space branch puts both air-scrubber routes
+                // and the six orbital port/launcher/computer routes here.
+                '528.stainless'     : 8,
                 '528.steel'         : 4,
                 '528.strontium'     : 1,
                 '528.tcalloy'       : 8,
@@ -8644,7 +8897,9 @@ tasks.register('validateBlueprintParity') {
                 'alt..electrodes'   : 2,
                 'alt..lube'         : 2,
                 'alt..xenonoxy'     : 1,
-                'alt.plates'        : 13,
+                // ass.platestainless is an explicit alt.plates recipe in the
+                // source branch, alongside the other thirteen metal plates.
+                'alt.plates'        : 14,
                 'discover..rpa'     : 4,
                 'discover..stone'   : 3,
                 'discover.radgen'   : 2
@@ -9554,13 +9809,19 @@ tasks.register('validateCinnabarProcessingParity') {
             problems << 'Cinnabar item registrations must expose canonical cinnabar/crystal_cinnabar only.'
         }
         def blockSource = file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java').getText('UTF-8')
-        if (!blockSource.contains('ORE_CINNABAR = ore("ore_cinnabar"')
+        // The space-travel source deliberately has a third cinnabar identity:
+        // BlockDepthOre `ore_depth_cinnebar`.  It is generated below y=5 by
+        // WorldGeneratorCelestial and has a tool-gated 2–4 crystal drop, so it
+        // must not be collapsed into the normal host-rock state just because
+        // the old registry spelling contains the historical double-n typo.
+        if (!blockSource.contains('ORE_CINNABAR = celestialOre("ore_cinnabar"')
                 || !blockSource.contains('ORE_DEEPSLATE_CINNABAR = ore("ore_deepslate_cinnabar"')
+                || !blockSource.contains('ORE_DEPTH_CINNEBAR = registerDepthRockBlock("ore_depth_cinnebar"')
+                || !blockSource.contains('new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "cinnabar", 2, 3, false)')
                 || blockSource.contains('ore_depth_cinnabar')
                 || blockSource.contains('ore("ore_cinnebar"')
-                || blockSource.contains('ore("ore_deepslate_cinnebar"')
-                || blockSource.contains('ore_depth_cinnebar')) {
-            problems << 'Cinnabar block registrations must expose only the canonical stone and deepslate ores.'
+                || blockSource.contains('ore("ore_deepslate_cinnebar"')) {
+            problems << 'Cinnabar must retain its source host-rock, deepslate, and distinct tool-gated depth-ore registrations.'
         }
         def configuredOre = readJson('src/main/resources/data/reinhardtshbm/worldgen/configured_feature/ore_cinnabar.json')
         def configuredTargets = configuredOre?.config?.targets instanceof Collection
@@ -9629,10 +9890,6 @@ tasks.register('validateCinnabarProcessingParity') {
                 'src/main/resources/data/reinhardtshbm/worldgen/placed_feature/depth_ore_cinnabar.json',
                 'src/main/resources/data/reinhardtshbm/neoforge/biome_modifier/add_depth_ore_cinnabar.json',
                 'src/main/resources/data/reinhardtshbm/loot_table/blocks/ore_depth_cinnabar.json',
-                'src/main/resources/assets/reinhardtshbm/blockstates/ore_depth_cinnabar.json',
-                'src/main/resources/assets/reinhardtshbm/models/item/ore_depth_cinnabar.json',
-                'src/main/resources/assets/reinhardtshbm/models/block/ore_depth_cinnabar.json',
-                'src/main/resources/assets/reinhardtshbm/textures/block/ore_depth_cinnabar.png',
                 'src/main/resources/data/reinhardtshbm/recipe/smelting_crystal_cinnebar.json',
                 'src/main/resources/data/reinhardtshbm/worldgen/configured_feature/depth_ore_cinnebar.json',
                 'src/main/resources/data/reinhardtshbm/worldgen/placed_feature/depth_ore_cinnebar.json',
@@ -9642,18 +9899,15 @@ tasks.register('validateCinnabarProcessingParity') {
                 'src/main/resources/data/reinhardtshbm/loot_table/blocks/ore_depth_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/blockstates/ore_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/blockstates/ore_deepslate_cinnebar.json',
-                'src/main/resources/assets/reinhardtshbm/blockstates/ore_depth_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/models/item/cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/models/item/crystal_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/models/item/ore_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/models/item/ore_deepslate_cinnebar.json',
-                'src/main/resources/assets/reinhardtshbm/models/item/ore_depth_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/models/block/ore_deepslate_cinnebar.json',
-                'src/main/resources/assets/reinhardtshbm/models/block/ore_depth_cinnebar.json',
                 'src/main/resources/assets/reinhardtshbm/textures/item/cinnebar.png',
                 'src/main/resources/assets/reinhardtshbm/textures/item/crystal_cinnebar.png',
                 'src/main/resources/assets/reinhardtshbm/textures/block/ore_deepslate_cinnebar.png',
-                'src/main/resources/assets/reinhardtshbm/textures/block/ore_depth_cinnebar.png'
+                'src/main/resources/assets/reinhardtshbm/textures/block/ore_depth_cinnabar.png'
         ]
         retiredCinnabarResources.findAll { file(it).exists() }.each {
             problems << "Retired cinnabar resource still exists: ${it}"
@@ -9668,7 +9922,7 @@ tasks.register('validateCinnabarProcessingParity') {
 
 tasks.register('validateModernOreGeology') {
     group = 'verification'
-    description = 'Guards the canonical stone/deepslate/nether ore families and rejects every retired depth-rock id.'
+    description = 'Guards modern ore families and keeps the source-only celestial depth-rock family isolated from overworld worldgen.'
     inputs.files(
             fileTree('src/main/java/com/reinhardt/hbm') { include '**/*.java' },
             fileTree('src/main/resources/assets/reinhardtshbm') { include '**/*' },
@@ -9835,8 +10089,14 @@ tasks.register('validateModernOreGeology') {
                 'ORE_DEEPSLATE_BORAX = ore("ore_deepslate_borax"',
                 'ORE_ZIRCONIUM = ore("ore_zirconium"',
                 'ORE_DEEPSLATE_ZIRCONIUM = ore("ore_deepslate_zirconium"',
-                'ORE_NETHER_NEODYMIUM = ore("ore_nether_neodymium"'
+                'ORE_NETHER_NEODYMIUM = ore("ore_nether_neodymium"',
+                'STONE_DEPTH_NETHER = registerDepthRockBlock("stone_depth_nether"'
         ].findAll { !blockSource.contains(it) }.each { problems << "Missing canonical block registration contract ${it}" }
+
+        def bedrockOreSource = file('src/main/java/com/reinhardt/hbm/worldgen/BedrockOreDepositFeature.java').getText('UTF-8')
+        if (!bedrockOreSource.contains('Block hostRock = nether ? HbmBlocks.STONE_DEPTH_NETHER.get() : Blocks.DEEPSLATE;')) {
+            problems << 'Nether bedrock deposits must use the custom depth rock used by HBM 1.7.10.'
+        }
 
         def neodymiumSource = file('src/main/java/com/reinhardt/hbm/worldgen/NetherNeodymiumFeature.java').getText('UTF-8')
         [
@@ -9849,12 +10109,18 @@ tasks.register('validateModernOreGeology') {
                 'Blocks.NETHERRACK.defaultBlockState()'
         ].findAll { !neodymiumSource.contains(it) }.each { problems << "Nether neodymium parity source is missing ${it}" }
 
-        def retiredBlockIds = [
-                'stone_depth', 'stone_depth_nether',
-                'depth_brick', 'depth_dnt', 'depth_tiles', 'depth_nether_brick', 'depth_nether_tiles',
+        // These source IDs are active 1.7.10 celestial-dimension dependencies,
+        // not obsolete overworld geology. They may only be placed by the
+        // celestial generator; no ordinary biome modifier may target them.
+        def celestialDepthBlockIds = [
+                'stone_depth',
                 'cluster_depth_iron', 'cluster_depth_titanium', 'cluster_depth_tungsten',
-                'ore_depth_borax', 'ore_depth_cinnabar', 'ore_depth_zirconium',
-                'ore_depth_nether_neodymium', 'ore_depth_nether_nitan'
+                'ore_depth_borax', 'ore_depth_cinnebar', 'ore_depth_zirconium',
+                'ore_depth_nether_neodymium'
+        ]
+        def retiredBlockIds = [
+                'depth_brick', 'depth_dnt', 'depth_tiles', 'depth_nether_brick', 'depth_nether_tiles',
+                'ore_depth_cinnabar', 'ore_depth_nether_nitan'
         ]
         def retiredFeatureIds = [
                 'depth_cluster_iron', 'depth_cluster_titanium', 'depth_cluster_tungsten',
@@ -9873,8 +10139,7 @@ tasks.register('validateModernOreGeology') {
                 .each { source ->
                     String text = source.getText('UTF-8')
                     (retiredBlockIds + retiredFeatureIds + [
-                            'DepthRockBlock', 'DepthOreBlock', 'DepthClusterDepositFeature',
-                            'NetherDepthNeodymiumFeature', 'canBreakDepthRock', 'depthRockBreaker'
+                            'DepthClusterDepositFeature', 'NetherDepthNeodymiumFeature'
                     ]).findAll { text.contains(it) }.each { token ->
                         problems << "Retired depth-system token ${token} remains in ${source}"
                     }
@@ -9884,6 +10149,23 @@ tasks.register('validateModernOreGeology') {
             problems << "Retired legacy block id is not explicitly suppressed: ${it}"
         }
 
+        celestialDepthBlockIds.each { blockId ->
+            [
+                    "src/main/resources/assets/reinhardtshbm/blockstates/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/block/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/item/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/textures/block/${blockId}.png"
+            ].findAll { !file(it).isFile() }.each { problems << "Missing celestial depth-block resource ${it}" }
+        }
+        ['stone_depth_nether'].each { blockId ->
+            [
+                    "src/main/resources/assets/reinhardtshbm/blockstates/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/block/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/models/item/${blockId}.json",
+                    "src/main/resources/assets/reinhardtshbm/textures/block/${blockId}.png",
+                    "src/main/resources/data/reinhardtshbm/loot_table/blocks/${blockId}.json"
+            ].findAll { !file(it).isFile() }.each { problems << "Missing Nether depth-rock resource ${it}" }
+        }
         ['ore_borax', 'ore_deepslate_borax', 'ore_zirconium', 'ore_deepslate_zirconium', 'ore_nether_neodymium'].each { texture ->
             File textureFile = file("src/main/resources/assets/reinhardtshbm/textures/block/${texture}.png")
             if (textureFile.isFile()) {
@@ -9897,7 +10179,7 @@ tasks.register('validateModernOreGeology') {
         if (!problems.isEmpty()) {
             throw new GradleException("Modern ore geology validation failed:\n - " + problems.join('\n - '))
         }
-        logger.lifecycle('Modern ore geology validation passed (unique stone/deepslate/nether blocks, generation, drops, tags, resources, and complete depth-system retirement)')
+        logger.lifecycle('Modern ore geology validation passed (canonical overworld/nether geology plus isolated source-space depth rocks)')
     }
 }
 
@@ -9910,6 +10192,21 @@ tasks.register('validateLegacyNoiseParity', JavaExec) {
     inputs.files(
             file('src/main/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlin.java'),
             file('src/test/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlinVerification.java')
+    )
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('validateBedrockOreAbundanceParity', JavaExec) {
+    group = 'verification'
+    description = 'Verifies mainline and celestial bedrock abundance against the 1.7.10 formulas and chunk-centered sampling.'
+    dependsOn tasks.named('validateLegacyNoiseParity')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('com.reinhardt.hbm.item.BedrockOreAbundanceVerification')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/item/LegacyBedrockOreSampler.java'),
+            file('src/main/java/com/reinhardt/hbm/item/CelestialBedrockOreSampler.java'),
+            file('src/main/java/com/reinhardt/hbm/util/LegacyNoiseGeneratorPerlin.java'),
+            file('src/test/java/com/reinhardt/hbm/item/BedrockOreAbundanceVerification.java')
     )
     outputs.upToDateWhen { false }
 }
@@ -9942,6 +10239,13 @@ tasks.register('validateLegacyResourceStoneWorldgen') {
             file('src/main/java/com/reinhardt/hbm/worldgen/OreCaveFeature.java'),
             file('src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java'),
             file('src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java'),
+            file('src/main/java/com/reinhardt/hbm/item/LegacyBedrockOreData.java'),
+            file('src/main/java/com/reinhardt/hbm/item/LegacyBedrockOreSampler.java'),
+            file('src/main/java/com/reinhardt/hbm/item/LegacyOreDensityScannerItem.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/BedrockOreDepositFeature.java'),
+            file('src/main/java/com/reinhardt/hbm/blockentity/ExcavatorBlockEntity.java'),
+            file('src/main/java/com/reinhardt/hbm/blockentity/OreSlopperBlockEntity.java'),
+            file('src/test/java/com/reinhardt/hbm/item/BedrockOreAbundanceVerification.java'),
             fileTree('src/main/resources/assets/reinhardtshbm') { include '**/stone_resource*' },
             fileTree('src/main/resources/data/reinhardtshbm') {
                 include '**/*resource_layer*', '**/*stone_resource*', '**/*sulfur_cave*', '**/*asbestos_cave*'
@@ -10073,11 +10377,108 @@ tasks.register('validateLegacyResourceStoneWorldgen') {
         def sharedNoiseConsumers = [
                 'src/main/java/com/reinhardt/hbm/worldgen/ResourceOreLayer3DFeature.java',
                 'src/main/java/com/reinhardt/hbm/worldgen/OreCaveFeature.java',
-                'src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java',
-                'src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java'
+                'src/main/java/com/reinhardt/hbm/worldgen/SchistStratumFeature.java'
         ]
         sharedNoiseConsumers.findAll { !source(it).contains('LegacyNoiseGeneratorPerlin') }.each {
             problems << "Legacy noise consumer does not use the exact shared 1.7.10 implementation: ${it}"
+        }
+        def bedrockItemSource = source('src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java')
+        ['CelestialBedrockOres.oreLevel(', 'CelestialBedrockOres.averageOreLevel(']
+                .findAll { !bedrockItemSource.contains(it) }.each {
+                    problems << "Bedrock-ore item no longer delegates noise calculations to CelestialBedrockOres: missing '${it}'."
+                }
+        def celestialBedrockSource = source('src/main/java/com/reinhardt/hbm/item/CelestialBedrockOres.java')
+        [
+                'CelestialBedrockOreSampler.amount(worldSeed, legacyDimensionSalt, definition.index, x, z)',
+                'int legacyDimensionSalt = HbmConfig.bedrockOreLegacyNoiseSalt(body.id, body.legacyDimensionId);'
+        ].findAll { !celestialBedrockSource.contains(it) }.each {
+            problems << "Celestial bedrock sampler delegation is missing '${it}'."
+        }
+        def celestialSamplerSource = source('src/main/java/com/reinhardt/hbm/item/CelestialBedrockOreSampler.java')
+        [
+                'long seed = worldSeed + legacyDimensionSalt;',
+                'LegacyNoiseGeneratorPerlin level = generator(seed);',
+                'LegacyNoiseGeneratorPerlin ore = generator(seed - 4_096L + globalTypeIndex);',
+                'int centeredX = legacyChunkSampleCoordinate(x);',
+                'int centeredZ = legacyChunkSampleCoordinate(z);',
+                'private static final double SCALE = 0.01D;',
+                'Math.abs(level.noise(sampleX, sampleZ)',
+                'return ((blockCoordinate >> 4) << 4) + 8;',
+                'new LegacyNoiseGeneratorPerlin(new Random(key), 4)'
+        ].findAll { !celestialSamplerSource.contains(it) }.each {
+            problems << "Celestial bedrock noise parity contract is missing '${it}'."
+        }
+        def legacyBedrockSamplerSource = source('src/main/java/com/reinhardt/hbm/item/LegacyBedrockOreSampler.java')
+        [
+                'new Random(2_114_043L)',
+                'new Random(2_082_127L + channel)',
+                'int centeredX = legacyChunkSampleCoordinate(x);',
+                'int centeredZ = legacyChunkSampleCoordinate(z);',
+                'private static final double SCALE = 0.01D;',
+                'Math.abs(LEVEL.noise(xSample, zSample)',
+                'return ((coordinate >> 4) << 4) + 8;',
+                'CHANNEL_COUNT = 6'
+        ].findAll { !legacyBedrockSamplerSource.contains(it) }.each {
+            problems << "Main-world bedrock noise parity contract is missing '${it}'."
+        }
+        def legacyBedrockDataSource = source('src/main/java/com/reinhardt/hbm/item/LegacyBedrockOreData.java')
+        [
+                'LegacyBedrockOreSampler.amount(x, z, type.ordinal())',
+                'LegacyBedrockOreSampler.average(x, z)'
+        ].findAll { !legacyBedrockDataSource.contains(it) }.each {
+            problems << "Main-world bedrock data delegation is missing '${it}'."
+        }
+        def mainlineBedrockItemSource = source('src/main/java/com/reinhardt/hbm/item/BedrockOreBaseItem.java')
+        [
+                'LegacyBedrockOreData.amount(x, z, type)',
+                'LegacyBedrockOreData.average(x, z)'
+        ].findAll { !mainlineBedrockItemSource.contains(it) }.each {
+            problems << "Main-world bedrock stack abundance path is missing '${it}'."
+        }
+        def bedrockScannerSource = source('src/main/java/com/reinhardt/hbm/item/LegacyOreDensityScannerItem.java')
+        if (!bedrockScannerSource.contains('LegacyBedrockOreData.amount(player.getBlockX(), player.getBlockZ(), type)')) {
+            problems << 'Main-world ore scanner no longer reads the shared legacy abundance field.'
+        }
+        def bedrockFeatureSource = source('src/main/java/com/reinhardt/hbm/worldgen/BedrockOreDepositFeature.java')
+        [
+                'HbmConfig.GENERATE_BEDROCK_ORES.get()',
+                'if (HbmConfig.NEW_BEDROCK_ORES.get())',
+                'random.nextInt(spawnRate) != 0',
+                'randomCenter(origin, random)',
+                'BedrockOreBaseItem.getAverageOreLevel(center.getX(), center.getZ())',
+                'boreFluid(density)',
+                'boreTier(density)',
+                'origin.getX() + random.nextInt(2) + 8',
+                'origin.getZ() + random.nextInt(2) + 8'
+        ].findAll { !bedrockFeatureSource.contains(it) }.each {
+            problems << "Main-world bedrock generation contract is missing '${it}'."
+        }
+        def bedrockConfigSource = source('src/main/java/com/reinhardt/hbm/config/HbmConfig.java')
+        [
+                '.define("generateBedrockOres", true)',
+                '.define("newBedrockOres", true)',
+                '.defineInRange("bedrockOreSpawnRate", 10, 1, 1_000_000)'
+        ].findAll { !bedrockConfigSource.contains(it) }.each {
+            problems << "Main-world bedrock default/config parity is missing '${it}'."
+        }
+        def bedrockBlocksSource = source('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
+        if (bedrockBlocksSource.count('.strength(-1.0F, 1_000_000.0F)') < 2
+                || bedrockBlocksSource.count('.isValidSpawn((state, level, pos, entityType) -> false)') < 2) {
+            problems << 'Both ordinary bedrock-ore block registrations must retain the old explosion resistance and deny mob spawning.'
+        }
+        def excavatorSource = source('src/main/java/com/reinhardt/hbm/blockentity/ExcavatorBlockEntity.java')
+        if (!excavatorSource.contains('BedrockOreBaseItem.setOreAmount(stack, serverLevel, pos.getX(), pos.getZ(),')) {
+            problems << 'Excavator no longer stamps extracted bedrock ore with its mined chunk abundance.'
+        }
+        def slopperSource = source('src/main/java/com/reinhardt/hbm/blockentity/OreSlopperBlockEntity.java')
+        def slopperEmitStart = slopperSource.indexOf('private void emitStoredOreItems()')
+        def slopperEmitEnd = slopperEmitStart < 0 ? -1 : slopperSource.indexOf('private boolean insertOutput(', slopperEmitStart)
+        def slopperEmitSource = slopperEmitStart >= 0 && slopperEmitEnd > slopperEmitStart
+                ? slopperSource.substring(slopperEmitStart, slopperEmitEnd)
+                : ''
+        def blockedSlopperFractions = slopperEmitSource.findAll(/(?s)if\s*\(!insertOutput\(output\)\)\s*\{.*?\bbreak;\s*\}/)
+        if (blockedSlopperFractions.size() != 2 || slopperEmitSource.contains('return;')) {
+            problems << 'Ore Slopper must stop a blocked fraction only and continue emitting other stored bedrock fractions.'
         }
         fileTree('src/main/java/com/reinhardt/hbm') { include '**/*.java' }.each { javaFile ->
             String text = javaFile.getText('UTF-8')
@@ -10089,7 +10490,7 @@ tasks.register('validateLegacyResourceStoneWorldgen') {
         if (!problems.isEmpty()) {
             throw new GradleException('Legacy resource-stone worldgen validation failed:\n - ' + problems.unique().join('\n - '))
         }
-        logger.lifecycle('Legacy resource-stone worldgen validation passed (six variants, exact simplex noise, old seeds/scales/thresholds and complete biome wiring)')
+        logger.lifecycle('Legacy resource-stone and bedrock-abundance validation passed (six stone variants, exact noise, chunk-centered abundance, scanner, excavator and worldgen wiring)')
     }
 }
 
@@ -10616,6 +11017,8 @@ tasks.named('runRecipeAudit') {
     dependsOn tasks.named('validateRecipeSemantics')
     dependsOn tasks.named('validateCinnabarProcessingParity')
     dependsOn tasks.named('validateModernOreGeology')
+    dependsOn tasks.named('validateBedrockOreAbundanceParity')
+    dependsOn tasks.named('validateLegacyResourceStoneWorldgen')
     dependsOn tasks.named('validateTurretRecipeChain')
     dependsOn tasks.named('validateFlattenedFoundryMolds')
     dependsOn tasks.named('validateFlattenedScraps')
@@ -10706,8 +11109,7 @@ tasks.register('validateRuntimeRecipes') {
         def retiredCinnabarBlocks = [
                 hbmModId + ':ore_depth_cinnabar',
                 hbmModId + ':ore_cinnebar',
-                hbmModId + ':ore_deepslate_cinnebar',
-                hbmModId + ':ore_depth_cinnebar'
+                hbmModId + ':ore_deepslate_cinnebar'
         ] as Set
         (canonicalCinnabarItems - items).each { referenceProblems << "Canonical cinnabar item is not registered: ${it}" }
         (items.intersect(retiredCinnabarItems)).each { referenceProblems << "Retired misspelled cinnabar item is still registered: ${it}" }
@@ -10718,14 +11120,12 @@ tasks.register('validateRuntimeRecipes') {
                 hbmModId + ':ore_deepslate_borax',
                 hbmModId + ':ore_zirconium',
                 hbmModId + ':ore_deepslate_zirconium',
-                hbmModId + ':ore_nether_neodymium'
+                hbmModId + ':ore_nether_neodymium',
+                hbmModId + ':stone_depth_nether'
         ] as Set
         def retiredDepthBlocks = [
-                'stone_depth', 'stone_depth_nether',
                 'depth_brick', 'depth_dnt', 'depth_tiles', 'depth_nether_brick', 'depth_nether_tiles',
-                'cluster_depth_iron', 'cluster_depth_titanium', 'cluster_depth_tungsten',
-                'ore_depth_borax', 'ore_depth_cinnabar', 'ore_depth_zirconium',
-                'ore_depth_nether_neodymium', 'ore_depth_nether_nitan'
+                'ore_depth_cinnabar', 'ore_depth_nether_nitan'
         ].collect { hbmModId + ':' + it } as Set
         (canonicalModernGeologyBlocks - blocks).each { referenceProblems << "Canonical modern geology block is not registered: ${it}" }
         (blocks.intersect(retiredDepthBlocks)).each { referenceProblems << "Retired depth-system block is still registered: ${it}" }
@@ -10971,8 +11371,7 @@ tasks.register('validateRuntimeRecipes528') {
         def retiredCinnabarBlocks = [
                 hbmModId + ':ore_depth_cinnabar',
                 hbmModId + ':ore_cinnebar',
-                hbmModId + ':ore_deepslate_cinnebar',
-                hbmModId + ':ore_depth_cinnebar'
+                hbmModId + ':ore_deepslate_cinnebar'
         ] as Set
         (canonicalCinnabarItems - items).each { problems << "Canonical cinnabar item is not registered in 528 mode: ${it}" }
         (items.intersect(retiredCinnabarItems)).each { problems << "Retired misspelled cinnabar item is still registered in 528 mode: ${it}" }
@@ -10983,14 +11382,12 @@ tasks.register('validateRuntimeRecipes528') {
                 hbmModId + ':ore_deepslate_borax',
                 hbmModId + ':ore_zirconium',
                 hbmModId + ':ore_deepslate_zirconium',
-                hbmModId + ':ore_nether_neodymium'
+                hbmModId + ':ore_nether_neodymium',
+                hbmModId + ':stone_depth_nether'
         ] as Set
         def retiredDepthBlocks = [
-                'stone_depth', 'stone_depth_nether',
                 'depth_brick', 'depth_dnt', 'depth_tiles', 'depth_nether_brick', 'depth_nether_tiles',
-                'cluster_depth_iron', 'cluster_depth_titanium', 'cluster_depth_tungsten',
-                'ore_depth_borax', 'ore_depth_cinnabar', 'ore_depth_zirconium',
-                'ore_depth_nether_neodymium', 'ore_depth_nether_nitan'
+                'ore_depth_cinnabar', 'ore_depth_nether_nitan'
         ].collect { hbmModId + ':' + it } as Set
         (canonicalModernGeologyBlocks - blocks).each { problems << "Canonical modern geology block is not registered in 528 mode: ${it}" }
         (blocks.intersect(retiredDepthBlocks)).each { problems << "Retired depth-system block is still registered in 528 mode: ${it}" }
@@ -11401,9 +11798,12 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
                     'RttyInfo.PREFIX_FUNCTION + "settarget"',
                     'RttyInfo.PREFIX_FUNCTION + "setrecipe"'
             ],
-            'src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java': [
-                    'ClientRenderNeighborSnapshot, RttyValueProvider',
-                    'RttyInfo.PREFIX_VALUE + "afterburner"',
+            'src/main/java/com/reinhardt/hbm/blockentity/TurbofanMachineBlockEntity.java': [
+                    'RttyValueProvider',
+                    'RttyInfo.PREFIX_VALUE + "afterburner"'
+            ],
+            'src/main/java/com/reinhardt/hbm/blockentity/RadgenMachineBlockEntity.java': [
+                    'RttyValueProvider',
                     'RttyInfo.PREFIX_VALUE + "progress"'
             ],
             'src/main/java/com/reinhardt/hbm/blockentity/LegacyTurretBlockEntity.java': [
@@ -11533,10 +11933,10 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
 
 tasks.register('validateLegacyPlacementAndObjBatching') {
     group = 'verification'
-    description = 'Guards the legacy supercomputer placement offset and OBJ primitive batching used by Soyuz.'
+    description = 'Guards legacy placement, OBJ primitive batching, and the cached Soyuz group renderer.'
 
     def blockRegistry = file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
-    def meshSource = file('src/main/java/com/reinhardt/hbm/client/render/LegacyEntityObjMesh.java')
+    def meshSource = file('src/main/java/com/reinhardt/hbm/client/render/EntityObjMesh.java')
     def deathBlastRenderer = file('src/main/java/com/reinhardt/hbm/client/render/LegacyDeathBlastEntityRenderer.java')
     def soyuzRenderer = file('src/main/java/com/reinhardt/hbm/client/render/SoyuzLaunchpadBlockEntityRenderer.java')
     def soyuzModel = file("src/main/resources/assets/${mod_id}/models/obj/machine/launchpad_soyuz.obj")
@@ -11570,8 +11970,9 @@ tasks.register('validateLegacyPlacementAndObjBatching') {
         }
 
         String soyuz = soyuzRenderer.getText('UTF-8')
-        if (!soyuz.contains('RenderType.entityCutoutNoCull(PAD_TEXTURE)') || !soyuz.contains('PAD.renderGroup(')) {
-            problems << 'Soyuz launchpad must remain on its dedicated cutout-no-cull group renderer'
+        if (!soyuz.contains('PAD.renderCachedGroup(STATIC_MESHES, name, PAD_TEXTURE')
+                || !mesh.contains('RenderType.entityCutoutNoCull(texture)')) {
+            problems << 'Soyuz launchpad must retain its dedicated cutout-no-cull OBJ group renderer through the static VBO cache'
         }
 
         def faces = soyuzModel.readLines('UTF-8')
@@ -11585,13 +11986,13 @@ tasks.register('validateLegacyPlacementAndObjBatching') {
         if (!problems.isEmpty()) {
             throw new GradleException("Legacy placement/OBJ batching validation failed:\n - " + problems.join('\n - '))
         }
-        logger.lifecycle('Legacy placement/OBJ batching validation passed (supercomputer offset 8; Soyuz 4,862 triangles packed into complete quad batches)')
+        logger.lifecycle('Legacy placement/OBJ batching validation passed (supercomputer offset 8; Soyuz 4,862 triangles, cached dedicated groups, complete quad batches)')
     }
 }
 
 tasks.register('validateLatestMachineCapabilityPorts') {
     group = 'verification'
-    description = 'Guards exact latest-1.7.10 machine footprints, direct-place Soyuz replacement, and capability-port ownership.'
+    description = 'Guards exact latest-1.7.10 machine footprints, direct-place Soyuz replacement, and reviewed capability-port ownership.'
 
     def sources = [
             soyuzLaunchpadBlock : file('src/main/java/com/reinhardt/hbm/block/SoyuzLaunchpadBlock.java'),
@@ -11740,8 +12141,12 @@ tasks.register('validateLatestMachineCapabilityPorts') {
             problems << 'Soyuz launchpad must expose exactly the 12 service ports from current TileEntityLaunchpadSoyuz#getPorts.'
         }
         requireFragments('gasTurbine', [
-                'connectorPort(corePos, facing, new BlockPos(-4, 1, 0), Direction.EAST, PortKind.STEAM)',
-                'mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))',
+                'connectorPort(corePos, facing, new BlockPos(-1, 0, -2), Direction.NORTH, PortKind.FUEL_LUBE)',
+                'connectorPort(corePos, facing, new BlockPos(-1, 0, 2), Direction.SOUTH, PortKind.FUEL_LUBE)',
+                'connectorPort(corePos, facing, new BlockPos(4, 0, -2), Direction.NORTH, PortKind.WATER)',
+                'connectorPort(corePos, facing, new BlockPos(4, 0, 2), Direction.SOUTH, PortKind.WATER)',
+                'connectorPort(corePos, facing, new BlockPos(6, 1, 0), Direction.EAST, PortKind.STEAM)',
+                'mapGasTurbinePortOffset(facing, new BlockPos(-5, 1, 0))',
                 'mapGasTurbinePortFace(facing, Direction.WEST)'
         ])
         requireFragments('chemicalFactory', [
@@ -11830,6 +12235,8 @@ tasks.register('validateNuclearBlastParity') {
     group = 'verification'
     description = 'Guards latest-1.7.10 nuclear damage, special-warhead, fallout, GUI, configuration, and persistent-task parity.'
     def managerSource = file('src/main/java/com/reinhardt/hbm/explosion/NukeExplosionManager.java')
+    def miniNukeSourceFile = file('src/main/java/com/reinhardt/hbm/explosion/MukeExplosion.java')
+    def tomExplosionSourceFile = file('src/main/java/com/reinhardt/hbm/explosion/LegacyTomExplosionData.java')
     def specialExplosionSource = file('src/main/java/com/reinhardt/hbm/explosion/LegacySpecialNukeExplosionData.java')
     def balefireManagerSource = file('src/main/java/com/reinhardt/hbm/explosion/BalefireExplosionManager.java')
     def legacyNukeSource = file('src/main/java/com/reinhardt/hbm/blockentity/LegacyNukeBlockEntity.java')
@@ -11839,6 +12246,22 @@ tasks.register('validateNuclearBlastParity') {
     def legacyNukeScreenSource = file('src/main/java/com/reinhardt/hbm/client/screen/LegacyNukeScreen.java')
     def prototypeItemSource = file('src/main/java/com/reinhardt/hbm/item/PrototypeNukeBlockItem.java')
     def falloutSource = file('src/main/java/com/reinhardt/hbm/worldgen/NuclearFalloutTerrainEffects.java')
+    def falloutBlockSource = file('src/main/java/com/reinhardt/hbm/block/SellafieldSlakedBlock.java')
+    def falloutStateFiles = ['sellafield_slaked', 'sellafield_bedrock', 'ore_sellafield_diamond',
+                             'ore_sellafield_emerald', 'ore_sellafield_uranium_scorched',
+                             'ore_sellafield_schrabidium', 'ore_sellafield_radgem'].collect {
+        file("src/main/resources/assets/reinhardtshbm/blockstates/${it}.json")
+    }
+    def falloutTintedModels = ['sellafield_slaked', 'sellafield_slaked_1', 'sellafield_slaked_2', 'sellafield_slaked_3'] +
+            ['ore_sellafield_diamond', 'ore_sellafield_emerald', 'ore_sellafield_uranium_scorched',
+             'ore_sellafield_schrabidium', 'ore_sellafield_radgem'].collectMany { ore ->
+                (0..3).collect { index -> "${ore}_${index}" }
+            }
+    def falloutModelFiles = falloutTintedModels.collect {
+        file("src/main/resources/assets/reinhardtshbm/models/block/${it}.json")
+    }
+    def falloutTemplateModel = file('src/main/resources/assets/reinhardtshbm/models/block/template_sellafield_base.json')
+    def radioactiveBarrelSource = file('src/main/java/com/reinhardt/hbm/block/LegacyBarrelBlock.java')
     def craterBiomeSource = file('src/main/java/com/reinhardt/hbm/worldgen/CraterBiomeEffects.java')
     def configSource = file('src/main/java/com/reinhardt/hbm/config/HbmConfig.java')
     def trueDamageEventsSource = file('src/main/java/com/reinhardt/hbm/event/NuclearTrueDamageEvents.java')
@@ -11859,10 +12282,12 @@ tasks.register('validateNuclearBlastParity') {
             'bypasses_wolf_armor'
     ]
     inputs.file managerSource
-    inputs.files specialExplosionSource, balefireManagerSource
+    inputs.files specialExplosionSource, balefireManagerSource, miniNukeSourceFile, tomExplosionSourceFile
     inputs.file legacyNukeSource
     inputs.files legacyNukeBlockSource, legacyNukeDefinitionSource, legacyNukeMenuSource,
-            legacyNukeScreenSource, prototypeItemSource, falloutSource, craterBiomeSource, configSource
+            legacyNukeScreenSource, prototypeItemSource, falloutSource, falloutBlockSource, radioactiveBarrelSource,
+            craterBiomeSource, configSource
+    inputs.files falloutStateFiles, falloutModelFiles, falloutTemplateModel
     inputs.file trueDamageEventsSource
     inputs.file radiationEventsSource
     inputs.file littleBoyRecipe
@@ -11871,6 +12296,8 @@ tasks.register('validateNuclearBlastParity') {
 
     doLast {
         String source = managerSource.getText('UTF-8')
+        String miniNukeSource = miniNukeSourceFile.getText('UTF-8')
+        String tomExplosionSource = tomExplosionSourceFile.getText('UTF-8')
         String specialSource = specialExplosionSource.getText('UTF-8')
         String balefireSource = balefireManagerSource.getText('UTF-8')
         String nukeSource = legacyNukeSource.getText('UTF-8')
@@ -11880,12 +12307,52 @@ tasks.register('validateNuclearBlastParity') {
         String nukeScreenSource = legacyNukeScreenSource.getText('UTF-8')
         String prototypeSource = prototypeItemSource.getText('UTF-8')
         String falloutTerrainSource = falloutSource.getText('UTF-8')
+        String falloutBlockText = falloutBlockSource.getText('UTF-8')
+        String radioactiveBarrelSourceText = radioactiveBarrelSource.getText('UTF-8')
         String craterSource = craterBiomeSource.getText('UTF-8')
         String hbmConfigSource = configSource.getText('UTF-8')
         String trueDamageSource = trueDamageEventsSource.getText('UTF-8')
         String radiationSource = radiationEventsSource.getText('UTF-8')
         def parser = new groovy.json.JsonSlurper()
         def problems = []
+        if (!source.contains('MK5_BLOCK_UPDATES_PER_TICK = 2_048;')
+                || !source.contains('MK5_BLOCK_UPDATE_NANOS_PER_TICK = 8_000_000L;')
+                || !source.contains('MK5_RAY_STEPS_PER_TICK = 32_768;')
+                || !source.contains('MK5_RAY_NANOS_PER_TICK = 6_000_000L;')
+                || !source.contains('MK5_DESTROY_BATCH_SIZE = 2_048;')) {
+            problems << 'MK5 terrain work must retain its increased but bounded per-tick ray and block budgets'
+        }
+        if (!source.contains('private boolean resistanceCacheInvalidationPending;')
+                || !source.contains('if (this.resistanceCacheInvalidationPending) {')
+                || !source.contains('HbmRadiationWorlds.invalidateAllResistance(level);')
+                || source.contains('HbmRadiationWorlds.invalidateResistanceSection(level, sectionKey);')) {
+            problems << 'MK5 shielding-cache invalidation must be batched once per tick, not scanned once per removed block'
+        }
+        if (!miniNukeSource.contains('BLOCKS_PER_TICK = 2_048;')
+                || !miniNukeSource.contains('RAY_TIME_PER_TICK = 2_000_000L;')
+                || !miniNukeSource.contains('BLOCK_TIME_PER_TICK = 3_000_000L;')
+                || miniNukeSource.contains('HbmRadiationWorlds.invalidateResistance(level, pos);')) {
+            problems << 'mini-nuke terrain throughput must retain the increased budgets and batched cache invalidation'
+        }
+        if (!tomExplosionSource.contains('TOM_MAX_COLUMNS_PER_TICK = 256;')
+                || !tomExplosionSource.contains('TOM_MAX_CHUNK_LOADS_PER_TICK = 1;')
+                || !tomExplosionSource.contains('TOM_TERRAIN_BUDGET_NANOS_PER_TICK = 6_000_000L;')
+                || !tomExplosionSource.contains('while (activeY >= activeBottom && System.nanoTime() < deadline)')
+                || !tomExplosionSource.contains('tag.putBoolean("activeColumn", activeColumn);')) {
+            problems << 'Gerald TOM terrain work must be time-, column-, and chunk-load-bounded with a resumable vertical cursor'
+        }
+        if (!tomExplosionSource.contains('getChunkSource().getChunkNow(')
+                || !tomExplosionSource.contains('chunk.getBlockState(pos)')
+                || tomExplosionSource.contains('level.getBlockState(')
+                || tomExplosionSource.contains('for (int index = 0; index < speed; index++)')) {
+            problems << 'Gerald TOM terrain work must avoid implicit neighbor chunk loads and the old unbounded speed loop'
+        }
+        if (!tomExplosionSource.contains('activeNextClearY -= TOM_CLEAR_SCAN_Y_STEP;')
+                || !tomExplosionSource.contains('TOM_CLEAR_SCAN_Y_STEP = 5;')
+                || !tomExplosionSource.contains('HbmRadiationWorlds.invalidateAllResistance(level);')
+                || tomExplosionSource.contains('HbmRadiationWorlds.invalidateResistanceSection(level, sectionKey);')) {
+            problems << 'Gerald TOM redundant combustible scans and per-block radiation-cache invalidation must remain batched'
+        }
         if (!source.contains('private static final float MK5_MAX_DAMAGE = 5_000.0F;')) {
             problems << 'high-version MK5 maximum damage must remain 5,000 (20x the legacy value)'
         }
@@ -11930,7 +12397,9 @@ tasks.register('validateNuclearBlastParity') {
             }
         }
         if (!source.contains('LevelChunk chunk = chunkForSample(level,')
-                || !source.contains('return level.getChunk(chunkX, chunkZ);')
+                || !source.contains('enqueueChunkLoad(chunkKey);')
+                || !source.contains('this.pausedRaysByChunk.computeIfAbsent(missingChunk, unused -> new ArrayDeque<>())')
+                || !source.contains('.add(this.activeRay);')
                 || !source.contains('if (sample == null) {')
                 || !source.contains('return -1;')) {
             problems << 'an unloaded MK5 ray target must load at a bounded rate and pause the same ray coordinate instead of becoming air'
@@ -11940,19 +12409,21 @@ tasks.register('validateNuclearBlastParity') {
             problems << 'the bounded MK5 ray producer must be cancellable instead of blocking forever on an abandoned queue'
         }
         if (!source.contains('private final Map<Long, BitSet> destroyedBlockMasks = new HashMap<>();')
-                || !source.contains('recordDestroyedBlock(sectionKey, pos);')
+                || !source.contains('destroyedMask.set(localBlockIndex(pos.getX(), pos.getY(), pos.getZ()));')
                 || !source.contains('initializeFluidBoundaryScan(level);')
                 || !source.contains('wasDestroyedByBlast(x, y, z) || touchesDestroyedBlastBlock(x, y, z)')) {
             problems << 'MK5 terrain destruction must retain an exact removed-block boundary scan so liquid sources missed between rays cannot remain suspended'
         }
-        if (!source.contains('state.getBlock() instanceof LiquidBlock')
+        if (!source.contains('containsFluid(state)')
                 || !source.contains('intersectsExplosionSphere(fluidPos)')) {
             problems << 'MK5 post-blast fluid cleanup must remain limited to direct liquid blocks inside the exact blast sphere'
         }
         if (!source.contains('private final Queue<Long> pendingWaterloggedProbeSections = new ArrayDeque<>();')
-                || !source.contains('section.maybeHas(NukeTask::isWaterlogged)')
+                || !source.contains('section.maybeHas(NukeTask::containsFluid)')
                 || !source.contains('intersectsExplosionSphere(waterloggedPos)')
-                || !source.contains('&& !isWaterlogged(state)')) {
+                || !source.contains('private static boolean isWaterlogged(BlockState state)')
+                || !source.contains('if (!containsFluid(state)) {')
+                || !source.contains('Blocks.AIR.defaultBlockState(), false')) {
             problems << 'MK5 cleanup must remove complete waterlogged blocks throughout the exact loaded blast sphere'
         }
         if (!source.contains('SOLINIUM_RADIATION')
@@ -11985,9 +12456,19 @@ tasks.register('validateNuclearBlastParity') {
                 problems << "custom-nuke stage priority/offset parity lost '${required}'"
             }
         }
-        if (!source.contains('private static boolean suppressFleija')
-                || !source.contains('distSqr(explosionCenter) < 90_000.0D')
-                || !source.contains('emitFieldSuppression(level, explosionCenter.getCenter());')
+        if (!source.contains('private static boolean suppressFleija(ServerLevel level, double x, double y, double z)')
+                || !source.contains('private static BlockPos findSuppressingField(ServerLevel level, double x, double y, double z)')
+                || !source.contains('dx * dx + dy * dy + dz * dz < 90_000.0D')
+                || !source.contains('fields.entrySet().removeIf(entry -> entry.getValue() < now);')
+                || !source.contains('if (fieldSuppressible && suppressFleija(level, x, y, z))')
+                || !source.contains('if (suppressFleija(level, x, y, z))')
+                || !source.contains('scheduleFleijaNuke(level, x, y, z, radius, true, false);')
+                || !source.contains('Math.max(1, strength), true, false);')
+                || !nukeSource.contains('def == LegacyNukeDefinition.FLEIJA || def == LegacyNukeDefinition.PROTOTYPE')
+                || !nukeSource.contains('NukeExplosionManager.scheduleFleijaNuke(')
+                || !nukeSource.contains('def == LegacyNukeDefinition.SOLINIUM')
+                || !nukeSource.contains('NukeExplosionManager.scheduleSoliniumNuke(')
+                || !source.contains('emitFieldSuppression(level, new Vec3(x, y, z));')
                 || !source.contains('emitFieldSuppression(level, field.getCenter());')) {
             problems << 'Fleija, Prototype, Solinium, and custom Schrabidium must keep the 300-block field-disturber suppression path at both endpoints'
         }
@@ -12015,7 +12496,11 @@ tasks.register('validateNuclearBlastParity') {
                 'private boolean balefireStarted;',
                 'private int balefireTimer = 18_000;',
                 'public boolean startBalefireTimer()',
-                'balefireTimer = Math.max(1, Math.min(999, seconds)) * 20;',
+                // The 1.21 packet path rejects out-of-range client values
+                // before this assignment; valid legacy timer values retain the
+                // same second-to-tick conversion as TileEntityAntimatter.
+                'seconds < 1 || seconds > 999',
+                'balefireTimer = seconds * 20;',
                 'tag.putBoolean("balefireStarted", balefireStarted);',
                 'tag.putInt("balefireTimer", balefireTimer);'
         ].each { required ->
@@ -12050,6 +12535,51 @@ tasks.register('validateNuclearBlastParity') {
                 || !falloutTerrainSource.contains('CraterBiomeEffects.applyToChunk(level, chunk, task.center, task.scale, outer);')) {
             problems << 'fallout terrain work must persist, load center-out queued chunks, preserve legacy delay/fluid/core semantics, restore non-dropping falls, and convert crater biomes'
         }
+        if (!falloutTerrainSource.contains('state.is(HbmBlocks.GLYPHID_BASE.get())')
+                || !falloutTerrainSource.contains('state.is(HbmBlocks.GLYPHID_SPAWNER.get())')
+                || !falloutTerrainSource.contains('Blocks.MOSSY_COBBLESTONE')
+                || !falloutTerrainSource.contains('Blocks.MUSHROOM_STEM')
+                || !falloutTerrainSource.contains('for (int band = 1; band <= 5; band++)')
+                || !falloutTerrainSource.contains('random.nextInt(100) == 0 ? "ore_nether_schrabidium" : "ore_nether_uranium_scorched"')
+                || !falloutTerrainSource.contains('falloutBandApplies(double distancePercent, int band, RandomSource random)')
+                || !falloutTerrainSource.contains('random.nextGaussian()')
+                || !falloutTerrainSource.contains('Math.pow(normalizedDistance, 2.0D) * 3.0D')
+                || !falloutTerrainSource.contains('state.isSolidRender(level, pos)')
+                || !falloutTerrainSource.contains('Conversion.applied(restrictDepth)')
+                || !falloutBlockText.contains('IntegerProperty.create("fallout_level", 0, 9)')
+                || !falloutModelFiles.every { it.exists() }) {
+            problems << 'fallout post-processing must retain old glyphid, mossy cobblestone, mushroom, ore-radius, uranium weighting, grayscale tier, and depth semantics'
+        }
+        falloutStateFiles.each { stateFile ->
+            def blockState = parser.parse(stateFile)
+            def variants = blockState.variants
+            (0..9).each { falloutLevel ->
+                def models = variants["fallout_level=${falloutLevel}"]
+                if (!(models instanceof Collection) || models.size() != 4) {
+                    problems << "fallout blockstate ${stateFile.name} is missing four randomized models for level ${falloutLevel}"
+                }
+            }
+        }
+        falloutModelFiles.each { modelFile ->
+            def model = parser.parse(modelFile)
+            def modelWithTint = model.elements != null
+                    ? model
+                    : parser.parse(falloutTemplateModel)
+            if (model.elements == null && model.parent != 'reinhardtshbm:block/template_sellafield_base') {
+                problems << "fallout base model ${modelFile.name} does not inherit the tinted block model"
+            }
+            def baseFaces = modelWithTint.elements[0].faces.values()
+            if (baseFaces.any { it.tintindex != 0 }) {
+                problems << "fallout base texture tint index is missing in ${modelFile.name}"
+            }
+        }
+        if (!radioactiveBarrelSourceText.contains('NuclearFalloutTerrainEffects.schedule(level, pos, 35);')
+                || !falloutTerrainSource.contains('processBuriedUraniumChunk(level, this, buriedUraniumChunks.removeFirst())')
+                || !falloutTerrainSource.contains('section.maybeHas(NuclearFalloutTerrainEffects::isUraniumOre)')
+                || !falloutTerrainSource.contains('tag.putLongArray("buriedUraniumChunks", toLongArray(buriedUraniumChunks));')
+                || !falloutTerrainSource.contains('private static boolean insideLegacyWasteVolume(')) {
+            problems << 'legacy radioactive-barrel fallout must scan and persist a bounded full-volume uranium-to-schrabidium conversion pass'
+        }
         [
                 'scale >= 150 && percent < 15.0D',
                 'scale >= 100 && percent < 55.0D',
@@ -12065,6 +12595,10 @@ tasks.register('validateNuclearBlastParity') {
         }
         if (!radiationSource.contains('chunkRadiation += CraterBiomeEffects.radiationPerSecond(living);')) {
             problems << 'living entities must receive persistent crater-biome radiation every tick'
+        }
+        if (!hbmConfigSource.contains('return lessBullshitMode() ? LBSM_SCHRAB_RATE.get() : 100;')
+                || !hbmConfigSource.contains('.defineInRange("schrabRate", 20, 1, Integer.MAX_VALUE)')) {
+            problems << 'uranium-to-schrabidium transmutation odds must retain legacy defaults (1/100 normal, 1/20 LBSM)'
         }
         [
                 '.define("enableCraterBiomes", true)',
@@ -12396,6 +12930,10 @@ tasks.register('validateLegacyGlobalGameplayParity') {
                     'player.getRandom().nextInt(64) == 0',
                     'ReinhardtsHBM.id("quartz_plutonium")'
             ],
+            'src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java': [
+                    'private static DeferredBlock<Block> ore(String name, float hardness, float resistance) {',
+                    'return registerBlock(name, () -> new Block(rock().strength(hardness, resistance)));'
+            ],
             'src/main/java/com/reinhardt/hbm/event/BobmazonHiddenCatalogEvents.java': [
                     '41de5c372b0589bbdb80571e87efa95ea9e34b0d74c6005b8eab495b7afd9994'
             ],
@@ -12416,9 +12954,9 @@ tasks.register('validateLegacyGlobalGameplayParity') {
             'src/main/java/com/reinhardt/hbm/event/Legacy528Events.java': [
                     'player.setRemainingFireTicks(Math.max(player.getRemainingFireTicks(), 100));',
                     'level.destroyBlock(event.getPos(), false);',
-                    'LegacyProjectileUtil.explosiveEnergisticsBlast(level, event.getPos().getCenter());'
+                    'ProjectileUtil.explosiveEnergisticsBlast(level, event.getPos().getCenter());'
             ],
-            'src/main/java/com/reinhardt/hbm/entity/LegacyProjectileUtil.java': [
+            'src/main/java/com/reinhardt/hbm/entity/ProjectileUtil.java': [
                     'final float radius = 5.0F;',
                     'final float fixedDamage = 20.0F;',
                     'damage = sednaExplosiveDamage(living, damage, 5.0F, 0.2F);',
@@ -12468,8 +13006,11 @@ tasks.register('validateLegacyGlobalGameplayParity') {
         int muffledLoopCount = fileTree('src/main/java/com/reinhardt/hbm/client/sound') {
             include '**/*ClientSounds.java'
         }.files.count { it.getText('UTF-8').contains('MachineMuffler.attenuate') }
-        if (muffledLoopCount != 22) {
-            problems << "expected 22 explicitly muffled looping machine-sound controllers, found ${muffledLoopCount}"
+        // The PWR controller restores the legacy reactorLoop client loop, and
+        // the Dyson receiver adds its own loop; both must use the same muffler
+        // contract as the other machine sound controllers.
+        if (muffledLoopCount != 24) {
+            problems << "expected 24 explicitly muffled looping machine-sound controllers, found ${muffledLoopCount}"
         }
 
         def parser = new groovy.json.JsonSlurper()
@@ -12591,6 +13132,14 @@ tasks.register('validateMixerFluidTankRouting') {
         int noFluidInputCount = 0
         int sameFluidInputCount = 0
         def orderedRecipeSignatures = []
+        def expectedPortAddedMixerRecipes = [
+                'aqueous_copper.json', 'aqueous_nickel.json', 'cbenz.json',
+                'conglomera.json', 'dicyanoacetylene.json', 'elbowgrease.json',
+                'ethanol.json', 'htco4.json', 'lithydro.json', 'minsol.json',
+                'redmud.json', 'smilk.json', 'tea.json', 'vinyl_cadmium.json',
+                'vinyl_pvc_log.json', 'vinyl_pvc_powder.json'
+        ] as Set
+        def actualPortAddedMixerRecipes = new TreeSet<String>()
         fileTree("src/main/resources/data/${project.mod_id}/recipe/mixer") {
             include '*.json'
         }.files.sort { it.name }.each { recipeFile ->
@@ -12623,23 +13172,37 @@ tasks.register('validateMixerFluidTankRouting') {
                 int pressure = input.containsKey('pressure') ? input.pressure as int : 0
                 "${input.fluid}:${input.amount}:${pressure}"
             }
-            orderedRecipeSignatures <<
+            String recipeSignature =
                     "${recipe.output.fluid}:${recipe.output.amount}|${recipe.duration}|" +
                             "${inputSignature(recipe.input1)}|${inputSignature(recipe.input2)}"
+            if (expectedPortAddedMixerRecipes.contains(recipeFile.name)) {
+                actualPortAddedMixerRecipes.add(recipeFile.name)
+            } else {
+                orderedRecipeSignatures << recipeSignature
+            }
         }
         if (recipeCount == 0) {
             problems << 'No industrial-mixer recipes were found.'
         }
+        if (actualPortAddedMixerRecipes != expectedPortAddedMixerRecipes) {
+            problems << "Reviewed port-added mixer recipe set differs " +
+                    "(expected ${expectedPortAddedMixerRecipes.sort().join(', ')}, " +
+                    "found ${actualPortAddedMixerRecipes.join(', ')})."
+        }
 
-        // Frozen from the latest 1.7.10 _hbmMixer.json. input1 and input2 occupy
-        // distinct fields in this signature, so swapping otherwise-identical
-        // ingredients is a validation failure rather than a set-equivalent pass.
+        // Frozen from the latest 1.7.10 mixer table together with the audited
+        // Laythe SCUTTERBLOOD and vanilla-water coffee routes. input1 and input2
+        // occupy distinct fields in this signature, so swapping otherwise-
+        // identical ingredients is a validation failure rather than a set-
+        // equivalent pass. The sixteen reviewed Space Travel/high-version
+        // routes above are checked as an exact separate set so recursive fluid
+        // migration cannot invalidate or weaken the upstream-order contract.
         String orderedRecipeContract = orderedRecipeSignatures.sort().join('\n')
         String orderedRecipeHash = java.security.MessageDigest.getInstance('SHA-256')
                 .digest(orderedRecipeContract.getBytes('UTF-8'))
                 .collect { String.format('%02X', it & 0xff) }
                 .join()
-        String expectedLegacyOrderedRecipeHash = '5091E8392E6598ADD2F71610C959D173424417468FF75FE2110570E4EB56A37F'
+        String expectedLegacyOrderedRecipeHash = '5441458D7EAF7DD4E8A75A71626D20F0CE1BE7421563D1E37CC88A7AD062460F'
         if (orderedRecipeHash != expectedLegacyOrderedRecipeHash) {
             problems << "Mixer input1/input2 recipe order diverged from latest HBM 1.7.10 " +
                     "(expected ${expectedLegacyOrderedRecipeHash}, found ${orderedRecipeHash})."
@@ -12705,7 +13268,7 @@ tasks.register('validateLatestModeRadarLootAndTrainParity') {
                 '.define("enableCataclysm", false);',
                 '.define("enableLessBullshitMode", false);',
                 'return !ENABLE_528_MODE.get() && ENABLE_LESS_BULLSHIT_MODE.get();',
-                'return lessBullshitMode() ? LBSM_SCHRAB_RATE.get() : 250;'
+                'return lessBullshitMode() ? LBSM_SCHRAB_RATE.get() : 100;'
         ])
         requireFragments('src/main/java/com/reinhardt/hbm/recipe/condition/LessBullshitModeCondition.java', [
                 'case ENABLED -> HbmConfig.lessBullshitMode();',
@@ -12726,17 +13289,16 @@ tasks.register('validateLatestModeRadarLootAndTrainParity') {
 
         // TileEntityMachineRadarNT and RenderRadar/RenderRadarLarge: both radar
         // sizes share the exact client animation, but keep independent models.
-        requireFragments('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java', [
-                'if (machineId().equals("machine_radar") || machineId().equals("machine_radar_large")) {',
-                'this.radarPreviousRotation = this.radarRotation;',
-                'this.radarRotation += 5.0F;',
-                'this.radarRotation -= 360.0F;',
-                'this.radarPreviousRotation -= 360.0F;',
-                'return this.radarPreviousRotation + (this.radarRotation - this.radarPreviousRotation) * partialTick;'
+        requireFragments('src/main/java/com/reinhardt/hbm/blockentity/RadarMachineBlockEntity.java', [
+                'this.previousRotation = this.rotation;',
+                'this.rotation += 5.0F;',
+                'this.rotation -= 360.0F;',
+                'this.previousRotation -= 360.0F;',
+                'return this.previousRotation + (this.rotation - this.previousRotation) * partialTick;'
         ])
         requireFragments('src/main/java/com/reinhardt/hbm/client/render/LegacyMachineBlockEntityRenderer.java', [
                 'STATIC_MESHES.render(RADAR_BASE, poseStack, state, packedLight, packedOverlay)',
-                'Axis.YP.rotationDegrees(-machine.radarRotation(partialTick))',
+                'Axis.YP.rotationDegrees(-radarRotation)',
                 'STATIC_MESHES.render(RADAR_DISH, poseStack, state, packedLight, packedOverlay)',
                 'STATIC_MESHES.render(RADAR_LARGE_BASE, poseStack, state, packedLight, packedOverlay)',
                 'STATIC_MESHES.render(RADAR_LARGE_DISH, poseStack, state, packedLight, packedOverlay)'
@@ -12990,6 +13552,7 @@ tasks.register('deployClientMod') {
     dependsOn tasks.named('validateJarIntegrity')
     dependsOn tasks.named('validateThermalParity')
     dependsOn tasks.named('validatePowerParity')
+    dependsOn tasks.named('validatePowerBufferRouting')
     dependsOn tasks.named('validateFlattenedFoundryMolds')
     dependsOn tasks.named('validateRocketMissileRecipes')
     dependsOn tasks.named('validateRecipeJsonSchemas')
@@ -12997,6 +13560,8 @@ tasks.register('deployClientMod') {
     dependsOn tasks.named('validateRecipeSemantics')
     dependsOn tasks.named('validateCinnabarProcessingParity')
     dependsOn tasks.named('validateModernOreGeology')
+    dependsOn tasks.named('validateBedrockOreAbundanceParity')
+    dependsOn tasks.named('validateLegacyResourceStoneWorldgen')
     dependsOn tasks.named('validateRecipeBaseline')
     dependsOn tasks.named('validatePolymerRecyclingParity')
     dependsOn tasks.named('validateShredderPlateParity')
@@ -13021,10 +13586,11 @@ tasks.register('deployClientMod') {
     dependsOn tasks.named('validateLatestModeRadarLootAndTrainParity')
     dependsOn tasks.named('validateBlockDestroyParticles')
     dependsOn tasks.named('validateStellarFluxParity')
+    dependsOn tasks.named('validateLegacySpaceDimensionPort')
 
     doLast {
         File sourceJar = tasks.named('jar').get().archiveFile.get().asFile
-        File targetDirectory = localClientModsDir
+        File targetDirectory = localDeployModsDir
         def minecraftProcesses = ProcessHandle.allProcesses()
                 .findAll { process ->
                     process.pid() != ProcessHandle.current().pid()
@@ -13253,6 +13819,68 @@ tasks.register('validateChunkSlicedOilWorldgen') {
     }
 }
 
+// The space branch uses legacy compressed NBT templates directly.  Keep the
+// source-derived set explicit so a future cleanup cannot silently ship a
+// celestial dimension with a missing base, dungeon, or city segment.
+tasks.register('validateSpaceDimensionAssets') {
+    group = 'verification'
+    description = 'Checks that every 1.7.10 space-dimension NBT template required by the port is packaged.'
+    inputs.dir file('src/main/resources/data/reinhardtshbm/structure')
+
+    doLast {
+        def root = file('src/main/resources/data/reinhardtshbm/structure')
+        def required = [
+                // Dres RBMK complex
+                'dresbmk/airlock.nbt', 'dresbmk/balcony.nbt', 'dresbmk/core.nbt', 'dresbmk/dome.nbt',
+                'dresbmk/hall/breeder.nbt', 'dresbmk/hall/starbmk.nbt', 'dresbmk/incap.nbt',
+                'dresbmk/outcap.nbt', 'dresbmk/pad.nbt', 'dresbmk/pool.nbt', 'dresbmk/t.nbt',
+                // Duna and Ike
+                'duna-comms.nbt', 'ike_artifact.nbt', 'martian-base.nbt',
+                // Moho base
+                'mohobase/moho-core.nbt', 'mohobase/moho-corner-cap.nbt', 'mohobase/moho-corner-empty.nbt',
+                'mohobase/moho-corner-extension.nbt', 'mohobase/moho-corner-heffer.nbt',
+                'mohobase/moho-corner-lab.nbt', 'mohobase/moho-room-kitchen.nbt',
+                'mohobase/moho-room-reception.nbt', 'mohobase/moho-room-tape.nbt', 'mohobase/moho-snorkel.nbt',
+                // Mun and Minmus shared outpost kit
+                'munbase/base.nbt', 'munbase/connector-1.nbt', 'munbase/connector-2.nbt',
+                'munbase/connector-3.nbt', 'munbase/connector-l.nbt', 'munbase/connector-s.nbt',
+                'munbase/connector-t.nbt', 'munbase/flag-uk.nbt', 'munbase/flag.nbt', 'munbase/panels.nbt',
+                'munbase/stardar.nbt', 'munbase/tanks.nbt',
+                // Thatmo settlement pieces
+                'block1.nbt', 'block2.nbt', 'curve.nbt', 'intersection.nbt', 'pfmfactory.nbt', 'road.nbt',
+                'thatmo2.nbt', 'thatmotestmo.nbt', 'tr1.nbt', 'tr2.nbt', 'tr3.nbt', 'tr4.nbt',
+                'trenches.nbt', 'tshapeintersex.nbt'
+        ]
+        def missing = required.findAll { !new File(root, it).isFile() }
+        if (!missing.isEmpty()) {
+            throw new GradleException('Missing required legacy space templates:\n - ' + missing.join('\n - '))
+        }
+        logger.lifecycle("Space-dimension template audit passed (${required.size()} source templates present)")
+    }
+}
+
+tasks.register('validateLegacySpaceDimensionPort', Exec) {
+    group = 'verification'
+    description = 'Compares the entire Space Travel dimension contract against the pinned 1.7.10 source: dimensions, terrain blocks, active structures and every compressed NBT template.'
+    workingDir project.projectDir
+    commandLine 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+            '-File', 'scripts/audit-legacy-space-dimension-port.ps1', '-FailOnIncomplete'
+    inputs.file file('scripts/audit-legacy-space-dimension-port.ps1')
+    inputs.file file('src/main/java/com/reinhardt/hbm/ReinhardtsHBM.java')
+    inputs.file file('src/main/java/com/reinhardt/hbm/registry/HbmBlocks.java')
+    inputs.files(
+            file('src/main/java/com/reinhardt/hbm/worldgen/dimension/CelestialTerrainProfile.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/dimension/LegacyCelestialPopulation.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/dimension/LegacyCelestialCarvers.java'),
+            file('src/main/java/com/reinhardt/hbm/worldgen/structure/HbmLegacyStructureSelection.java')
+    )
+    inputs.dir file('src/main/resources/data/reinhardtshbm/dimension')
+    inputs.dir file('src/main/resources/data/reinhardtshbm/dimension_type')
+    inputs.dir file('src/main/resources/data/reinhardtshbm/structure')
+    outputs.file file('build/reports/legacy-space-dimension-port.txt')
+    outputs.upToDateWhen { false }
+}
+
 tasks.named('build') {
     dependsOn tasks.named('validateJarIntegrity')
     dependsOn tasks.named('validateLegacyItemPorts')
@@ -13300,6 +13928,9 @@ tasks.named('build') {
     dependsOn tasks.named('validateGlyphidSpawnSafety')
     dependsOn tasks.named('validateGasTickPerformance')
     dependsOn tasks.named('validateRendererCullingBounds')
+    dependsOn tasks.named('validateMachineRendererCoverage')
+    dependsOn tasks.named('validateMachineMenuData')
+    dependsOn tasks.named('validateRocketAssemblyPlacement')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')
@@ -13308,6 +13939,8 @@ tasks.named('build') {
     dependsOn tasks.named('validateMixerFluidTankRouting')
     dependsOn tasks.named('validateLatestModeRadarLootAndTrainParity')
     dependsOn tasks.named('validateStellarFluxParity')
+    dependsOn tasks.named('validateSpaceDimensionAssets')
+    dependsOn tasks.named('validateLegacySpaceDimensionPort')
     // Deployment is opt-in so validation cannot replace a running client's jar.
     if (findProperty('deploy_client_mod') == 'true') {
         finalizedBy tasks.named('deployClientMod')
@@ -13330,6 +13963,7 @@ tasks.named('check') {
     dependsOn tasks.named('validateLatestModeRadarLootAndTrainParity')
     dependsOn tasks.named('validateBlockDestroyParticles')
     dependsOn tasks.named('validateStellarFluxParity')
+    dependsOn tasks.named('validateLegacySpaceDimensionPort')
 }
 
 idea {

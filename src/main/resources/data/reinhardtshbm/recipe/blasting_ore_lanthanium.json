@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:blasting", "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:ore_lanthanium" },
+  "result": { "id": "reinhardtshbm:ingot_lanthanium" }, "experience": 4.0, "cookingtime": 100
+}

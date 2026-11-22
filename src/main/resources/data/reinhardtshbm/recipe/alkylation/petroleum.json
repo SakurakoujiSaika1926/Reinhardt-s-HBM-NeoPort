@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:alkylation",
+  "group": "alkylation.petroleum",
+  "input": { "fluid": "petroleum", "amount": 100 },
+  "reagent": { "fluid": "sulfuric_acid", "amount": 50 },
+  "output1": { "fluid": "lightoil", "amount": 50 },
+  "output2": { "fluid": "peroxide", "amount": 20 },
+  "power": 4000
+}

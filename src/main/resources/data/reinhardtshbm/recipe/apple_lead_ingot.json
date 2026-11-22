@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SAS", "SSS"],
+  "key": {
+    "S": { "item": "reinhardtshbm:ingot_lead" },
+    "A": { "item": "minecraft:apple" }
+  },
+  "result": {
+    "id": "reinhardtshbm:apple_lead",
+    "count": 1,
+    "components": {
+      "minecraft:custom_model_data": 1,
+      "minecraft:rarity": "rare"
+    }
+  }
+}

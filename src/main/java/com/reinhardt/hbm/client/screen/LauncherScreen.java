@@ -30,8 +30,11 @@ public final class LauncherScreen extends AbstractContainerScreen<LauncherMenu> 
         texture = ReinhardtsHBM.id("textures/gui/weapon/" + switch (menu.launcher().kind()) {
             case COMPACT -> "gui_launch_table_small.png"; case TABLE -> "gui_launch_table.png";
             case PAD_RUSTED -> "gui_launch_pad_rusted.png";
-            case PAD_SMALL -> "gui_launch_pad.png";
-            case PAD_LARGE -> "gui_launch_pad_large.png";
+            // TileEntityLaunchPad and TileEntityLaunchPadLarge both used
+            // GUILaunchPadLarge in 1.7.10.  The small launch pad's similarly
+            // named texture has a 176px-tall, unrelated inventory layout,
+            // while these slots use the shared 236px launch-pad coordinates.
+            case PAD_SMALL, PAD_LARGE -> "gui_launch_pad_large.png";
             default -> throw new IllegalArgumentException("Invalid launcher GUI");
         });
     }

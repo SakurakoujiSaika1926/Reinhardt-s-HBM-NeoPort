@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:eve",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "eve", "biomes": ["reinhardtshbm:eve_plains", "reinhardtshbm:eve_ocean", "reinhardtshbm:eve_mountains", "reinhardtshbm:eve_seismic_plains", "reinhardtshbm:eve_river"]},
+    "profile": "eve"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "reinhardtshbm:block/machine_atmo_emitter_world",
+  "visibility": {
+    "Base": false
+  }
+}

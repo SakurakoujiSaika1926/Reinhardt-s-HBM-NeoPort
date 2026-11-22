@@ -703,9 +703,14 @@ public class RbmkComponentScreen extends AbstractContainerScreen<RbmkComponentMe
             }
         } else if (this.menu.kind() == RbmkComponentBlock.Kind.OUTGASSER) {
             if (isHovering(112, 21, 16, 48, mouseX, mouseY)) {
-                tooltip.addAll(HbmFluidTooltip.forTank(fluid("tritium"), this.menu.outgasserGas(), RbmkComponentBlockEntity.OUTGASSER_GAS_CAPACITY));
+                tooltip.addAll(HbmFluidTooltip.forTank(this.menu.outgasserGasType(), this.menu.outgasserGas(), RbmkComponentBlockEntity.OUTGASSER_GAS_CAPACITY));
             } else if (isHovering(82, 50, 13, 6, mouseX, mouseY)) {
-                tooltip.add(Component.translatable("rbmk.outgasser.progress", this.menu.outgasserProgress(), RbmkComponentBlockEntity.OUTGASSER_DURATION));
+                tooltip.add(Component.translatable(
+                        "rbmk.outgasser.progress",
+                        this.menu.outgasserProgress(),
+                        RbmkComponentBlockEntity.OUTGASSER_DURATION,
+                        this.menu.outgasserProgressPercent()
+                ));
             }
         } else if (this.menu.kind().isAutomaticControl()) {
             if (isHovering(124, 29, 16, 56, mouseX, mouseY)) {

@@ -21,7 +21,7 @@ public final class LegacyBobmazonEntityRenderer extends EntityRenderer<LegacyBob
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
     private static final ResourceLocation TEXTURE =
             ReinhardtsHBM.id("textures/models/legacy/bobmazon.png");
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/bobmazon_drop.obj"));
     private static final AABB LOCAL_VISUAL_BOUNDS = buildLocalVisualBounds();
     public LegacyBobmazonEntityRenderer(EntityRendererProvider.Context context) { super(context); shadowRadius = 0.0F; }

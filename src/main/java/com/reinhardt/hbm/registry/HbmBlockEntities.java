@@ -2,8 +2,13 @@ package com.reinhardt.hbm.registry;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.blockentity.AssemblyFactoryBlockEntity;
+import com.reinhardt.hbm.blockentity.AlkylationBlockEntity;
 import com.reinhardt.hbm.blockentity.AssemblyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MeAssemblyPatternProviderBlockEntity;
 import com.reinhardt.hbm.blockentity.AirCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.AirScrubberBlockEntity;
+import com.reinhardt.hbm.blockentity.AirVentBlockEntity;
+import com.reinhardt.hbm.blockentity.AlgaeFilmBlockEntity;
 import com.reinhardt.hbm.blockentity.AmmoPressBlockEntity;
 import com.reinhardt.hbm.blockentity.ArcWelderBlockEntity;
 import com.reinhardt.hbm.blockentity.ArcFurnaceBlockEntity;
@@ -41,6 +46,7 @@ import com.reinhardt.hbm.blockentity.ChemicalFactoryBlockEntity;
 import com.reinhardt.hbm.blockentity.ChemicalPlantBlockEntity;
 import com.reinhardt.hbm.blockentity.CableSwitchBlockEntity;
 import com.reinhardt.hbm.blockentity.CableDiodeBlockEntity;
+import com.reinhardt.hbm.blockentity.NetworkSeparatorBlockEntity;
 import com.reinhardt.hbm.blockentity.PaintableCableBlockEntity;
 import com.reinhardt.hbm.blockentity.PowerGaugeBlockEntity;
 import com.reinhardt.hbm.blockentity.CombustionEngineBlockEntity;
@@ -53,6 +59,20 @@ import com.reinhardt.hbm.blockentity.CoolingTowerBlockEntity;
 import com.reinhardt.hbm.blockentity.CrystallizerBlockEntity;
 import com.reinhardt.hbm.blockentity.CyclotronBlockEntity;
 import com.reinhardt.hbm.blockentity.DeuteriumExtractorBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmoTowerBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphereEditorBlockEntity;
+import com.reinhardt.hbm.blockentity.OrreryBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.AtmosphericEmitterBlockEntity;
+import com.reinhardt.hbm.blockentity.TransporterRocketBlockEntity;
+import com.reinhardt.hbm.blockentity.DysonLauncherBlockEntity;
+import com.reinhardt.hbm.blockentity.DysonReceiverBlockEntity;
+import com.reinhardt.hbm.blockentity.DysonTuConverterBlockEntity;
+import com.reinhardt.hbm.blockentity.DysonHeConverterBlockEntity;
+import com.reinhardt.hbm.blockentity.DysonAnatmogenesisBlockEntity;
+import com.reinhardt.hbm.blockentity.SolarPanelBlockEntity;
+import com.reinhardt.hbm.blockentity.RadiatorBlockEntity;
+import com.reinhardt.hbm.blockentity.StardarBlockEntity;
 import com.reinhardt.hbm.blockentity.DeuteriumTowerBlockEntity;
 import com.reinhardt.hbm.blockentity.DfcCoreBlockEntity;
 import com.reinhardt.hbm.blockentity.DemonLampBlockEntity;
@@ -129,7 +149,6 @@ import com.reinhardt.hbm.blockentity.LiquefactorBlockEntity;
 import com.reinhardt.hbm.blockentity.LandmineBlockEntity;
 import com.reinhardt.hbm.blockentity.WallChargeBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyEmitterBlockEntity;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineBlastFurnaceBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineKeyForgeBlockEntity;
@@ -140,6 +159,7 @@ import com.reinhardt.hbm.blockentity.TapeDriveBlockEntity;
 import com.reinhardt.hbm.blockentity.SatelliteDockDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.MiningLaserBlockEntity;
 import com.reinhardt.hbm.blockentity.MixerBlockEntity;
+import com.reinhardt.hbm.blockentity.MilkReformerBlockEntity;
 import com.reinhardt.hbm.blockentity.MicrowaveBlockEntity;
 import com.reinhardt.hbm.blockentity.NukeBoyBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyNukeBlockEntity;
@@ -147,7 +167,29 @@ import com.reinhardt.hbm.blockentity.BombMultiBlockEntity;
 import com.reinhardt.hbm.blockentity.CrashedBombBlockEntity;
 import com.reinhardt.hbm.blockentity.OilDerrickBlockEntity;
 import com.reinhardt.hbm.blockentity.OreSlopperBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbitalStationPortBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbitalStationLauncherBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbitalStationComputerBlockEntity;
+import com.reinhardt.hbm.blockentity.StationPropulsionCreativeBlockEntity;
 import com.reinhardt.hbm.blockentity.RockMillBlockEntity;
+import com.reinhardt.hbm.blockentity.RtgMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.Lpw2MachineBlockEntity;
+import com.reinhardt.hbm.blockentity.ThresherMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutosawMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.SawmillMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadgenMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TeleporterMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutocrafterMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbusMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.ForcefieldMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadiolysisMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PyroOvenMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AnnihilatorMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PrecisionAssemblerMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RocketAssemblyMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.ParticleAcceleratorBlockEntity;
 import com.reinhardt.hbm.blockentity.PileGraphiteBlockEntity;
 import com.reinhardt.hbm.blockentity.PileControlBlockEntity;
@@ -192,6 +234,7 @@ import com.reinhardt.hbm.blockentity.SolarMirrorBlockEntity;
 import com.reinhardt.hbm.blockentity.SoyuzCapsuleBlockEntity;
 import com.reinhardt.hbm.blockentity.LambdaLaunchpadBlockEntity;
 import com.reinhardt.hbm.blockentity.SoyuzLaunchpadBlockEntity;
+import com.reinhardt.hbm.blockentity.RocketLaunchPadBlockEntity;
 import com.reinhardt.hbm.blockentity.SteamCondenserBlockEntity;
 import com.reinhardt.hbm.blockentity.SteamEngineBlockEntity;
 import com.reinhardt.hbm.blockentity.SteelFurnaceBlockEntity;
@@ -248,7 +291,9 @@ public final class HbmBlockEntities {
                     "pipe_anchor",
                     () -> BlockEntityType.Builder.of(
                             PipeAnchorBlockEntity::new,
-                            HbmBlocks.PIPE_ANCHOR.get()
+                            HbmBlocks.PIPE_ANCHOR.get(),
+                            HbmBlocks.PIPE_ANCHOR_EXHAUST.get(),
+                            HbmBlocks.PIPE_ANCHOR_PNEUMATIC.get()
                     ).build(null)
             );
 
@@ -289,7 +334,8 @@ public final class HbmBlockEntities {
                             HbmBlocks.RADIO_TORCH_COUNTER.get(),
                             HbmBlocks.RADIO_TORCH_LOGIC.get(),
                             HbmBlocks.RADIO_TORCH_READER.get(),
-                            HbmBlocks.RADIO_TORCH_CONTROLLER.get()
+                            HbmBlocks.RADIO_TORCH_CONTROLLER.get(),
+                            HbmBlocks.RADIO_TORCH_RELAY.get()
                     ).build(null)
             );
 
@@ -508,6 +554,34 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(SatelliteDockDummyBlockEntity::new, HbmBlocks.DUMMY_PLATE_CARGO.get()).build(null)
             );
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrbitalStationPortBlockEntity>> ORBITAL_STATION_PORT =
+            BLOCK_ENTITIES.register(
+                    "orbital_station_port",
+                    () -> BlockEntityType.Builder.of(OrbitalStationPortBlockEntity::new,
+                            HbmBlocks.ORBITAL_STATION.get(), HbmBlocks.ORBITAL_STATION_PORT.get()).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrbitalStationLauncherBlockEntity>> ORBITAL_STATION_LAUNCHER =
+            BLOCK_ENTITIES.register(
+                    "orbital_station_launcher",
+                    () -> BlockEntityType.Builder.of(OrbitalStationLauncherBlockEntity::new,
+                            HbmBlocks.ORBITAL_STATION_LAUNCHER.get()).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrbitalStationComputerBlockEntity>> ORBITAL_STATION_COMPUTER =
+            BLOCK_ENTITIES.register(
+                    "orbital_station_computer",
+                    () -> BlockEntityType.Builder.of(OrbitalStationComputerBlockEntity::new,
+                            HbmBlocks.ORBITAL_STATION_COMPUTER.get()).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StationPropulsionCreativeBlockEntity>> STATION_PROPULSION_CREATIVE =
+            BLOCK_ENTITIES.register(
+                    "propulsion_creative",
+                    () -> BlockEntityType.Builder.of(StationPropulsionCreativeBlockEntity::new,
+                            HbmBlocks.PROPULSION_CREATIVE.get()).build(null)
+            );
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AssemblyMachineBlockEntity>> ASSEMBLY_MACHINE =
             BLOCK_ENTITIES.register(
                     "machine_assembly_machine",
@@ -517,6 +591,15 @@ public final class HbmBlockEntities {
                                     : new AssemblyMachineBlockEntity(pos, state),
                             HbmBlocks.MACHINE_ASSEMBLY_MACHINE.get(),
                             HbmBlocks.MACHINE_TACZ_AMMO_ASSEMBLER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MeAssemblyPatternProviderBlockEntity>> ME_ASSEMBLY_PATTERN_PROVIDER =
+            BLOCK_ENTITIES.register(
+                    "machine_me_assembly_pattern_provider",
+                    () -> BlockEntityType.Builder.of(
+                            MeAssemblyPatternProviderBlockEntity::new,
+                            HbmBlocks.MACHINE_ME_ASSEMBLY_PATTERN_PROVIDER.get()
                     ).build(null)
             );
 
@@ -616,6 +699,15 @@ public final class HbmBlockEntities {
                     ).build(null)
             );
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MilkReformerBlockEntity>> MILK_REFORMER =
+            BLOCK_ENTITIES.register(
+                    "machine_milk_reformer",
+                    () -> BlockEntityType.Builder.of(
+                            MilkReformerBlockEntity::new,
+                            HbmBlocks.MACHINE_MILK_REFORMER.get()
+                    ).build(null)
+            );
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AmmoPressBlockEntity>> AMMO_PRESS =
             BLOCK_ENTITIES.register(
                     "machine_ammo_press",
@@ -695,6 +787,106 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             DeuteriumTowerBlockEntity::new,
                             HbmBlocks.MACHINE_DEUTERIUM_TOWER.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 TileEntityAtmoTower. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmoTowerBlockEntity>> ATMO_TOWER =
+            BLOCK_ENTITIES.register(
+                    "machine_atmo_tower",
+                    () -> BlockEntityType.Builder.of(
+                            AtmoTowerBlockEntity::new,
+                            HbmBlocks.MACHINE_ATMO_TOWER.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 BlockAtmosphereEditor.TileEntityAtmosphereEditor. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmosphereEditorBlockEntity>> ATMOSPHERE_EDITOR =
+            BLOCK_ENTITIES.register(
+                    "atmosphere_editor",
+                    () -> BlockEntityType.Builder.of(
+                            AtmosphereEditorBlockEntity::new,
+                            HbmBlocks.ATMOSPHERE_EDITOR.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 BlockOrrery.TileEntityOrrery. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrreryBlockEntity>> ORRERY =
+            BLOCK_ENTITIES.register(
+                    "orrery",
+                    () -> BlockEntityType.Builder.of(
+                            OrreryBlockEntity::new,
+                            HbmBlocks.ORRERY.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 TileEntityAtmosphericCompressor. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmosphericCompressorBlockEntity>> ATMOSPHERIC_COMPRESSOR =
+            BLOCK_ENTITIES.register(
+                    "machine_atmo_vent",
+                    () -> BlockEntityType.Builder.of(
+                            AtmosphericCompressorBlockEntity::new,
+                            HbmBlocks.MACHINE_ATMO_VENT.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 TileEntityAtmosphericEmitter. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmosphericEmitterBlockEntity>> ATMOSPHERIC_EMITTER =
+            BLOCK_ENTITIES.register(
+                    "machine_atmo_emitter",
+                    () -> BlockEntityType.Builder.of(
+                            AtmosphericEmitterBlockEntity::new,
+                            HbmBlocks.MACHINE_ATMO_EMITTER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TransporterRocketBlockEntity>> TRANSPORTER_ROCKET =
+            BLOCK_ENTITIES.register(
+                    "transporter_rocket",
+                    () -> BlockEntityType.Builder.of(
+                            TransporterRocketBlockEntity::new,
+                            HbmBlocks.TRANSPORTER_ROCKET.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DysonLauncherBlockEntity>> DYSON_LAUNCHER =
+            BLOCK_ENTITIES.register("dyson_launcher", () -> BlockEntityType.Builder.of(DysonLauncherBlockEntity::new, HbmBlocks.DYSON_LAUNCHER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DysonReceiverBlockEntity>> DYSON_RECEIVER =
+            BLOCK_ENTITIES.register("dyson_receiver", () -> BlockEntityType.Builder.of(DysonReceiverBlockEntity::new, HbmBlocks.DYSON_RECEIVER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DysonTuConverterBlockEntity>> DYSON_CONVERTER_TU =
+            BLOCK_ENTITIES.register("dyson_converter_tu", () -> BlockEntityType.Builder.of(DysonTuConverterBlockEntity::new, HbmBlocks.DYSON_CONVERTER_TU.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DysonHeConverterBlockEntity>> DYSON_CONVERTER_HE =
+            BLOCK_ENTITIES.register("dyson_converter_he", () -> BlockEntityType.Builder.of(DysonHeConverterBlockEntity::new, HbmBlocks.DYSON_CONVERTER_HE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DysonAnatmogenesisBlockEntity>> DYSON_CONVERTER_ANATMOGENESIS =
+            BLOCK_ENTITIES.register("dyson_converter_anatmogenesis", () -> BlockEntityType.Builder.of(DysonAnatmogenesisBlockEntity::new, HbmBlocks.DYSON_CONVERTER_ANATMOGENESIS.get()).build(null));
+
+    /** 1.7.10 TileEntityMachineStardar. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StardarBlockEntity>> STARDAR =
+            BLOCK_ENTITIES.register(
+                    "machine_stardar",
+                    () -> BlockEntityType.Builder.of(
+                            StardarBlockEntity::new,
+                            HbmBlocks.MACHINE_STARDAR.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 TileEntityMachineSolarPanel. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> SOLAR_PANEL =
+            BLOCK_ENTITIES.register(
+                    "machine_solar",
+                    () -> BlockEntityType.Builder.of(
+                            SolarPanelBlockEntity::new,
+                            HbmBlocks.MACHINE_SOLAR.get()
+                    ).build(null)
+            );
+
+    /** 1.7.10 TileEntityRadiator. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadiatorBlockEntity>> RADIATOR =
+            BLOCK_ENTITIES.register(
+                    "machine_radiator",
+                    () -> BlockEntityType.Builder.of(
+                            RadiatorBlockEntity::new,
+                            HbmBlocks.MACHINE_RADIATOR.get()
                     ).build(null)
             );
 
@@ -857,7 +1049,8 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             BedrockOreBlockEntity::new,
                             HbmBlocks.ORE_BEDROCK_BLOCK.get(),
-                            HbmBlocks.ORE_BEDROCK.get()
+                            HbmBlocks.ORE_BEDROCK.get(),
+                            HbmBlocks.ORE_BEDROCK_COLTAN.get()
                     ).build(null)
             );
 
@@ -1481,6 +1674,33 @@ public final class HbmBlockEntities {
                     ).build(null)
             );
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AirScrubberBlockEntity>> AIR_SCRUBBER =
+            BLOCK_ENTITIES.register(
+                    "air_scrubber",
+                    () -> BlockEntityType.Builder.of(
+                            AirScrubberBlockEntity::new,
+                            HbmBlocks.AIR_SCRUBBER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AirVentBlockEntity>> AIR_VENT =
+            BLOCK_ENTITIES.register(
+                    "air_vent",
+                    () -> BlockEntityType.Builder.of(
+                            AirVentBlockEntity::new,
+                            HbmBlocks.AIR_VENT.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlgaeFilmBlockEntity>> ALGAE_FILM =
+            BLOCK_ENTITIES.register(
+                    "algae_film",
+                    () -> BlockEntityType.Builder.of(
+                            AlgaeFilmBlockEntity::new,
+                            HbmBlocks.ALGAE_FILM.get()
+                    ).build(null)
+            );
+
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerDetectorBlockEntity>> POWER_DETECTOR =
             BLOCK_ENTITIES.register(
@@ -1504,6 +1724,15 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             CableDiodeBlockEntity::new,
                             HbmBlocks.CABLE_DIODE.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NetworkSeparatorBlockEntity>> NETWORK_SEPARATOR =
+            BLOCK_ENTITIES.register(
+                    "network_separator",
+                    () -> BlockEntityType.Builder.of(
+                            NetworkSeparatorBlockEntity::new,
+                            HbmBlocks.NETWORK_SEPARATOR.get()
                     ).build(null)
             );
 
@@ -1828,6 +2057,15 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             HydrotreaterBlockEntity::new,
                             HbmBlocks.MACHINE_HYDROTREATER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlkylationBlockEntity>> ALKYLATION =
+            BLOCK_ENTITIES.register(
+                    "machine_alkylation",
+                    () -> BlockEntityType.Builder.of(
+                            AlkylationBlockEntity::new,
+                            HbmBlocks.MACHINE_ALKYLATION.get()
                     ).build(null)
             );
 
@@ -2205,6 +2443,8 @@ public final class HbmBlockEntities {
                             LegacyEmitterBlockEntity::new,
                             HbmBlocks.GEYSIR_CHLORINE.get(),
                             HbmBlocks.GEYSIR_NETHER.get(),
+                            HbmBlocks.GEYSIR_ELECTRIC.get(),
+                            HbmBlocks.GEYSIR_CHLORIC.get(),
                             HbmBlocks.VENT_CHLORINE.get(),
                             HbmBlocks.VENT_CLOUD.get(),
                             HbmBlocks.VENT_PINK_CLOUD.get(),
@@ -2212,30 +2452,174 @@ public final class HbmBlockEntities {
                     ).build(null)
             );
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LegacyMachineBlockEntity>> LEGACY_MACHINE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MissileAssemblyMachineBlockEntity>> MISSILE_ASSEMBLY_MACHINE =
             BLOCK_ENTITIES.register(
-                    "legacy_machine",
+                    "machine_missile_assembly",
                     () -> BlockEntityType.Builder.of(
-                            LegacyMachineBlockEntity::new,
-                            HbmBlocks.MACHINE_ANNIHILATOR.get(),
-                            HbmBlocks.MACHINE_AUTOCRAFTER.get(),
-                            HbmBlocks.MACHINE_AUTOSAW.get(),
-                            HbmBlocks.MACHINE_THRESHER.get(),
-                            HbmBlocks.MACHINE_LPW2.get(),
-                            HbmBlocks.MACHINE_FORCEFIELD.get(),
-                            HbmBlocks.MACHINE_MISSILE_ASSEMBLY.get(),
-                            HbmBlocks.MACHINE_ORBUS.get(),
-                            HbmBlocks.MACHINE_PRECASS.get(),
-                            HbmBlocks.MACHINE_PYROOVEN.get(),
-                            HbmBlocks.MACHINE_RADAR.get(),
-                            HbmBlocks.MACHINE_RADAR_LARGE.get(),
-                            HbmBlocks.MACHINE_RADGEN.get(),
-                            HbmBlocks.MACHINE_RADIOLYSIS.get(),
-                            HbmBlocks.MACHINE_RTG_GREY.get(),
-                            HbmBlocks.MACHINE_SATLINKER.get(),
-                            HbmBlocks.MACHINE_SAWMILL.get(),
-                            HbmBlocks.MACHINE_TELEPORTER.get(),
+                            MissileAssemblyMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_MISSILE_ASSEMBLY.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RocketAssemblyMachineBlockEntity>> ROCKET_ASSEMBLY_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_rocket_assembly",
+                    () -> BlockEntityType.Builder.of(
+                            RocketAssemblyMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_ROCKET_ASSEMBLY.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RtgMachineBlockEntity>> RTG_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_rtg_grey",
+                    () -> BlockEntityType.Builder.of(
+                            RtgMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_RTG_GREY.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Lpw2MachineBlockEntity>> LPW2_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_lpw2",
+                    () -> BlockEntityType.Builder.of(
+                            Lpw2MachineBlockEntity::new,
+                            HbmBlocks.MACHINE_LPW2.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrecisionAssemblerMachineBlockEntity>> PRECASS_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_precass",
+                    () -> BlockEntityType.Builder.of(
+                            PrecisionAssemblerMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_PRECASS.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AnnihilatorMachineBlockEntity>> ANNIHILATOR_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_annihilator",
+                    () -> BlockEntityType.Builder.of(
+                            AnnihilatorMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_ANNIHILATOR.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TurbofanMachineBlockEntity>> TURBOFAN_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_turbofan",
+                    () -> BlockEntityType.Builder.of(
+                            TurbofanMachineBlockEntity::new,
                             HbmBlocks.MACHINE_TURBOFAN.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PyroOvenMachineBlockEntity>> PYROOVEN_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_pyrooven",
+                    () -> BlockEntityType.Builder.of(
+                            PyroOvenMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_PYROOVEN.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadiolysisMachineBlockEntity>> RADIOLYSIS_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_radiolysis",
+                    () -> BlockEntityType.Builder.of(
+                            RadiolysisMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_RADIOLYSIS.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadarMachineBlockEntity>> RADAR_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_radar",
+                    () -> BlockEntityType.Builder.of(
+                            (pos, state) -> new RadarMachineBlockEntity(pos, state, false),
+                            HbmBlocks.MACHINE_RADAR.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadarMachineBlockEntity>> RADAR_LARGE_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_radar_large",
+                    () -> BlockEntityType.Builder.of(
+                            (pos, state) -> new RadarMachineBlockEntity(pos, state, true),
+                            HbmBlocks.MACHINE_RADAR_LARGE.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ForcefieldMachineBlockEntity>> FORCEFIELD_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_forcefield",
+                    () -> BlockEntityType.Builder.of(
+                            ForcefieldMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_FORCEFIELD.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrbusMachineBlockEntity>> ORBUS_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_orbus",
+                    () -> BlockEntityType.Builder.of(
+                            OrbusMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_ORBUS.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AutocrafterMachineBlockEntity>> AUTOCRAFTER_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_autocrafter",
+                    () -> BlockEntityType.Builder.of(
+                            AutocrafterMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_AUTOCRAFTER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TeleporterMachineBlockEntity>> TELEPORTER_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_teleporter",
+                    () -> BlockEntityType.Builder.of(
+                            TeleporterMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_TELEPORTER.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadgenMachineBlockEntity>> RADGEN_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_radgen",
+                    () -> BlockEntityType.Builder.of(
+                            RadgenMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_RADGEN.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SawmillMachineBlockEntity>> SAWMILL_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_sawmill",
+                    () -> BlockEntityType.Builder.of(
+                            SawmillMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_SAWMILL.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AutosawMachineBlockEntity>> AUTOSAW_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_autosaw",
+                    () -> BlockEntityType.Builder.of(
+                            AutosawMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_AUTOSAW.get()
+                    ).build(null)
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ThresherMachineBlockEntity>> THRESHER_MACHINE =
+            BLOCK_ENTITIES.register(
+                    "machine_thresher",
+                    () -> BlockEntityType.Builder.of(
+                            ThresherMachineBlockEntity::new,
+                            HbmBlocks.MACHINE_THRESHER.get()
                     ).build(null)
             );
 
@@ -2263,6 +2647,16 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             SoyuzLaunchpadBlockEntity::new,
                             HbmBlocks.LAUNCHPAD_SOYUZ.get()
+                    ).build(null)
+            );
+
+    /** Literal TileEntityLaunchPadRocket successor; not an alias of Soyuz/Lambda. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RocketLaunchPadBlockEntity>> ROCKET_LAUNCH_PAD =
+            BLOCK_ENTITIES.register(
+                    "launch_pad_rocket",
+                    () -> BlockEntityType.Builder.of(
+                            RocketLaunchPadBlockEntity::new,
+                            HbmBlocks.LAUNCH_PAD_ROCKET.get()
                     ).build(null)
             );
 
@@ -2303,6 +2697,7 @@ public final class HbmBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             MachineDummyBlockEntity::new,
                             HbmBlocks.MACHINE_DUMMY.get(),
+                            HbmBlocks.LAUNCH_PAD_ROCKET_PART.get(),
                             HbmBlocks.DUMMY_PLATE_COMPACT_LAUNCHER.get(),
                             HbmBlocks.DUMMY_PORT_COMPACT_LAUNCHER.get(),
                             HbmBlocks.DUMMY_PLATE_LAUNCH_TABLE.get(),

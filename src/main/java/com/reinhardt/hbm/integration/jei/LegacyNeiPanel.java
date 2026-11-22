@@ -12,6 +12,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Collection;
+
 /**
  * Exact layout rules used by the 1.7.10 {@code NEIUniversalHandler}.
  *
@@ -43,8 +45,19 @@ final class LegacyNeiPanel {
     }
 
     static void addBlueprintMachine(IRecipeLayoutBuilder builder, ItemStack machine, java.util.List<ItemStack> blueprints) {
+        addBlueprintUsage(builder, blueprints);
         builder.addSlot(RecipeIngredientRole.CATALYST, 75, 10).addItemStacks(blueprints);
         builder.addSlot(RecipeIngredientRole.CATALYST, 75, 38).addItemStack(machine);
+    }
+
+    static void addBlueprintUsage(IRecipeLayoutBuilder builder, java.util.List<ItemStack> blueprints) {
+        if (blueprints.isEmpty()) {
+            return;
+        }
+        var usage = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT);
+        for (ItemStack blueprint : blueprints) {
+            usage.addItemStack(blueprint.copy());
+        }
     }
 
     static void drawUniversal(GuiGraphics graphics, int inputCount, int outputCount) {
@@ -206,6 +219,11 @@ final class LegacyNeiPanel {
 
         @Override
         public void createFocusLink(IIngredientAcceptor<?>... ingredients) {
+            delegate.createFocusLink(ingredients);
+        }
+
+        @Override
+        public void createFocusLink(Collection<? extends IIngredientAcceptor<?>> ingredients) {
             delegate.createFocusLink(ingredients);
         }
 

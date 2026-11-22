@@ -1,0 +1,11 @@
+{
+  "type": "reinhardtshbm:crucible",
+  "group": "crucible.arse",
+  "frequency": 9,
+  "icon": { "id": "reinhardtshbm:ingot_gaas" },
+  "input": [
+    { "material": "gallium", "amount": 48 },
+    { "material": "arsenic", "amount": 24 }
+  ],
+  "output": [ { "material": "gaas", "amount": 72 } ]
+}

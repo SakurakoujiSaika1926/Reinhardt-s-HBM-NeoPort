@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RocketAssemblyMachineBlockEntity;
 import com.reinhardt.hbm.item.MissilePartItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -24,17 +25,17 @@ public final class MissileAssemblyMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
 
     public MissileAssemblyMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()), new SimpleContainerData(MissileAssemblyMachineBlockEntity.DATA_COUNT));
     }
 
-    public MissileAssemblyMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public MissileAssemblyMenu(int containerId, Inventory inventory, MissileAssemblyMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private MissileAssemblyMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.MISSILE_ASSEMBLY.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, MissileAssemblyMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity entity ? entity.getBlockPos().immutable() : BlockPos.ZERO;
@@ -96,7 +97,7 @@ public final class MissileAssemblyMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_missile_assembly")
+        return entity instanceof MissileAssemblyMachineBlockEntity machine && machine.machineId().equals("machine_missile_assembly")
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 

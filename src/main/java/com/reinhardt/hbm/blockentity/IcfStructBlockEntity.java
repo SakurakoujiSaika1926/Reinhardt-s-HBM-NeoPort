@@ -3,7 +3,6 @@ package com.reinhardt.hbm.blockentity;
 import com.reinhardt.hbm.block.IcfCoreBlock;
 import com.reinhardt.hbm.block.IcfStructBlock;
 import com.reinhardt.hbm.block.LargeMachineBlock;
-import com.reinhardt.hbm.block.LegacyVariantBlock;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
@@ -74,9 +73,7 @@ public final class IcfStructBlockEntity extends BlockEntity {
         BlockPos authoredOffset = new BlockPos(-length, y, width);
         BlockPos pos = origin.offset(mapIcfStructureOffset(facing, authoredOffset));
         BlockState state = level.getBlockState(pos);
-        return state.is(HbmBlocks.ICF_COMPONENT.get())
-                && state.hasProperty(LegacyVariantBlock.VARIANT)
-                && state.getValue(LegacyVariantBlock.VARIANT) == variant;
+        return state.is(HbmBlocks.icfConstructionPart(variant).get());
     }
 
     private static BlockPos mapIcfStructureOffset(Direction facing, BlockPos offset) {

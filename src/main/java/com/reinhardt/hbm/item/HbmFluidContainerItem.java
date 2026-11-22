@@ -3,7 +3,7 @@ package com.reinhardt.hbm.item;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidTrait;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.entity.LegacyDisperserCanisterEntity;
 import com.reinhardt.hbm.explosion.NukeExplosionManager;
 import com.reinhardt.hbm.config.HbmConfig;
@@ -75,7 +75,7 @@ public class HbmFluidContainerItem extends Item {
         HbmFluidDefinition fluid = fluid(stack);
         if (fluid.name().equals("amat")) {
             if (HbmConfig.DROPPED_ANTIMATTER_CELL_EFFECT.get()) {
-                LegacyProjectileUtil.antimatterExplosion((ServerLevel) entity.level(), entity.position(), 3.0F, entity);
+                ProjectileUtil.antimatterExplosion((ServerLevel) entity.level(), entity.position(), 3.0F, entity);
             }
             entity.discard();
             return true;

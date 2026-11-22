@@ -26,6 +26,7 @@ public class BatterySocketBlockEntityRenderer implements LongRangeBlockEntityRen
     private static final ModelResourceLocation BATTERY_SCHRABIDIUM = MachineModelRenderer.standalone("block/machine_battery_socket_battery_schrabidium");
     private static final ModelResourceLocation BATTERY_SC = MachineModelRenderer.standalone("block/machine_battery_socket_battery_sc");
     private static final ModelResourceLocation BATTERY_QUANTUM = MachineModelRenderer.standalone("block/machine_battery_socket_battery_quantum");
+    private static final ModelResourceLocation BATTERY_CREATIVE = MachineModelRenderer.standalone("block/machine_battery_socket_battery_creative");
     private static final ModelResourceLocation CAPACITOR_COPPER = MachineModelRenderer.standalone("block/machine_battery_socket_capacitor_copper");
     private static final ModelResourceLocation CAPACITOR_GOLD = MachineModelRenderer.standalone("block/machine_battery_socket_capacitor_gold");
     private static final ModelResourceLocation CAPACITOR_NIOBIUM = MachineModelRenderer.standalone("block/machine_battery_socket_capacitor_niobium");
@@ -40,7 +41,7 @@ public class BatterySocketBlockEntityRenderer implements LongRangeBlockEntityRen
             Map.entry("battery_schrabidium", BATTERY_SCHRABIDIUM),
             Map.entry("battery_sc", BATTERY_SC),
             Map.entry("battery_quantum", BATTERY_QUANTUM),
-            Map.entry("battery_creative", BATTERY_QUANTUM),
+            Map.entry("battery_creative", BATTERY_CREATIVE),
             Map.entry("capacitor_copper", CAPACITOR_COPPER),
             Map.entry("capacitor_gold", CAPACITOR_GOLD),
             Map.entry("capacitor_niobium", CAPACITOR_NIOBIUM),
@@ -74,7 +75,16 @@ public class BatterySocketBlockEntityRenderer implements LongRangeBlockEntityRen
         ItemStack stack = socket.batteryStack();
         ModelResourceLocation insert = INSERT_MODELS.get(BatteryPackItem.variantId(stack));
         if (insert != null) {
-            STATIC_MESHES.render(insert, poseStack, state, packedLight, packedOverlay);
+            if (insert == BATTERY_CREATIVE) {
+                long gameTime = socket.getLevel() == null ? 0L : socket.getLevel().getGameTime();
+                poseStack.pushPose();
+                poseStack.scale(0.75F, 0.75F, 0.75F);
+                poseStack.mulPose(com.mojang.math.Axis.YN.rotationDegrees((gameTime % 360L + partialTick) * 25.0F));
+                STATIC_MESHES.render(insert, poseStack, state, packedLight, packedOverlay);
+                poseStack.popPose();
+            } else {
+                STATIC_MESHES.render(insert, poseStack, state, packedLight, packedOverlay);
+            }
         }
         poseStack.popPose();
     }

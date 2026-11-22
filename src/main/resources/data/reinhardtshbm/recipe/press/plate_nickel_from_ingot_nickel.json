@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:press",
+  "group": "press.plate",
+  "stamp": "plate",
+  "ingredient": { "tag": "c:ingots/nickel" },
+  "result": { "id": "reinhardtshbm:plate_nickel" }
+}

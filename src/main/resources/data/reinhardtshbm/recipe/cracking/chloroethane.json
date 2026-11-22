@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:cracking",
+  "group": "cracking",
+  "input": { "fluid": "chloroethane", "amount": 100 },
+  "output1": { "fluid": "polythylene", "amount": 50 },
+  "output2": { "fluid": "chlorine", "amount": 30 }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.solarpanel",
+  "duration": 100,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:plates/stainless_steel" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:photo_panel" }, "count": 4 },
+    { "ingredient": { "tag": "c:ingots/plastic" }, "count": 2 },
+    { "ingredient": { "tag": "c:wires/red_copper" }, "count": 8 }
+  ],
+  "result": { "id": "reinhardtshbm:machine_solar" }
+}

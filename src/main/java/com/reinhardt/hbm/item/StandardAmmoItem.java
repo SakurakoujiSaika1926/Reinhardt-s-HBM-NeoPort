@@ -31,7 +31,19 @@ public class StandardAmmoItem extends LegacyVariantItem {
                 "nuke_high",
                 "nuke_tots",
                 "nuke_hive",
-                "nuke_balefire"
+                "nuke_balefire",
+                // Loot-table ammunition retained without restoring any firearm items.
+                "g12_bp",
+                "g26_flare",
+                "g26_flare_supply",
+                "g26_flare_weapon",
+                "r762_sp",
+                "m357_sp",
+                "m357_fmj",
+                "m44_sp",
+                "m44_fmj",
+                "g40_he",
+                "r762_du"
         ));
     }
 
@@ -106,7 +118,13 @@ public class StandardAmmoItem extends LegacyVariantItem {
         G26_FLARE("g26_flare", AmmoFamily.FLARE, 0.0F, 1.0F, false, true, 0.0F, 0.0F, 1.25F),
         P22_SP("p22_sp", AmmoFamily.LEGACY_BULLET, 0.0F, 1.0F, false, true, 0.0F, 0.0F, 1.25F),
         R762_SP("r762_sp", AmmoFamily.LEGACY_BULLET, 0.0F, 1.0F, false, true, 0.0F, 0.0F, 1.25F),
-        R762_FMJ("r762_fmj", AmmoFamily.LEGACY_BULLET, 0.0F, 0.8F, false, true, 5.0F, 0.10F, 1.25F);
+        R762_FMJ("r762_fmj", AmmoFamily.LEGACY_BULLET, 0.0F, 0.8F, false, true, 5.0F, 0.10F, 1.25F),
+        // These two projectile-only configurations belong to Thatmo's legacy
+        // Tankbot/War Behemoth AI.  They deliberately have no item or player
+        // weapon registration: HBM's retired player-gun gameplay must not be
+        // reintroduced merely to preserve the dimension's hostile encounters.
+        R762_AP("r762_ap", AmmoFamily.LEGACY_BULLET, 0.0F, 1.25F, true, false, 12.5F, 0.15F, 1.25F),
+        TANKBOT_G12_EXPLOSIVE("tankbot_g12_explosive", AmmoFamily.LEGACY_BULLET, 0.0F, 1.0F, false, true, 0.0F, 0.0F, 1.25F);
 
         private final String id;
         private final AmmoFamily family;

@@ -124,6 +124,14 @@ public final class LegacySurfaceWorldgenFeature extends Feature<NoneFeatureConfi
             placed |= generateFlowerPatch(level, random, chunkX, chunkZ,
                     HbmBlocks.PLANT_HEMP.get().defaultBlockState());
         }
+        if (isPlains(biome) && random.nextInt(32) == 0) {
+            placed |= generateFlowerPatch(level, random, chunkX, chunkZ,
+                    HbmBlocks.PLANT_STRAWBERRY.get().defaultBlockState());
+        }
+        if (isPlains(biome) && random.nextInt(32) == 0) {
+            placed |= generateFlowerPatch(level, random, chunkX, chunkZ,
+                    HbmBlocks.PLANT_MINT.get().defaultBlockState());
+        }
         if (biome.is(BiomeTags.IS_RIVER) && random.nextInt(4) == 0) {
             placed |= generateFlowerPatch(level, random, chunkX, chunkZ,
                     HbmBlocks.PLANT_REEDS.get().defaultBlockState());
@@ -137,6 +145,10 @@ public final class LegacySurfaceWorldgenFeature extends Feature<NoneFeatureConfi
 
     private static boolean isDarkForest(Holder<Biome> biome) {
         return biome.unwrapKey().map(key -> key.equals(Biomes.DARK_FOREST)).orElse(false);
+    }
+
+    private static boolean isPlains(Holder<Biome> biome) {
+        return biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS);
     }
 
     private static boolean generateFlowerPatch(WorldGenLevel level, RandomSource random, int chunkX, int chunkZ, BlockState state) {

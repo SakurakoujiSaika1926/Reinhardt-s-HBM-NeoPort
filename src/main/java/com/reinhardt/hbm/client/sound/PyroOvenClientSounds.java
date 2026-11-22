@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.client.sound;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PyroOvenMachineBlockEntity;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -22,7 +22,7 @@ public final class PyroOvenClientSounds {
     private PyroOvenClientSounds() {
     }
 
-    public static void tick(LegacyMachineBlockEntity oven) {
+    public static void tick(PyroOvenMachineBlockEntity oven) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null || !oven.pyroProgressing()) {
             stop(oven.getBlockPos());
@@ -76,7 +76,7 @@ public final class PyroOvenClientSounds {
                 return;
             }
             BlockEntity blockEntity = minecraft.level.getBlockEntity(this.pos);
-            if (!(blockEntity instanceof LegacyMachineBlockEntity oven)
+            if (!(blockEntity instanceof PyroOvenMachineBlockEntity oven)
                     || !oven.machineId().equals("machine_pyrooven") || !oven.pyroProgressing()) {
                 requestStop();
                 return;

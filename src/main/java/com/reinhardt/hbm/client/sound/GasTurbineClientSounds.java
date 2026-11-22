@@ -13,8 +13,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class GasTurbineClientSounds {
-    private static final double START_DISTANCE = 35.0D;
-    private static final double AUDIBLE_DISTANCE = 35.0D;
+    // Match the legacy AudioDynamic range used by TileEntityMachineTurbineGas.
+    private static final double START_DISTANCE = 20.0D;
+    private static final double AUDIBLE_DISTANCE = 20.0D;
     private static final int KEEP_ALIVE_TICKS = 20;
     private static final Map<BlockPos, WorkingSound> WORKING_SOUNDS = new HashMap<>();
 

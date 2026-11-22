@@ -4,16 +4,22 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.LargeMachineBlock;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.ForcefieldMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PrecisionAssemblerMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RocketAssemblyMachineBlockEntity;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
+import com.reinhardt.hbm.item.RideableRocketData;
 import com.reinhardt.hbm.recipe.PrecisionAssemblerRecipe;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -31,7 +37,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Legacy 1.7.10 rendering tables for Pyro Oven, Conveyor Press and Autosaw. */
-public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEntityRenderer<LegacyMachineBlockEntity> {
+public final class LegacyMachineBlockEntityRenderer {
     private static final StaticMachineVboCache STATIC_MESHES = new StaticMachineVboCache();
     private static final long JAVA_RANDOM_MULTIPLIER = 0x5DEECE66DL;
     private static final long JAVA_RANDOM_ADDEND = 0xBL;
@@ -72,6 +78,17 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     private static final ModelResourceLocation PRECASS_SPIKE = MachineModelRenderer.standalone("block/machine_precass_spike1");
     private static final ModelResourceLocation MISSILE_ASSEMBLY = MachineModelRenderer.standalone("block/machine_missile_assembly");
     private static final ModelResourceLocation MISSILE_STRUT = MachineModelRenderer.standalone("block/missile_strut");
+    /*
+     * RenderRocketAssembly deliberately drew these three source OBJ groups
+     * independently. Support and Level are generated one segment at a time
+     * from the assembled rocket's exact stage heights.
+     */
+    private static final ResourceLocation ROCKET_ASSEMBLY_OBJ =
+            ReinhardtsHBM.id("models/obj/machines/rocket_assembly.obj");
+    private static final ResourceLocation ROCKET_ASSEMBLY_TEXTURE =
+            ReinhardtsHBM.id("textures/models/machines/rocket_assembly.png");
+    private static final EntityObjMesh ROCKET_ASSEMBLY =
+            EntityObjMesh.load(ROCKET_ASSEMBLY_OBJ);
     // Exact 1.7.10 RenderRadar / RenderRadarLarge object groups. Keeping the
     // base and dish independent prevents a static full OBJ from masking motion.
     private static final ModelResourceLocation RADAR_BASE = MachineModelRenderer.standalone("block/machine_radar_base");
@@ -125,15 +142,15 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     private static final ModelResourceLocation LPW2_SHROUD_H = MachineModelRenderer.standalone("block/machine_lpw2_shroud_h");
     private static final ModelResourceLocation LPW2_ENGINE = MachineModelRenderer.standalone("block/machine_lpw2_engine");
     private static final ModelResourceLocation LPW2_FRAME = MachineModelRenderer.standalone("block/machine_lpw2_frame");
-    private static final ResourceLocation LPW2_ERROR_TEXTURE = ReinhardtsHBM.id("textures/models/machines/lpw2_term_error.png");
+    private static final ResourceLocation LPW2_TERMINAL_TEXTURE = ReinhardtsHBM.id("textures/models/machines/lpw2_term.png");
 
     public LegacyMachineBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-        LegacyMachineBlockEntity.setClientPrecisionIconSnapshotUpdater(
+        PrecisionAssemblerMachineBlockEntity.setClientPrecisionIconSnapshotUpdater(
                 LegacyMachineBlockEntityRenderer::updatePrecisionIconSnapshot);
     }
 
     static void invalidatePrecisionIconSnapshotsAfterBake() {
-        LegacyMachineBlockEntity.setClientPrecisionIconSnapshotUpdater(
+        PrecisionAssemblerMachineBlockEntity.setClientPrecisionIconSnapshotUpdater(
                 LegacyMachineBlockEntityRenderer::updatePrecisionIconSnapshot);
     }
 
@@ -221,72 +238,6 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         event.register(LPW2_FRAME);
     }
 
-    @Override
-    public void render(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
-        switch (machine.machineId()) {
-            case "machine_pyrooven" -> renderPyroOven(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_autosaw" -> renderAutosaw(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_sawmill" -> renderSawmill(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_rtg_grey" -> renderRtg(machine, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_annihilator" -> renderAnnihilator(machine, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_forcefield" -> renderForcefield(machine, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_orbus" -> renderOrbus(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_precass" -> renderPrecisionAssembler(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_missile_assembly" -> renderMissileAssembly(machine, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_radar" -> renderRadar(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_radar_large" -> renderRadarLarge(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_radgen" -> renderRadGen(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_radiolysis" -> renderRadiolysis(machine, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_turbofan" -> renderTurbofan(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_thresher" -> renderThresher(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            case "machine_lpw2" -> renderLPW2(machine, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-            default -> {
-            }
-        }
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(LegacyMachineBlockEntity machine) {
-        return switch (machine.machineId()) {
-            /*
-             * Exhaustive union of all 214,192 legal optional
-             * thruster/fuselage/warhead/fins combinations.  Every referenced
-             * baked-float OBJ vertex was transformed through the exact
-             * T(0,1.5)*Rz(pi)*T(-height/2)*Rx(-pi/2)*Rz(-pi/2) hierarchy;
-             * struts use the renderer's integer range/step loop.  These are
-             * the resulting emitted-float extrema before the outer facing.
-             */
-            case "machine_missile_assembly" -> missileAssemblyBounds(machine);
-            /*
-             * These constants are extrema of the face-referenced OBJ vertices
-             * after the complete renderer PoseStack hierarchy.  Revolving
-             * parts use their analytic circle radius; articulated parts use
-             * the extrema over every legal animation segment.
-             */
-            case "machine_autosaw" -> autosawBounds(machine);
-            case "machine_pyrooven" -> pyroOvenBounds(machine);
-            case "machine_sawmill" -> sawmillBounds(machine);
-            case "machine_rtg_grey" -> rtgBounds(machine);
-            case "machine_annihilator" -> annihilatorBounds(machine);
-            case "machine_forcefield" -> forcefieldBounds(machine.getBlockPos(), machine.forcefieldRenderSnapshot());
-            case "machine_orbus" -> orbusBounds(machine);
-            case "machine_precass" -> {
-                LegacyMachineBlockEntity.PrecisionIconRenderSnapshot snapshot = machine.precisionIconRenderSnapshot();
-                AABB machineBounds = precisionAssemblerBounds(machine, snapshot.state());
-                yield machineBounds.minmax(snapshot.bounds());
-            }
-            case "machine_radar" -> radarBounds(machine);
-            case "machine_radar_large" -> radarLargeBounds(machine);
-            case "machine_radgen" -> radgenBounds(machine);
-            case "machine_radiolysis" -> radiolysisBounds(machine);
-            case "machine_turbofan" -> turbofanBounds(machine);
-            case "machine_thresher" -> thresherBounds(machine);
-            case "machine_lpw2" -> lpw2Bounds(machine);
-            default -> new AABB(machine.getBlockPos());
-        };
-    }
-
     private static double bakedMin(double value) {
         return Math.nextDown((float) value);
     }
@@ -303,8 +254,8 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         return Math.nextUp((float) (radius + radius * gamma32));
     }
 
-    private static AABB forcefieldBounds(net.minecraft.core.BlockPos pos,
-                                         LegacyMachineBlockEntity.ForcefieldRenderSnapshot snapshot) {
+    static AABB forcefieldRenderBounds(net.minecraft.core.BlockPos pos,
+                                       ForcefieldMachineBlockEntity.ForcefieldRenderSnapshot snapshot) {
         double horizontalX = 0.75D;
         double horizontalZ = 0.75D;
         double minY = 0.0D;
@@ -331,77 +282,86 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
                 -xExtent, (float) minY, -zExtent, xExtent, (float) maxY, zExtent);
     }
 
-    private static AABB missileAssemblyBounds(LegacyMachineBlockEntity machine) {
+    static AABB missileAssemblyRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyMissileAssemblyTransform(poseStack, missileAssemblyFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyMissileAssemblyTransform(poseStack, missileAssemblyFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -11.249998F, -0.24999976F, -4.6249995F,
                 11.25F, 3.2499998F, 4.6249995F);
     }
 
-    private static AABB autosawBounds(LegacyMachineBlockEntity machine) {
+    static AABB rocketAssemblyRenderBounds(BlockPos pos) {
+        return new AABB(pos.getX() - 5.0D, pos.getY() - 3.0D, pos.getZ() - 5.0D,
+                pos.getX() + 6.0D, pos.getY() + 257.0D, pos.getZ() + 6.0D);
+    }
+
+    /** Render bounds of the autosaw sweep, used by its dedicated renderer. */
+    static AABB autosawRenderBounds(BlockPos pos) {
         PoseStack poseStack = new PoseStack();
         applyAutosawTransform(poseStack);
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        return RenderBounds.transformedBox(pos, poseStack,
                 (float) bakedMin(-11.125000538926983D), 0.0F, (float) bakedMin(-11.125000538926983D),
                 (float) bakedMax(11.125000538926983D), (float) bakedMax(6.112798974949326D),
                 (float) bakedMax(11.125000538926983D));
     }
 
-    private static AABB pyroOvenBounds(LegacyMachineBlockEntity machine) {
+    static AABB pyroOvenRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyPyroOvenTransform(poseStack, pyroOvenFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyPyroOvenTransform(poseStack, pyroOvenFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -2.5F, 0.0F, -3.5F, 2.5F, 3.125F, 3.5F);
     }
 
-    private static AABB sawmillBounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the sawmill, used by its dedicated renderer. */
+    static AABB sawmillRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applySawmillTransform(poseStack, sawmillFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applySawmillTransform(poseStack, sawmillFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -1.5F, 0.0F, -1.5F, 1.5F, (float) bakedMax(2.5000006244376047D), 1.5F);
     }
 
-    private static AABB rtgBounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the grey RTG body; the machine owns a dedicated renderer now. */
+    public static AABB rtgRenderBounds(BlockPos pos) {
         PoseStack poseStack = new PoseStack();
         applyRtgTransform(poseStack);
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        return RenderBounds.transformedBox(pos, poseStack,
                 -0.5F, 0.0F, -0.5F, 0.5F, 1.0F, 0.5F);
     }
 
-    private static AABB annihilatorBounds(LegacyMachineBlockEntity machine) {
+    static AABB annihilatorRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyAnnihilatorTransform(poseStack, annihilatorFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyAnnihilatorTransform(poseStack, annihilatorFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -4.5F, 0.0F, -1.5F, 4.5F, 8.5F, 1.5F);
     }
 
-    private static AABB precisionAssemblerBounds(LegacyMachineBlockEntity machine, BlockState state) {
+    static AABB precisionAssemblerRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
         applyPrecisionAssemblerTransform(poseStack, precisionAssemblerFacing(state));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        return RenderBounds.transformedBox(pos, poseStack,
                 (float) bakedMin(-1.5977268591000684D), 0.0F, (float) bakedMin(-1.5977268591000684D),
                 (float) bakedMax(1.5977268591000684D), (float) bakedMax(3.016965827560998D),
                 (float) bakedMax(1.5977268591000684D));
     }
 
-    private static AABB radarBounds(LegacyMachineBlockEntity machine) {
+    static AABB radarRenderBounds(BlockPos pos) {
         PoseStack poseStack = new PoseStack();
         applyRadarTransform(poseStack);
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        return RenderBounds.transformedBox(pos, poseStack,
                 -RADAR_SWEEP_EXTENT, 0.0F, -RADAR_SWEEP_EXTENT,
                 RADAR_SWEEP_EXTENT, 2.25F, RADAR_SWEEP_EXTENT);
     }
 
-    private static AABB radarLargeBounds(LegacyMachineBlockEntity machine) {
+    static AABB largeRadarRenderBounds(BlockPos pos) {
         PoseStack poseStack = new PoseStack();
         applyRadarLargeTransform(poseStack);
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        return RenderBounds.transformedBox(pos, poseStack,
                 -RADAR_LARGE_SWEEP_EXTENT, 0.0F, -RADAR_LARGE_SWEEP_EXTENT,
                 RADAR_LARGE_SWEEP_EXTENT, 10.0F, RADAR_LARGE_SWEEP_EXTENT);
     }
 
-    private static AABB radgenBounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the radiation generator, used by its dedicated renderer. */
+    static AABB radgenRenderBounds(BlockPos pos, BlockState state) {
         /*
          * Face-used Base/Glass/Light union is
          * [-3.5,0,-1.635184F]..[2.625,3,1.635184F].  The Rotor's full X
@@ -409,44 +369,47 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
          * inside that fixed shell, so on/off never alters section coverage.
          */
         PoseStack poseStack = new PoseStack();
-        applyRadGenTransform(poseStack, radGenFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyRadGenTransform(poseStack, radGenFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -3.5F, 0.0F, -1.635184F, 2.625F, 3.0F, 1.635184F);
     }
 
-    private static AABB radiolysisBounds(LegacyMachineBlockEntity machine) {
+    static AABB radiolysisRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyRadiolysisTransform(poseStack, radiolysisFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyRadiolysisTransform(poseStack, radiolysisFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -1.50562F, -0.008619F, -1.50562F, 1.50562F, 3.000036F, 1.50562F);
     }
 
-    private static AABB turbofanBounds(LegacyMachineBlockEntity machine) {
+    static AABB turbofanRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyTurbofanTransform(poseStack, turbofanFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyTurbofanTransform(poseStack, turbofanFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -1.5F, 0.0F, -3.5F, 1.5F, 3.0F, 3.125F);
     }
 
-    private static AABB thresherBounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the thresher arm sweep, used by its dedicated renderer. */
+    static AABB thresherRenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyThresherTransform(poseStack, thresherFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyThresherTransform(poseStack, thresherFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 (float) bakedMin(-3.24D), (float) bakedMin(-0.000000861831259912D),
                 (float) bakedMin(-11.500000861831257D), (float) bakedMax(3.26D),
                 (float) bakedMax(4.878360703579186D), 0.75F);
     }
 
-    private static AABB lpw2Bounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the LPW-2 body, owned by its dedicated block entity renderer. */
+    static AABB lpw2RenderBounds(BlockPos pos, BlockState state) {
         PoseStack poseStack = new PoseStack();
-        applyLpw2Transform(poseStack, lpw2Facing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyLpw2Transform(poseStack, lpw2Facing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 (float) bakedMin(-3.557874398363747D), (float) bakedMin(-0.057874398363747304D), -10.5F,
                 (float) bakedMax(3.5578743983637464D), (float) bakedMax(7.057874398363747D),
                 (float) bakedMax(10.48966587690142D));
     }
 
-    private static AABB orbusBounds(LegacyMachineBlockEntity machine) {
+    /** Render bounds of the orbus tank, used by its dedicated renderer. */
+    static AABB orbusRenderBounds(BlockPos pos, BlockState state) {
         /*
          * orbus.obj uses every vertex and is exactly [-2,2] x [0,5.000001]
          * x [-2,2].  The full-fill sphere, bob, and the complete random beam
@@ -454,8 +417,8 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
          * only applies this facing-specific legacy origin translation.
          */
         PoseStack poseStack = new PoseStack();
-        applyOrbusTransform(poseStack, orbusFacing(machine.getBlockState()));
-        return RenderBounds.transformedBox(machine.getBlockPos(), poseStack,
+        applyOrbusTransform(poseStack, orbusFacing(state));
+        return RenderBounds.transformedBox(pos, poseStack,
                 -2.0F, 0.0F, -2.0F, 2.0F, 5.000001F, 2.0F);
     }
 
@@ -475,15 +438,19 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         STATIC_MESHES.render(RTG_GEN, poseStack, state, packedLight, packedOverlay);
     }
 
-    private static void renderThresher(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    /**
+     * Direct port of RenderThresher. The dedicated thresher block entity
+     * renderer supplies the interpolated arm angle, wheel spin and working
+     * state from the machine's own fields.
+     */
+    static void renderThresherMachine(BlockState state, float partialTick, float armAngle, float wheelSpin,
+                                      boolean on, double clientTime, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyThresherTransform(poseStack, thresherFacing(state));
-        double angle = machine.thresherAngle(partialTick);
-        double spin = machine.thresherSpin(partialTick);
-        double engine = machine.thresherOn()
-                ? Math.sin(machine.clientRenderGameTime() * 2.0D + partialTick) : 0.0D;
+        double angle = armAngle;
+        double spin = wheelSpin;
+        double engine = on ? Math.sin(clientTime * 2.0D + partialTick) : 0.0D;
         renderThresherParts(82.5D - angle, spin, engine, state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
@@ -521,12 +488,14 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         STATIC_MESHES.render(THRESHER_WHEEL, poseStack, state, packedLight, packedOverlay);
     }
 
-    private static void renderLPW2(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                   MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    /**
+     * Direct port of RenderLPW2's animated assembly. Shared with the dedicated
+     * LPW-2 block entity renderer, which supplies the machine's client clock.
+     */
+    static void renderLpw2Machine(BlockState state, double time, PoseStack poseStack,
+                                  MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyLpw2Transform(poseStack, lpw2Facing(state));
-        double time = machine.clientRenderGameTime() + partialTick;
         renderLPW2Parts(time, state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
@@ -610,7 +579,7 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         STATIC_MESHES.render(LPW2_MONITOR, poseStack, state, packedLight, packedOverlay);
         double errorTimer = time / 3.0D;
         MachineModelRenderer.renderUnculledUv(MachineModelRenderer.model(LPW2_SCREEN), poseStack, bufferSource, state,
-                packedLight, packedOverlay, LPW2_ERROR_TEXTURE,
+                packedLight, packedOverlay, LPW2_TERMINAL_TEXTURE,
                 0.0F, (float) ((lpw2Sps(errorTimer) + errorTimer / 2.0D) % 1.0D));
         poseStack.popPose();
     }
@@ -730,10 +699,9 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         return Math.sin(Math.PI / 2.0D * Math.cos(x));
     }
 
-    private static void renderForcefield(LegacyMachineBlockEntity machine, PoseStack poseStack,
-                                         MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
-        LegacyMachineBlockEntity.ForcefieldRenderSnapshot snapshot = machine.forcefieldRenderSnapshot();
+    static void renderForcefieldMachine(BlockState state, ForcefieldMachineBlockEntity.ForcefieldRenderSnapshot snapshot,
+                                        PoseStack poseStack, MultiBufferSource bufferSource,
+                                        int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyForcefieldTransform(poseStack);
         STATIC_MESHES.render(FORCEFIELD_BASE, poseStack, state, packedLight, packedOverlay);
@@ -765,32 +733,30 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderOrbus(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                    MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
-        HbmFluidTank tank = machine.tank(0);
-        float fill = tank == null || tank.capacity() <= 0 ? 0.0F : (float) tank.amount() / tank.capacity();
+    static void renderOrbusMachine(BlockState state, float partialTick, float fill, int color, double clientTime,
+                                   PoseStack poseStack, MultiBufferSource bufferSource,
+                                   int packedLight, int packedOverlay) {
         poseStack.pushPose();
         // RenderOrbus is the exception among the old machine renderers: it
         // uses the core's un-centred block origin and applies a facing-specific
         // translation. The core was deliberately offset by BlockDummyable,
         // so treating it as a generic centred OBJ shifts the whole tank.
         applyOrbusTransform(poseStack, orbusFacing(state));
-        if (fill > 0.0F && tank != null) {
-            double time = machine.clientRenderGameTime() + partialTick;
+        if (fill > 0.0F) {
+            double time = clientTime + partialTick;
             poseStack.pushPose();
             poseStack.translate(0.0D, 2.5D + Math.sin(time * 0.1D) * 0.125D * fill, 0.0D);
             poseStack.scale(fill, fill, fill);
             MachineModelRenderer.renderUnculledTinted(
                     MachineModelRenderer.model(ORBUS_FLUID_SPHERE), poseStack, bufferSource, state,
-                    LightTexture.FULL_BRIGHT, packedOverlay, 0xFF000000 | tank.type().color());
+                    LightTexture.FULL_BRIGHT, packedOverlay, 0xFF000000 | color);
             poseStack.popPose();
         }
         STATIC_MESHES.render(ORBUS, poseStack, state, packedLight, packedOverlay);
         if (fill > 0.0F) {
             poseStack.pushPose();
             poseStack.translate(0.0D, 1.0D, 0.0D);
-            renderOrbusBeams(machine, fill, poseStack.last(), bufferSource.getBuffer(RenderType.lightning()));
+            renderOrbusBeams(clientTime, fill, poseStack.last(), bufferSource.getBuffer(RenderType.lightning()));
             poseStack.popPose();
         }
         poseStack.popPose();
@@ -809,9 +775,9 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         }
     }
 
-    private static void renderOrbusBeams(LegacyMachineBlockEntity machine, float fill, PoseStack.Pose pose,
+    private static void renderOrbusBeams(double clientTime, float fill, PoseStack.Pose pose,
                                          VertexConsumer consumer) {
-        long time = machine.clientRenderGameTime();
+        long time = (long) clientTime;
         renderOrbusBeam(pose, consumer, false, 0, 1, 0.0D, 6, fill * 0.5D, 0x101020);
         renderOrbusBeam(pose, consumer, true, (int) (time / 2L % 1000L), 6, fill, 2, 0.0625D * fill, 0x202060);
         renderOrbusBeam(pose, consumer, true, (int) (time / 4L % 1000L), 6, fill, 2, 0.0625D * fill, 0x202060);
@@ -993,6 +959,12 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         STATIC_MESHES.render(MISSILE_ASSEMBLY, poseStack, state, packedLight, packedOverlay);
     }
 
+    static void renderItemRocketAssembly(PoseStack poseStack, MultiBufferSource bufferSource,
+                                         int packedLight, int packedOverlay) {
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(ROCKET_ASSEMBLY_TEXTURE));
+        ROCKET_ASSEMBLY.renderGroup("Base", poseStack, consumer, packedLight, packedOverlay, 0xFFFFFFFF);
+    }
+
     static void renderItemOrbus(BlockState state, PoseStack poseStack, MultiBufferSource bufferSource,
                                  int packedLight, int packedOverlay) {
         STATIC_MESHES.render(ORBUS, poseStack, state, packedLight, packedOverlay);
@@ -1036,15 +1008,17 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Direct port of RenderRadGen, including the opaque glass redraw after the translucent pass. */
-    private static void renderRadGen(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                     MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    /**
+     * Direct port of RenderRadGen. The dedicated radiation-generator renderer
+     * supplies the synced on-state and the client clock.
+     */
+    static void renderRadgenMachine(BlockState state, float partialTick, boolean on, double clientTime,
+                                    PoseStack poseStack, MultiBufferSource bufferSource,
+                                    int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyRadGenTransform(poseStack, radGenFacing(state));
-        float rotorDegrees = machine.radgenOn()
-                ? ((machine.clientRenderGameTime() + partialTick) % 72.0F) * -5.0F
-                : 0.0F;
-        renderRadGenParts(machine.radgenOn(), rotorDegrees, state, poseStack, bufferSource, packedLight, packedOverlay);
+        float rotorDegrees = on ? (float) (((clientTime + partialTick) % 72.0F) * -5.0F) : 0.0F;
+        renderRadGenParts(on, rotorDegrees, state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
@@ -1069,9 +1043,9 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Exact RenderPrecAss part hierarchy; the four arms are the same exported arm rotated around the ring. */
-    private static void renderPrecisionAssembler(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
+    static void renderPrecisionAssemblerMachine(PrecisionAssemblerMachineBlockEntity machine, float partialTick, PoseStack poseStack,
                                                   MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        LegacyMachineBlockEntity.PrecisionIconRenderSnapshot recipeIcon = machine.precisionIconRenderSnapshot();
+        PrecisionAssemblerMachineBlockEntity.PrecisionIconRenderSnapshot recipeIcon = machine.precisionIconRenderSnapshot();
         BlockState state = recipeIcon.state();
         poseStack.pushPose();
         applyPrecisionAssemblerTransform(poseStack, precisionAssemblerFacing(state));
@@ -1080,10 +1054,10 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderPrecisionAssemblerParts(LegacyMachineBlockEntity machine, float partialTick, BlockState state,
+    private static void renderPrecisionAssemblerParts(PrecisionAssemblerMachineBlockEntity machine, float partialTick, BlockState state,
                                                        PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         STATIC_MESHES.render(PRECASS_BASE, poseStack, state, packedLight, packedOverlay);
-        if (machine.renderNeighborSnapshot().precisionFrameVisible()) {
+        if (machine.precisionFrameVisible()) {
             STATIC_MESHES.render(PRECASS_FRAME, poseStack, state, packedLight, packedOverlay);
         }
         poseStack.pushPose();
@@ -1097,7 +1071,7 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderPrecisionAssemblerArm(LegacyMachineBlockEntity machine, int arm, float partialTick, BlockState state,
+    private static void renderPrecisionAssemblerArm(PrecisionAssemblerMachineBlockEntity machine, int arm, float partialTick, BlockState state,
                                                      PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         poseStack.translate(0.0D, 1.625D, 0.9375D);
@@ -1117,8 +1091,8 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderPrecisionAssemblerRecipeIcon(LegacyMachineBlockEntity machine,
-                                                            LegacyMachineBlockEntity.PrecisionIconRenderSnapshot snapshot,
+    private static void renderPrecisionAssemblerRecipeIcon(PrecisionAssemblerMachineBlockEntity machine,
+                                                            PrecisionAssemblerMachineBlockEntity.PrecisionIconRenderSnapshot snapshot,
                                                             PoseStack poseStack,
                                                             MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -1138,14 +1112,14 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Main-thread recipe/model capture; section workers only read the published record. */
-    private static void updatePrecisionIconSnapshot(LegacyMachineBlockEntity machine) {
+    private static void updatePrecisionIconSnapshot(PrecisionAssemblerMachineBlockEntity machine) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!minecraft.isSameThread()) {
             minecraft.execute(machine::refreshClientPrecisionIconSnapshot);
             return;
         }
         Level level = machine.getLevel();
-        if (level == null || !machine.machineId().equals("machine_precass")) {
+        if (level == null) {
             return;
         }
 
@@ -1154,8 +1128,8 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
                 ? ItemStack.EMPTY : holder.value().outputs().getFirst().stack().copyWithCount(1);
         BlockState state = machine.getBlockState();
         long generation = com.reinhardt.hbm.recipe.MachineRecipeCache.generation();
-        long revision = LegacyMachineBlockEntity.clientPrecisionIconSnapshotRevision();
-        LegacyMachineBlockEntity.PrecisionIconRenderSnapshot previous = machine.precisionIconRenderSnapshot();
+        long revision = PrecisionAssemblerMachineBlockEntity.clientPrecisionIconSnapshotRevision();
+        PrecisionAssemblerMachineBlockEntity.PrecisionIconRenderSnapshot previous = machine.precisionIconRenderSnapshot();
         if (previous.revision() == revision
                 && previous.recipeGeneration() == generation
                 && previous.state() == state
@@ -1179,7 +1153,7 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         }
         BakedItemGeometrySnapshot.Result geometry = BakedItemGeometrySnapshot.build(
                 source, itemPose, machine.getBlockPos(), level);
-        machine.publishClientPrecisionIconSnapshot(new LegacyMachineBlockEntity.PrecisionIconRenderSnapshot(
+        machine.publishClientPrecisionIconSnapshot(new PrecisionAssemblerMachineBlockEntity.PrecisionIconRenderSnapshot(
                 state, holder == null ? null : holder.id(), geometry.sourceItem(), geometry.renderedItem(),
                 geometry.modelToken(), geometry.bounds(), generation, revision));
     }
@@ -1215,10 +1189,9 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderRadiolysis(LegacyMachineBlockEntity machine,
-                                         PoseStack poseStack, MultiBufferSource bufferSource,
-                                         int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    static void renderRadiolysisMachine(BlockState state, PoseStack poseStack,
+                                        MultiBufferSource bufferSource,
+                                        int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyRadiolysisTransform(poseStack, radiolysisFacing(state));
         STATIC_MESHES.render(RADIOLYSIS, poseStack, state, packedLight, packedOverlay);
@@ -1226,26 +1199,24 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Direct port of RenderRadar: base is fixed, dish turns around the old negative-Y axis. */
-    private static void renderRadar(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                    MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    static void renderRadarMachine(BlockState state, float radarRotation, PoseStack poseStack,
+                                   MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyRadarTransform(poseStack);
         STATIC_MESHES.render(RADAR_BASE, poseStack, state, packedLight, packedOverlay);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-machine.radarRotation(partialTick)));
+        poseStack.mulPose(Axis.YP.rotationDegrees(-radarRotation));
         poseStack.translate(-0.125D, 0.0D, 0.0D);
         STATIC_MESHES.render(RADAR_DISH, poseStack, state, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
     /** Direct port of RenderRadarLarge: only Dish rotates; Radar remains fixed. */
-    private static void renderRadarLarge(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                         MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    static void renderLargeRadarMachine(BlockState state, float radarRotation, PoseStack poseStack,
+                                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyRadarLargeTransform(poseStack);
         STATIC_MESHES.render(RADAR_LARGE_BASE, poseStack, state, packedLight, packedOverlay);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-machine.radarRotation(partialTick)));
+        poseStack.mulPose(Axis.YP.rotationDegrees(-radarRotation));
         STATIC_MESHES.render(RADAR_LARGE_DISH, poseStack, state, packedLight, packedOverlay);
         poseStack.popPose();
     }
@@ -1266,7 +1237,7 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Direct port of RenderMissileAssembly, including the gantry-relative missile transform. */
-    private static void renderMissileAssembly(LegacyMachineBlockEntity machine, PoseStack poseStack,
+    static void renderMissileAssemblyMachine(MissileAssemblyMachineBlockEntity machine, PoseStack poseStack,
                                               MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockState state = machine.getBlockState();
         ItemStack warhead = machine.getItem(1);
@@ -1305,14 +1276,59 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         }
     }
 
-    /** Direct transform port of RenderTurbofan, including the negative-Z blade axis. */
-    private static void renderTurbofan(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                       MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+    /** Literal grouped port of {@code RenderRocketAssembly#renderTileEntityAt}. */
+    static void renderRocketAssemblyMachine(RocketAssemblyMachineBlockEntity machine, PoseStack poseStack,
+                                             MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockState state = machine.getBlockState();
+        RideableRocketData rocket = machine.rocketData();
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(ROCKET_ASSEMBLY_TEXTURE));
+
+        poseStack.pushPose();
+        applyRocketAssemblyTransform(poseStack, missileAssemblyFacing(state));
+        ROCKET_ASSEMBLY.renderGroup("Base", poseStack, consumer, packedLight, packedOverlay, 0xFFFFFFFF);
+
+        /*
+         * The legacy tile renders an in-progress rocket as soon as it has a
+         * stage. Structural validation controls the Construct button, not
+         * this visual preview.
+         */
+        if (!rocket.stages().isEmpty()) {
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 2.95D, 0.0D);
+            RideableRocketData.Stage firstStage = rocket.stages().getFirst();
+            poseStack.translate(0.0D, -MissileMultipartRenderer.partHeight(firstStage.thruster()), 0.0D);
+            MissileMultipartRenderer.renderRideableRocket(state, poseStack, bufferSource,
+                    packedLight, packedOverlay, rocket, false);
+            poseStack.popPose();
+
+            // Each source iteration accumulates its height before placing one Level group.
+            for (int index = 0; index < rocket.stages().size(); index++) {
+                RideableRocketData.Stage stage = rocket.stages().get(index);
+                RideableRocketData.Stage next = index + 1 < rocket.stages().size()
+                        ? rocket.stages().get(index + 1) : null;
+                double targetHeight = MissileMultipartRenderer.partHeight(stage.fuselage())
+                        * MissileMultipartRenderer.stackCount(stage);
+                if (next != null) {
+                    targetHeight += MissileMultipartRenderer.partHeight(next.thruster());
+                }
+                while (targetHeight > 1.0D) {
+                    poseStack.translate(0.0D, 1.0D, 0.0D);
+                    ROCKET_ASSEMBLY.renderGroup("Support", poseStack, consumer, packedLight, packedOverlay, 0xFFFFFFFF);
+                    targetHeight -= 1.0D;
+                }
+                poseStack.translate(0.0D, targetHeight, 0.0D);
+                ROCKET_ASSEMBLY.renderGroup("Level", poseStack, consumer, packedLight, packedOverlay, 0xFFFFFFFF);
+            }
+        }
+        poseStack.popPose();
+    }
+
+    /** Direct transform port of RenderTurbofan, including the negative-Z blade axis. */
+    static void renderTurbofanMachine(BlockState state, float spin, boolean afterburning, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyTurbofanTransform(poseStack, turbofanFacing(state));
-        renderTurbofanParts(machine.turbofanSpin(partialTick), machine.turbofanAfterburner() > 0,
-                state, poseStack, bufferSource, packedLight, packedOverlay);
+        renderTurbofanParts(spin, afterburning, state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
@@ -1329,9 +1345,8 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
     }
 
     /** Exact hierarchy of 1.7.10 RenderAnnihilator: fixed frame, rolling wheel and scrolling belt. */
-    private static void renderAnnihilator(LegacyMachineBlockEntity machine, PoseStack poseStack,
-                                          MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    static void renderAnnihilatorMachine(BlockState state, PoseStack poseStack,
+                                         MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyAnnihilatorTransform(poseStack, annihilatorFacing(state));
         float rollerDegrees = (float) ((System.currentTimeMillis() * 0.15D) % 360.0D);
@@ -1356,12 +1371,11 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
                 bufferSource, state, packedLight, packedOverlay, ANNIHILATOR_BELT_TEXTURE, beltOffset, 0.0F);
     }
 
-    private static void renderPyroOven(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                       MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    static void renderPyroOvenMachine(BlockState state, float animation, int worldLight, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyPyroOvenTransform(poseStack, pyroOvenFacing(state));
-        renderPyroParts(machine.pyroAnimation() + partialTick, state, poseStack, bufferSource, packedLight, packedOverlay);
+        renderPyroParts(animation, state, poseStack, bufferSource, worldLight, packedOverlay);
         poseStack.popPose();
     }
 
@@ -1380,27 +1394,32 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    private static void renderAutosaw(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
-        double engine = machine.autosawOn()
-                ? Math.sin(machine.clientRenderGameTime() * 2.0D + partialTick)
-                : 0.0D;
+    /**
+     * Direct port of RenderAutosaw. The dedicated autosaw renderer supplies the
+     * interpolated sweep yaw/pitch, blade spin and working state.
+     */
+    static void renderAutosawMachine(BlockState state, float partialTick, float sweepYaw, float sweepPitch,
+                                     float bladeSpin, boolean on, double clientTime, PoseStack poseStack,
+                                     MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        double engine = on ? Math.sin(clientTime * 2.0D + partialTick) : 0.0D;
         poseStack.pushPose();
         applyAutosawTransform(poseStack);
-        renderAutosawParts(machine.autosawYaw(partialTick), 80.0D - machine.autosawPitch(partialTick), machine.autosawSpin(partialTick), engine,
+        renderAutosawParts(sweepYaw, 80.0D - sweepPitch, bladeSpin, engine,
                 state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
-    /** Direct transform port of RenderSawmill#renderCommon. */
-    private static void renderSawmill(LegacyMachineBlockEntity machine, float partialTick, PoseStack poseStack,
-                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
-        float rotation = machine.sawmillRotation() + machine.sawmillRotationSpeed() * partialTick;
+    /**
+     * Direct port of RenderSawmill#renderCommon. The dedicated sawmill renderer
+     * supplies the synced rotation, its speed and the blade presence.
+     */
+    static void renderSawmillMachine(BlockState state, float partialTick, float rotation, float rotationSpeed,
+                                     boolean hasBlade, PoseStack poseStack,
+                                     MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        float interpolated = rotation + rotationSpeed * partialTick;
         poseStack.pushPose();
         applySawmillTransform(poseStack, sawmillFacing(state));
-        renderSawmillParts(rotation, machine.sawmillHasBlade(), state, poseStack, bufferSource, packedLight, packedOverlay);
+        renderSawmillParts(interpolated, hasBlade, state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
     }
 
@@ -1429,16 +1448,18 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
         poseStack.popPose();
     }
 
-    /** Direct port of RenderRTG: the connector is shown only on a connected face. */
-    private static void renderRtg(LegacyMachineBlockEntity machine, PoseStack poseStack,
-                                  MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = machine.getBlockState();
+    /**
+     * Direct port of RenderRTG geometry. The connector mask is supplied by the
+     * machine's own render snapshot, so this static entry point is shared by the
+     * dedicated RTG block entity renderer.
+     */
+    public static void renderRtgParts(BlockState state, int connectorMask, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         applyRtgTransform(poseStack);
         STATIC_MESHES.render(RTG_GEN, poseStack, state, packedLight, packedOverlay);
-        LegacyMachineBlockEntity.RenderNeighborSnapshot neighbors = machine.renderNeighborSnapshot();
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            if (neighbors.rtgConnector(direction)) {
+            if ((connectorMask & 1 << direction.ordinal()) != 0) {
                 poseStack.pushPose();
                 applyRtgConnectorTransform(poseStack, direction);
                 STATIC_MESHES.render(RTG_CONNECTOR, poseStack, state, packedLight, packedOverlay);
@@ -1632,6 +1653,18 @@ public final class LegacyMachineBlockEntityRenderer implements LongRangeBlockEnt
             case SOUTH -> { }
             case EAST -> poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
             case UP, DOWN -> throw new IllegalArgumentException("Missile assembly facing must be horizontal: " + facing);
+        }
+    }
+
+    /** RenderRocketAssembly uses the missile-assembly metadata rotation, but starts two blocks lower. */
+    private static void applyRocketAssemblyTransform(PoseStack poseStack, Direction facing) {
+        poseStack.translate(0.5D, -2.0D, 0.5D);
+        switch (facing) {
+            case NORTH -> poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+            case WEST -> poseStack.mulPose(Axis.YP.rotationDegrees(270.0F));
+            case SOUTH -> { }
+            case EAST -> poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            case UP, DOWN -> throw new IllegalArgumentException("Rocket assembly facing must be horizontal: " + facing);
         }
     }
 

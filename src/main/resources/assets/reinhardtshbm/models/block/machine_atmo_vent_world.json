@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "reinhardtshbm:models/obj/machines/atmo_vent.obj",
+  "mtl_override": "reinhardtshbm:models/obj/machines/compressor.mtl",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "textures": {
+    "particle": "reinhardtshbm:models/machines/atmo_vent"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.bloodfuel",
+  "duration": 250,
+  "power": 1000,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "ammonia", "amount": 350, "pressure": 1, "pressure_528_only": true },
+    { "fluid": "blood", "amount": 800, "pressure": 2, "pressure_528_only": true }
+  ],
+  "output_items": [],
+  "output_fluids": [ { "fluid": "bloodgas", "amount": 1000 } ]
+}

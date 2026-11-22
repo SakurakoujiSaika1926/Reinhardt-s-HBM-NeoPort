@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": [
+      { "model": "reinhardtshbm:block/tumor_base", "weight": 4 },
+      { "model": "reinhardtshbm:block/tumor_base2", "weight": 2 },
+      { "model": "reinhardtshbm:block/tumor_base3", "weight": 2 },
+      { "model": "reinhardtshbm:block/tumor_flesh", "weight": 1 }
+    ]
+  }
+}

@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -30,7 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, RttyValueProvider, RttyInteractive {
-    private static final String[] LEGACY_EXHAUST_FLUIDS = {"smoke", "smoke_leaded", "smoke_poison"};
+    private static final String[] EXHAUST_FLUIDS = {"smoke", "smoke_leaded", "smoke_poison", "flue"};
 
     private HbmFluidDefinition type = HbmFluids.none();
     private boolean open = true;
@@ -113,7 +114,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, 
             return false;
         }
         if (isExhaustPipe()) {
-            return isLegacyExhaustFluid(fluid);
+            return isExhaustFluid(fluid);
         }
         return this.type == fluid;
     }
@@ -138,8 +139,8 @@ public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, 
             return List.of();
         }
         if (isExhaustPipe()) {
-            ArrayList<HbmFluidDefinition> fluids = new ArrayList<>(LEGACY_EXHAUST_FLUIDS.length);
-            for (String name : LEGACY_EXHAUST_FLUIDS) {
+            ArrayList<HbmFluidDefinition> fluids = new ArrayList<>(EXHAUST_FLUIDS.length);
+            for (String name : EXHAUST_FLUIDS) {
                 HbmFluids.byName(name).filter(fluid -> !fluid.isNone()).ifPresent(fluids::add);
             }
             return fluids;
@@ -147,7 +148,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, 
         return this.type.isNone() ? List.of() : List.of(this.type);
     }
 
-    public static boolean isLegacyExhaustFluid(HbmFluidDefinition fluid) {
+    public static boolean isExhaustFluid(HbmFluidDefinition fluid) {
         if (fluid == null) {
             return false;
         }
@@ -157,8 +158,8 @@ public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, 
         };
     }
 
-    public static HbmFluidDefinition defaultLegacyExhaustFluid() {
-        return HbmFluids.byName(LEGACY_EXHAUST_FLUIDS[0]).orElse(HbmFluids.none());
+    public static HbmFluidDefinition defaultExhaustFluid() {
+        return HbmFluids.byName(EXHAUST_FLUIDS[0]).orElse(HbmFluids.none());
     }
 
     public IFluidHandler fluidHandler(@Nullable Direction side) {
@@ -279,6 +280,16 @@ public class FluidPipeBlockEntity extends BlockEntity implements FluidCopiable, 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider registries) {
+        super.onDataPacket(connection, packet, registries);
+        if (this.level != null && this.level.isClientSide) {
+            BlockState state = getBlockState();
+            this.level.sendBlockUpdated(this.worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override

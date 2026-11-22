@@ -56,34 +56,38 @@ public class HbmHeavyDoorBlockItem extends BlockItem {
     }
 
     private static final class CoreContext extends BlockPlaceContext implements HbmHeavyDoorBlock.PrecomputedDoorPlacement {
-        private final BlockPos corePos;
         private final Direction facing;
 
         private CoreContext(BlockPlaceContext original, BlockPos corePos, Direction facing) {
-            super(original);
-            this.corePos = corePos;
+            // Carry the anchor through the hit result: BlockPlaceContext calls
+            // canBeReplaced(this) inside its constructor, before this class's
+            // fields are assigned, and foreign implementations may read
+            // getClickedPos() from there.
+            super(original.getLevel(), original.getPlayer(), original.getHand(), original.getItemInHand(),
+                    LargeMachinePlacement.retargetedHit(original, corePos));
             this.facing = facing;
         }
 
         @Override
         public BlockPos getClickedPos() {
-            return this.corePos;
+            return getHitResult().getBlockPos();
         }
 
         @Override
         public Direction getHorizontalDirection() {
-            return this.facing;
+            // During the superclass constructor this field is still null.
+            return this.facing != null ? this.facing : super.getHorizontalDirection();
         }
 
         @Override
         public Direction hbmDoorFacing() {
-            return this.facing;
+            return this.facing != null ? this.facing : super.getHorizontalDirection();
         }
 
         @Override
         public boolean canPlace() {
             Level level = this.getLevel();
-            return level.getBlockState(this.corePos).canBeReplaced(this);
+            return level.getBlockState(this.getClickedPos()).canBeReplaced(this);
         }
     }
 }

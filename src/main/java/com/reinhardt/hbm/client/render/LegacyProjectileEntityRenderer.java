@@ -7,7 +7,7 @@ import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.entity.LegacyArtilleryShellEntity;
 import com.reinhardt.hbm.entity.LegacyBulletEntity;
 import com.reinhardt.hbm.entity.LegacyHimarsRocketEntity;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.item.StandardAmmoItem;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.LightTexture;
@@ -28,13 +28,13 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 public final class LegacyProjectileEntityRenderer {
     private static final ModelResourceLocation RICHARD_MISSILE = MachineModelRenderer.standalone("entity/legacy_richard_missile");
     private static final ModelResourceLocation ARTILLERY = MachineModelRenderer.standalone("entity/legacy_artillery_shell");
-    private static final ModelResourceLocation[] HIMARS_MODELS = new ModelResourceLocation[LegacyProjectileUtil.HimarsType.values().length];
+    private static final ModelResourceLocation[] HIMARS_MODELS = new ModelResourceLocation[ProjectileUtil.HimarsType.values().length];
     private static final BlockState RENDER_STATE = Blocks.STONE.defaultBlockState();
-    private static final LegacyEntityObjMesh PROJECTILE_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh PROJECTILE_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/projectiles/projectiles.obj"));
-    private static final LegacyEntityObjMesh RICHARD_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh RICHARD_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/weapons/missile_launcher.obj"));
-    private static final LegacyEntityObjMesh HIMARS_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh HIMARS_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/turrets/turret_himars.obj"));
     private static final double RICHARD_RADIUS = buildRichardRadius();
     private static final double ARTILLERY_RADIUS = buildArtilleryRadius();
@@ -44,7 +44,7 @@ public final class LegacyProjectileEntityRenderer {
             HIMARS_BOUNDS_MODEL.maximumGroupFaceRadius("RocketSingle"));
 
     static {
-        for (LegacyProjectileUtil.HimarsType type : LegacyProjectileUtil.HimarsType.values()) {
+        for (ProjectileUtil.HimarsType type : ProjectileUtil.HimarsType.values()) {
             HIMARS_MODELS[type.modelData()] = MachineModelRenderer.standalone("entity/legacy_himars_" + type.id());
         }
     }

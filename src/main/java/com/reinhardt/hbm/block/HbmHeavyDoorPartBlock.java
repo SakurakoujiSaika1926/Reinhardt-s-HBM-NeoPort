@@ -1,7 +1,8 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.blockentity.HbmHeavyDoorBlockEntity;
 import com.reinhardt.hbm.blockentity.HbmHeavyDoorPartBlockEntity;
+import com.reinhardt.hbm.blockentity.HbmHeavyDoorBlockEntity;
+import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -15,6 +16,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -39,6 +42,39 @@ public class HbmHeavyDoorPartBlock extends Block implements EntityBlock {
         return new HbmHeavyDoorPartBlockEntity(pos, state);
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
+        if (blockEntityType != HbmBlockEntities.HEAVY_DOOR_PART.get()) {
+            return null;
+        }
+        return (tickerLevel, pos, tickerState, blockEntity) -> HbmHeavyDoorPartBlockEntity.tick(
+                tickerLevel,
+                pos,
+                tickerState,
+                (HbmHeavyDoorPartBlockEntity) blockEntity
+        );
+    }
+
+    /**
+     * Returns whether this part's saved core/local link still describes a
+     * position in that door's actual footprint. A stale link can otherwise
+     * make a leftover dummy borrow the collision shape of an unrelated door.
+     */
+    public static BlockPos expectedLocalOffset(BlockGetter level, BlockPos pos, BlockPos corePos) {
+        BlockState coreState = level.getBlockState(corePos);
+        if (!(coreState.getBlock() instanceof HbmHeavyDoorBlock)
+                || !(level.getBlockEntity(corePos) instanceof HbmHeavyDoorBlockEntity door)) {
+            return null;
+        }
+        return door.expectedPartLocalOffset(pos);
+    }
+
+    public static boolean hasValidCoreLink(BlockGetter level, BlockPos pos, HbmHeavyDoorPartBlockEntity part) {
+        BlockPos expectedLocalOffset = expectedLocalOffset(level, pos, part.corePos());
+        return expectedLocalOffset != null && expectedLocalOffset.equals(part.localOffset());
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapeFor(state, level, pos, false);
@@ -56,14 +92,26 @@ public class HbmHeavyDoorPartBlock extends Block implements EntityBlock {
             // solid camera-blocking cube.
             return Shapes.empty();
         }
+        if (!hasValidCoreLink(level, pos, part)) {
+            return Shapes.empty();
+        }
         BlockState coreState = level.getBlockState(part.corePos());
         if (!(coreState.getBlock() instanceof HbmHeavyDoorBlock doorBlock)) {
             return Shapes.empty();
         }
-        if (!(level.getBlockEntity(part.corePos()) instanceof HbmHeavyDoorBlockEntity door)) {
-            return Shapes.empty();
-        }
-        boolean open = state.getValue(EXTRA) || door.isOpenForCollision();
+        /*
+         * A heavy door does not switch its entire footprint to its open
+         * collision map the moment its controller begins moving.  The legacy
+         * dummy blocks carried their own "extra" bit and the controller
+         * toggled that bit one column at a time as the panel travelled.
+         *
+         * Consulting the controller state here made every part look open as
+         * soon as STATE_OPENING was set.  Most open shapes are deliberately
+         * empty, so the visible moving panel could be walked through.  Keep
+         * the collision state on the part itself; this also makes the
+         * collision front advance exactly with the old opening ranges.
+         */
+        boolean open = state.getValue(EXTRA);
         BlockPos corePos = part.corePos();
         BlockPos worldRelative = new BlockPos(
                 pos.getX() - corePos.getX(),
@@ -179,6 +227,7 @@ public class HbmHeavyDoorPartBlock extends Block implements EntityBlock {
                 && level.getBlockEntity(pos) instanceof HbmHeavyDoorPartBlockEntity part) {
             BlockPos corePos = part.corePos();
             if (!corePos.equals(pos)
+                    && hasValidCoreLink(level, pos, part)
                     && level.getBlockState(corePos).getBlock() instanceof HbmHeavyDoorBlock) {
                 level.destroyBlock(corePos, part.consumeDropCoreWhenRemoved());
             }

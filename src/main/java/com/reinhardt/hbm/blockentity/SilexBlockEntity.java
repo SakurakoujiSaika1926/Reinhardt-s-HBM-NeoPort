@@ -7,7 +7,6 @@ import com.reinhardt.hbm.fluid.HbmFluidTank;
 import com.reinhardt.hbm.item.FluidIconItem;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.HbmFluidContainerItem;
-import com.reinhardt.hbm.item.InfiniteFluidContainerItem;
 import com.reinhardt.hbm.menu.SilexMenu;
 import com.reinhardt.hbm.recipe.SilexRecipe;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
@@ -551,8 +550,8 @@ public class SilexBlockEntity extends BlockEntity implements MachineInventory, W
         if (stack.isEmpty()) {
             return false;
         }
-        if (stack.getItem() instanceof InfiniteFluidContainerItem infinite) {
-            return infinite.sourceFor(this.tank) == this.tank.type() && !this.tank.type().isNone();
+        if (HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)) {
+            return true;
         }
         if (stack.getItem() instanceof HbmFluidContainerItem item && item.isFilledContainer()) {
             return HbmFluidContainerItem.fluid(stack) == this.tank.type()

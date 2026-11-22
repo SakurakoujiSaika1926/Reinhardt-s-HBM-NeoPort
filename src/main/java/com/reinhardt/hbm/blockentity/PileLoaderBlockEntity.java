@@ -142,6 +142,14 @@ public final class PileLoaderBlockEntity extends PileMk2DeviceBlockEntity implem
         return items.get(SLOT_ROD);
     }
 
+    /**
+     * True while the loader is performing its old two-stroke insertion cycle.
+     * Kept public for the client-side Chicago Pile status overlay.
+     */
+    public boolean isLoading() {
+        return loading;
+    }
+
     public ItemStack channelStack() {
         return channelStack;
     }

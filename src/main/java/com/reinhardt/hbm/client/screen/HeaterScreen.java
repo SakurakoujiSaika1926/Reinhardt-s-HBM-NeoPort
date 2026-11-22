@@ -6,7 +6,9 @@ import com.reinhardt.hbm.blockentity.HeaterBlockEntity;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.menu.HeaterMenu;
 import com.reinhardt.hbm.network.HeatExchangerControlPayload;
+import com.reinhardt.hbm.network.OilburnerRatePayload;
 import com.reinhardt.hbm.network.ToggleHeaterPayload;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.EditBox;
 import com.reinhardt.hbm.util.HbmFluidTooltip;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.Locale;
 
 public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
     private static final ResourceLocation FIREBOX = ReinhardtsHBM.id("textures/gui/machine/gui_firebox.png");
@@ -32,6 +35,11 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
     private static final int OILBURNER_TOGGLE_Y = 54;
     private static final int OILBURNER_TOGGLE_WIDTH = 16;
     private static final int OILBURNER_TOGGLE_HEIGHT = 14;
+    private static final int OILBURNER_SLIDER_X = 70;
+    private static final int OILBURNER_SLIDER_Y = 23;
+    private static final int OILBURNER_SLIDER_TRACK_WIDTH = 36;
+    private int selectedBurnRate;
+    private boolean draggingBurnRate;
     private EditBox heatExchangerAmountField;
     private EditBox heatExchangerDelayField;
 
@@ -40,6 +48,7 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
         this.imageWidth = 176;
         this.imageHeight = menu.isOilburnerLayout() ? OILBURNER_HEIGHT : menu.isHeatExchangerLayout() ? HEATEX_HEIGHT : COMMON_HEIGHT;
         this.inventoryLabelY = this.imageHeight - 96 + 2;
+        this.selectedBurnRate = menu.setting();
     }
 
     @Override
@@ -147,6 +156,13 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
                 guiGraphics.blit(texture, this.leftPos + 79, this.topPos + 34, 176, 0, 18, 18);
             }
         }
+
+        int maxBurnRate = Math.max(1, this.menu.maxBurnRate());
+        int burnRate = this.draggingBurnRate ? this.selectedBurnRate : this.menu.setting();
+        int sliderOffset = maxBurnRate <= 1 ? 0
+                : (Math.max(1, Math.min(maxBurnRate, burnRate)) - 1) * 32 / (maxBurnRate - 1);
+        guiGraphics.blit(texture, this.leftPos + 71 + sliderOffset, this.topPos + OILBURNER_SLIDER_Y,
+                210, 14, 4, 8);
     }
 
     private void renderHeatExchangerBg(GuiGraphics guiGraphics) {
@@ -156,6 +172,20 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0
+                && this.menu.isOilburnerLayout()
+                && this.leftPos + OILBURNER_SLIDER_X <= mouseX
+                && this.leftPos + OILBURNER_SLIDER_X + OILBURNER_SLIDER_TRACK_WIDTH > mouseX
+                && this.topPos + OILBURNER_SLIDER_Y < mouseY
+                && this.topPos + OILBURNER_SLIDER_Y + 8 >= mouseY) {
+            this.selectedBurnRate = this.menu.setting();
+            this.draggingBurnRate = true;
+            updateBurnRate(mouseX);
+            if (this.minecraft != null) {
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            }
+            return true;
+        }
         if (button == 0
                 && this.menu.isOilburnerLayout()
                 && this.leftPos + OILBURNER_TOGGLE_X <= mouseX
@@ -171,6 +201,24 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.draggingBurnRate && button == 0) {
+            updateBurnRate(mouseX);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.draggingBurnRate && (button == 0 || button == 1)) {
+            this.draggingBurnRate = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
     private void renderOilburnerTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (isHovering(116, 17, 16, 52, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(this.font, List.of(Component.literal(
@@ -179,13 +227,29 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
         }
         if (isHovering(79, 34, 18, 18, mouseX, mouseY)) {
             int heatPerMillibucket = HeaterBlockEntity.flammableHeatPerMillibucket(this.menu.oilFluid());
+            long heatPerTick = (long) this.menu.setting() * heatPerMillibucket;
             guiGraphics.renderComponentTooltip(this.font, List.of(
-                    Component.literal(this.menu.setting() + " mB/t"),
-                    Component.literal((this.menu.setting() * heatPerMillibucket) + " TU/t")
+                    Component.literal(this.menu.setting() + " mB/t").withStyle(ChatFormatting.YELLOW),
+                    Component.literal(String.format(Locale.ROOT, "%,d TU/t", heatPerTick)).withStyle(ChatFormatting.YELLOW),
+                    Component.literal(String.format(Locale.ROOT, "%,d TU/s", heatPerTick * 20L)).withStyle(ChatFormatting.YELLOW)
             ), mouseX, mouseY);
+        }
+        if (isHovering(70, 54, 35, 15, mouseX, mouseY)) {
+            guiGraphics.renderComponentTooltip(this.font,
+                    List.of(Component.literal("Ignition")), mouseX, mouseY);
         }
         if (isHovering(44, 17, 16, 52, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(this.font, fluidTooltip(this.menu.oilFluid(), this.menu.oilAmount(), this.menu.oilCapacity()), mouseX, mouseY);
+        }
+        if (this.draggingBurnRate || isHovering(OILBURNER_SLIDER_X, OILBURNER_SLIDER_Y,
+                OILBURNER_SLIDER_TRACK_WIDTH, 8, mouseX, mouseY)) {
+            int tooltipX = (int) Math.max(this.leftPos + OILBURNER_SLIDER_X,
+                    Math.min(this.leftPos + OILBURNER_SLIDER_X + OILBURNER_SLIDER_TRACK_WIDTH, mouseX));
+            int tooltipY = (int) Math.max(this.topPos + OILBURNER_SLIDER_Y,
+                    Math.min(this.topPos + OILBURNER_SLIDER_Y + 8, mouseY));
+            int rate = this.draggingBurnRate ? this.selectedBurnRate : this.menu.setting();
+            guiGraphics.renderComponentTooltip(this.font,
+                    List.of(Component.literal(rate + " mB/t")), tooltipX, tooltipY);
         }
     }
 
@@ -227,6 +291,21 @@ public class HeaterScreen extends AbstractContainerScreen<HeaterMenu> {
         } catch (NumberFormatException ignored) {
             return Math.max(1, fallback);
         }
+    }
+
+    private static final int OILBURNER_TRACK_MAX_OFFSET = 32;
+
+    private void updateBurnRate(double mouseX) {
+        int maxBurnRate = Math.max(1, this.menu.maxBurnRate());
+        int trackPosition = (int) Math.max(0, Math.min(OILBURNER_TRACK_MAX_OFFSET,
+                mouseX - this.leftPos - OILBURNER_SLIDER_X));
+        int nextBurnRate = Math.max(HeaterBlockEntity.OILBURNER_MIN_BURN_RATE,
+                Math.min(maxBurnRate, trackPosition * maxBurnRate / OILBURNER_TRACK_MAX_OFFSET));
+        if (nextBurnRate == this.selectedBurnRate) {
+            return;
+        }
+        this.selectedBurnRate = nextBurnRate;
+        PacketDistributor.sendToServer(new OilburnerRatePayload(this.menu.blockPos(), nextBurnRate));
     }
 
     private void drawFluid(GuiGraphics graphics, int x, int bottomY, int width, int height, HbmFluidDefinition fluid) {

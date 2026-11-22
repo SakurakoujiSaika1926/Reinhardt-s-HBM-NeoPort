@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.redmud",
+  "output": { "fluid": "redmud", "amount": 50 },
+  "duration": 100,
+  "input1": { "fluid": "hcl", "amount": 1400 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:duna_sands" }, "count": 4 }
+}

@@ -11,6 +11,7 @@ import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -114,14 +115,24 @@ public final class PileMk2DeviceBlock extends Block implements EntityBlock {
 
         if (kind == Kind.LOADER && level.getBlockEntity(pos) instanceof PileLoaderBlockEntity loader) {
             if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-            if (loader.renderedLevel(1.0F) <= 0.0D && !stack.isEmpty()
-                    && PileRodMk2Item.isPileRod(stack) && loader.loadingStack().isEmpty()) {
-                loader.setItem(0, stack.copyWithCount(1));
-                if (!player.getAbilities().instabuild) stack.shrink(1);
-                level.playSound(null, pos, HbmSoundEvents.UPGRADE_PLUG.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            LoaderChannel channel = findLoaderChannel(level, pos, state);
+            if (channel == null) {
+                player.displayClientMessage(Component.translatable(
+                        "message.reinhardtshbm.pile_mk2.loader_no_channel"), true);
                 return ItemInteractionResult.CONSUME;
             }
-            loader.startLoading();
+            if (loader.renderedLevel(1.0F) <= 0.0D && !stack.isEmpty()
+                    && PileRodMk2Item.isPileRod(stack) && loader.loadingStack().isEmpty()) {
+                ItemStack staged = stack.copyWithCount(1);
+                loader.setItem(0, staged);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level.playSound(null, pos, HbmSoundEvents.UPGRADE_PLUG.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                player.displayClientMessage(Component.translatable(
+                        "message.reinhardtshbm.pile_mk2.loader_staged", staged.getHoverName(),
+                        channel.core().getFuelChannelNumber(channel.channel()) + 1), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            startLoader(player, loader, channel);
             return ItemInteractionResult.CONSUME;
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -132,9 +143,50 @@ public final class PileMk2DeviceBlock extends Block implements EntityBlock {
                                                 BlockHitResult hit) {
         if (kind != Kind.LOADER) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof PileLoaderBlockEntity loader) {
-            loader.startLoading();
+            LoaderChannel channel = findLoaderChannel(level, pos, state);
+            if (channel == null) {
+                player.displayClientMessage(Component.translatable(
+                        "message.reinhardtshbm.pile_mk2.loader_no_channel"), true);
+            } else {
+                startLoader(player, loader, channel);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * The upstream loader intentionally uses two clicks: one stages a rod and
+     * the next (or a redstone pulse) operates the actuator.  Modern clients
+     * lacked both the old look-overlay and any acknowledgement here, making a
+     * correctly staged neutron source look as if it had vanished.
+     */
+    private static void startLoader(Player player, PileLoaderBlockEntity loader, LoaderChannel channel) {
+        ItemStack staged = loader.loadingStack();
+        if (staged.isEmpty()) {
+            player.displayClientMessage(Component.translatable(
+                    "message.reinhardtshbm.pile_mk2.loader_empty"), true);
+            return;
+        }
+        if (loader.startLoading()) {
+            player.displayClientMessage(Component.translatable(
+                    "message.reinhardtshbm.pile_mk2.loader_loading", staged.getHoverName(),
+                    channel.core().getFuelChannelNumber(channel.channel()) + 1), true);
+        } else {
+            player.displayClientMessage(Component.translatable(
+                    "message.reinhardtshbm.pile_mk2.loader_busy"), true);
+        }
+    }
+
+    @Nullable
+    private static LoaderChannel findLoaderChannel(Level level, BlockPos loaderPos, BlockState loaderState) {
+        BlockPos entry = loaderPos.relative(loaderState.getValue(FACING).getOpposite());
+        PileMk2CoreBlockEntity core = PileMk2Block.findCore(level, entry);
+        if (core == null) return null;
+        PileMk2CoreBlockEntity.PileChannel channel = core.getFuelChannel(entry);
+        return channel == null ? null : new LoaderChannel(core, channel);
+    }
+
+    private record LoaderChannel(PileMk2CoreBlockEntity core, PileMk2CoreBlockEntity.PileChannel channel) {
     }
 
     @Override

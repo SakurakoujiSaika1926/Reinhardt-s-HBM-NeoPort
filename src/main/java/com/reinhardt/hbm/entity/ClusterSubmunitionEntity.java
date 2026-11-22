@@ -81,7 +81,7 @@ public final class ClusterSubmunitionEntity extends Entity {
         HitResult hit = entityHit != null ? entityHit : blockHit;
         if (hit.getType() != HitResult.Type.MISS) {
             setPos(hit.getLocation());
-            LegacyProjectileUtil.fixedDamageExplosion(level(), this, hit.getLocation(), 7.5F, 50.0F, true);
+            ProjectileUtil.fixedDamageExplosion(level(), this, hit.getLocation(), 7.5F, 50.0F, true);
             discard();
             return;
         }

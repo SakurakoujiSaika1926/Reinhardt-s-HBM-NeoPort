@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": { "type": "reinhardtshbm:less_bullshit_mode", "feature": "simple_centrifuge" }
+    }
+  ],
+  "type": "reinhardtshbm:centrifuge",
+  "group": "centrifuge",
+  "ingredient": { "tag": "c:ores/nickel" },
+  "input_count": 1,
+  "results": [
+    { "id": "reinhardtshbm:powder_nickel" },
+    { "id": "reinhardtshbm:powder_nickel" },
+    { "id": "reinhardtshbm:sulfur" },
+    { "id": "reinhardtshbm:powder_iron" }
+  ]
+}

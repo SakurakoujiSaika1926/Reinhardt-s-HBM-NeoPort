@@ -1,0 +1,14 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.butter",
+  "duration": 100,
+  "power": 100,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "emilk", "amount": 1000 }
+  ],
+  "output_items": [
+    { "id": "reinhardtshbm:butter", "count": 1 }
+  ],
+  "output_fluids": []
+}

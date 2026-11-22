@@ -4,7 +4,9 @@ import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public final class HbmConfig {
     public static final ModConfigSpec SPEC;
@@ -51,6 +53,8 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue CONVEYOR_CRAM_MAX;
     public static final ModConfigSpec.BooleanValue CONVEYOR_CRAM_EXPLODE;
     public static final ModConfigSpec.BooleanValue ULTRA_LARP_MODE;
+    public static final ModConfigSpec.IntValue ICF_LASER_CAPACITOR_POWER;
+    public static final ModConfigSpec.IntValue ICF_LASER_TURBO_POWER;
     public static final ModConfigSpec.IntValue INDUSTRIAL_TURBINE_INPUT_CAPACITY;
     public static final ModConfigSpec.IntValue INDUSTRIAL_TURBINE_OUTPUT_CAPACITY;
     public static final ModConfigSpec.DoubleValue INDUSTRIAL_TURBINE_EFFICIENCY;
@@ -84,6 +88,8 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue RADAR_ALTITUDE;
     public static final ModConfigSpec.IntValue RADAR_CHUNK_LOAD_CAP;
     public static final ModConfigSpec.BooleanValue RADAR_GENERATE_CHUNKS;
+    /** Keeps a placed fracking tower's controller chunk ticking while no player is nearby. */
+    public static final ModConfigSpec.BooleanValue FRACKING_TOWER_CHUNK_LOADING;
     public static final ModConfigSpec.IntValue CIWS_ACCURACY;
     /** 1.7.10 BombConfig.fatmanRadius; used by the atomic bomber payload. */
     public static final ModConfigSpec.IntValue FATMAN_RADIUS;
@@ -181,6 +187,7 @@ public final class HbmConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends Integer>> GLYPHID_NUCLEAR_CHANCE;
     public static final ModConfigSpec.BooleanValue ENABLE_STAT_REREGISTERING;
     public static final ModConfigSpec.BooleanValue ENABLE_DUCKS;
+    public static final ModConfigSpec.BooleanValue ENABLE_MUN_COWS;
     public static final ModConfigSpec.BooleanValue ENABLE_MOB_GEAR;
     public static final ModConfigSpec.BooleanValue ENABLE_MASK_MAN;
     public static final ModConfigSpec.IntValue MASK_MAN_DELAY;
@@ -242,6 +249,15 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue OIL_DEPOSIT_DRY_BIOME_DIVISOR;
     public static final ModConfigSpec.IntValue OIL_DEPOSIT_MIN_RADIUS;
     public static final ModConfigSpec.IntValue OIL_DEPOSIT_MAX_RADIUS;
+    public static final ModConfigSpec.IntValue TEKTO_OIL_DEPOSIT_SPAWN_RATE;
+    public static final ModConfigSpec.IntValue TEKTO_OIL_PER_DEPOSIT;
+    public static final ModConfigSpec.IntValue TEKTO_GAS_PER_DEPOSIT_MIN;
+    public static final ModConfigSpec.IntValue TEKTO_GAS_PER_DEPOSIT_MAX;
+    public static final ModConfigSpec.DoubleValue TEKTO_OIL_DRAIN_CHANCE;
+    public static final ModConfigSpec.IntValue TEKTO_BEDROCK_OIL_DEPOSIT_SPAWN_RATE;
+    public static final ModConfigSpec.IntValue TEKTO_BEDROCK_OIL_PER_DEPOSIT;
+    public static final ModConfigSpec.IntValue TEKTO_BEDROCK_GAS_PER_DEPOSIT_MIN;
+    public static final ModConfigSpec.IntValue TEKTO_BEDROCK_GAS_PER_DEPOSIT_MAX;
 
     public static final ModConfigSpec.BooleanValue GENERATE_OIL_SAND_DEPOSITS;
     public static final ModConfigSpec.IntValue OIL_SAND_DEPOSIT_SPAWN_RATE;
@@ -260,12 +276,18 @@ public final class HbmConfig {
     public static final ModConfigSpec.IntValue BEDROCK_OIL_POROUS_MIN_Y;
     public static final ModConfigSpec.IntValue BEDROCK_OIL_POROUS_Y_VARIANCE;
     public static final ModConfigSpec.BooleanValue GENERATE_BEDROCK_ORES;
+    public static final ModConfigSpec.BooleanValue NEW_BEDROCK_ORES;
     public static final ModConfigSpec.IntValue BEDROCK_ORE_SPAWN_RATE;
+    public static final Map<String, ModConfigSpec.IntValue> BEDROCK_ORE_CLASSIC_WEIGHTS;
+    /** Legacy 1.7.10 space dimension IDs used only as stable celestial ore noise salts. */
+    public static final Map<String, ModConfigSpec.IntValue> BEDROCK_ORE_LEGACY_NOISE_SALTS;
     public static final ModConfigSpec.IntValue BEDROCK_ORE_NETHER_GLOWSTONE_WEIGHT;
     public static final ModConfigSpec.IntValue BEDROCK_ORE_NETHER_PHOSPHORUS_WEIGHT;
     public static final ModConfigSpec.IntValue BEDROCK_ORE_NETHER_QUARTZ_WEIGHT;
     public static final ModConfigSpec.IntValue METEORITE_SPAWN;
     public static final ModConfigSpec.IntValue CHLORINE_GEYSER_SPAWN_RATE;
+    /** Modern opt-in equivalent of the 1.7.10 {@code WorldTypeTeleport.martian}. */
+    public static final ModConfigSpec.BooleanValue ENABLE_MARTIAN_START;
     public static final ModConfigSpec.BooleanValue ENABLE_METEOR_STRIKES;
     public static final ModConfigSpec.BooleanValue ENABLE_METEOR_SHOWERS;
     public static final ModConfigSpec.BooleanValue ENABLE_METEOR_TAILS;
@@ -424,8 +446,8 @@ public final class HbmConfig {
         builder.push("recipes");
         ENABLE_INFINITE_WATER_TANK_RECIPES = builder
                 .comment(
-                        "是否注册无限水罐、无限水罐 Mk2 及其制造配方。已有水泵的生存环境建议保持关闭；默认：false。",
-                        "Register the Infinite Water Tank, Infinite Water Tank Mk2 and their crafting recipes. Default: false."
+                        "是否在流体创造栏显示无限水罐、无限水罐 Mk2 并启用其制造配方。已有水泵的生存环境建议保持关闭；默认：false。",
+                        "Show the Infinite Water Tank and Mk2 in the Fluids tab and enable their crafting recipes. Default: false."
                 )
                 .define("enableInfiniteWaterTankRecipes", false);
         builder.pop();
@@ -479,6 +501,15 @@ public final class HbmConfig {
         ULTRA_LARP_MODE = builder
                 .comment("启用后，大型工业门只能由红石控制；水密门仍可手动开关。HBM 1.7.10 最新版默认：false。")
                 .define("ultraLarpMode", false);
+        builder.pop();
+
+        builder.push("icfLaser");
+        ICF_LASER_CAPACITOR_POWER = builder
+                .comment("ICF 激光器每个有效电容器提供的最大能量。HBM 1.7.10 默认：2500000 HE。")
+                .defineInRange("capacitorPower", 2_500_000, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        ICF_LASER_TURBO_POWER = builder
+                .comment("ICF 激光器涡轮增压器附加能量。HBM 1.7.10 默认：5000000 HE。")
+                .defineInRange("turboPower", 5_000_000, Integer.MIN_VALUE, Integer.MAX_VALUE);
         builder.pop();
 
         builder.push("industrialTurbine");
@@ -596,6 +627,13 @@ public final class HbmConfig {
         RADAR_GENERATE_CHUNKS = builder
                 .comment("雷达地形图是否允许生成此前不存在的区块。1.7.10 默认值：false。")
                 .define("generateChunks", false);
+        builder.pop();
+
+        builder.push("frackingTower");
+        FRACKING_TOWER_CHUNK_LOADING = builder
+                .comment("水力压裂塔是否在玩家远离时持续加载并 tick 其控制器所在区块。"
+                        + "仅加载塔的核心区块；拆除塔会立即释放票据，运行中关闭此项会在一秒内释放。默认值：true。")
+                .define("chunkLoading", true);
         builder.pop();
 
         builder.push("weapons");
@@ -841,6 +879,9 @@ public final class HbmConfig {
         ENABLE_DUCKS = builder
                 .comment("Whether pressing O may spawn the one-time duck. HBM 1.7.10 default: true.")
                 .define("enableDucks", true);
+        ENABLE_MUN_COWS = builder
+                .comment("Whether Mun cows may naturally spawn on the Mun. HBM 1.7.10 default: true.")
+                .define("enableMunCows", true);
         ENABLE_MOB_GEAR = builder
                 .comment("Whether naturally spawned legacy zombies and skeletons receive their 1.7.10 equipment pools. Default: true.")
                 .define("enableMobGear", true);
@@ -1037,6 +1078,34 @@ public final class HbmConfig {
                 .comment("油田最大半径。HBM 1.7.10 默认：16。")
                 .defineInRange("oilDepositMaxRadius", 16, 1, 128);
 
+        TEKTO_OIL_DEPOSIT_SPAWN_RATE = builder
+                .comment("Tekto 原油油泡生成间隔；设为 0 可关闭。HBM 1.7.10 WorldConfig.tektoOilSpawn 默认：100。")
+                .defineInRange("tektoOilDepositSpawnRate", 100, 0, 1_000_000);
+        TEKTO_OIL_PER_DEPOSIT = builder
+                .comment("开采 Tekto 原油油泡时产出的 TCRUDE。HBM 1.7.10 WorldConfig.tektoOilPerDeposit 默认：500 mB。")
+                .defineInRange("tektoOilPerDeposit", 500, 0, 1_000_000);
+        TEKTO_GAS_PER_DEPOSIT_MIN = builder
+                .comment("每个 Tekto 原油油泡的 HGAS 最小产量。HBM 1.7.10 默认：100 mB。")
+                .defineInRange("tektoGasPerDepositMin", 100, 0, 1_000_000);
+        TEKTO_GAS_PER_DEPOSIT_MAX = builder
+                .comment("每个 Tekto 原油油泡的 HGAS 最大产量。HBM 1.7.10 默认：500 mB。")
+                .defineInRange("tektoGasPerDepositMax", 500, 0, 1_000_000);
+        TEKTO_OIL_DRAIN_CHANCE = builder
+                .comment("每次开采后 Tekto 原油油泡变为空油岩的概率。HBM 1.7.10 默认：0.05。")
+                .defineInRange("tektoOilDrainChance", 0.05D, 0.0D, 1.0D);
+        TEKTO_BEDROCK_OIL_DEPOSIT_SPAWN_RATE = builder
+                .comment("Tekto 基岩油田生成间隔；设为 0 可关闭。HBM 1.7.10 WorldConfig.tektoBedrockOilSpawn 默认：200。")
+                .defineInRange("tektoBedrockOilDepositSpawnRate", 200, 0, 1_000_000);
+        TEKTO_BEDROCK_OIL_PER_DEPOSIT = builder
+                .comment("开采 Tekto 基岩油田时产出的 TCRUDE。HBM 1.7.10 默认：100 mB。")
+                .defineInRange("tektoBedrockOilPerDeposit", 100, 0, 1_000_000);
+        TEKTO_BEDROCK_GAS_PER_DEPOSIT_MIN = builder
+                .comment("每个 Tekto 基岩油块的 HGAS 最小产量。HBM 1.7.10 默认：10 mB。")
+                .defineInRange("tektoBedrockGasPerDepositMin", 10, 0, 1_000_000);
+        TEKTO_BEDROCK_GAS_PER_DEPOSIT_MAX = builder
+                .comment("每个 Tekto 基岩油块的 HGAS 最大产量。HBM 1.7.10 默认：50 mB。")
+                .defineInRange("tektoBedrockGasPerDepositMax", 50, 0, 1_000_000);
+
         GENERATE_OIL_SAND_DEPOSITS = builder
                 .comment("是否生成油砂矿床。HBM 1.7.10 硬编码启用。")
                 .define("generateOilSandDeposits", true);
@@ -1086,9 +1155,44 @@ public final class HbmConfig {
         GENERATE_BEDROCK_ORES = builder
                 .comment("是否生成通用基岩矿。HBM 1.7.10 默认：true。")
                 .define("generateBedrockOres", true);
+        NEW_BEDROCK_ORES = builder
+                .comment("启用新式通用基岩矿丰度机制；关闭后使用本移植额外提供的加权单矿种模式（每 3 个区块尝试一次）。普通 HBM 1.7.10 最新代码没有对应开关；默认：true。")
+                .define("newBedrockOres", true);
         BEDROCK_ORE_SPAWN_RATE = builder
                 .comment("通用基岩矿生成间隔，数值越大越稀有。HBM 1.7.10 默认：10。")
                 .defineInRange("bedrockOreSpawnRate", 10, 1, 1_000_000);
+        Map<String, ModConfigSpec.IntValue> classicWeights = new LinkedHashMap<>();
+        classicWeights.put("iron", bedrockOreWeight(builder, "bedrockIronWeight", 100));
+        classicWeights.put("copper", bedrockOreWeight(builder, "bedrockCopperWeight", 200));
+        classicWeights.put("borax", bedrockOreWeight(builder, "bedrockBoraxWeight", 50));
+        classicWeights.put("chlorocalcite", bedrockOreWeight(builder, "bedrockChlorocalciteWeight", 35));
+        classicWeights.put("asbestos", bedrockOreWeight(builder, "bedrockAsbestosWeight", 50));
+        classicWeights.put("niobium", bedrockOreWeight(builder, "bedrockNiobiumWeight", 50));
+        classicWeights.put("neodymium", bedrockOreWeight(builder, "bedrockNeodymiumWeight", 50));
+        classicWeights.put("titanium", bedrockOreWeight(builder, "bedrockTitaniumWeight", 100));
+        classicWeights.put("tungsten", bedrockOreWeight(builder, "bedrockTungstenWeight", 100));
+        classicWeights.put("gold", bedrockOreWeight(builder, "bedrockGoldWeight", 50));
+        classicWeights.put("uranium", bedrockOreWeight(builder, "bedrockUraniumWeight", 35));
+        classicWeights.put("thorium", bedrockOreWeight(builder, "bedrockThoriumWeight", 50));
+        classicWeights.put("fluorite", bedrockOreWeight(builder, "bedrockFluoriteWeight", 50));
+        classicWeights.put("coal", bedrockOreWeight(builder, "bedrockCoalWeight", 200));
+        classicWeights.put("niter", bedrockOreWeight(builder, "bedrockNiterWeight", 50));
+        classicWeights.put("redstone", bedrockOreWeight(builder, "bedrockRedstoneWeight", 50));
+        classicWeights.put("emerald", bedrockOreWeight(builder, "bedrockEmeraldWeight", 50));
+        classicWeights.put("rare_earth", bedrockOreWeight(builder, "bedrockRareEarthWeight", 50));
+        classicWeights.put("bauxite", bedrockOreWeight(builder, "bedrockBauxiteWeight", 100));
+        BEDROCK_ORE_CLASSIC_WEIGHTS = Map.copyOf(classicWeights);
+        Map<String, ModConfigSpec.IntValue> celestialNoiseSalts = new LinkedHashMap<>();
+        celestialNoiseSalts.put("mun", bedrockOreNoiseSalt(builder, "Mun", 413_015));
+        celestialNoiseSalts.put("duna", bedrockOreNoiseSalt(builder, "Duna", 413_016));
+        celestialNoiseSalts.put("ike", bedrockOreNoiseSalt(builder, "Ike", 413_017));
+        celestialNoiseSalts.put("eve", bedrockOreNoiseSalt(builder, "Eve", 413_018));
+        celestialNoiseSalts.put("dres", bedrockOreNoiseSalt(builder, "Dres", 413_019));
+        celestialNoiseSalts.put("moho", bedrockOreNoiseSalt(builder, "Moho", 413_020));
+        celestialNoiseSalts.put("minmus", bedrockOreNoiseSalt(builder, "Minmus", 413_021));
+        celestialNoiseSalts.put("laythe", bedrockOreNoiseSalt(builder, "Laythe", 413_022));
+        celestialNoiseSalts.put("tekto", bedrockOreNoiseSalt(builder, "Tekto", 413_024));
+        BEDROCK_ORE_LEGACY_NOISE_SALTS = Map.copyOf(celestialNoiseSalts);
         BEDROCK_ORE_NETHER_GLOWSTONE_WEIGHT = builder
                 .comment("下界荧石通用基岩矿的生成权重。HBM 1.7.10 默认：100。")
                 .defineInRange("bedrockOreNetherGlowstoneWeight", 100, 0, 1_000_000);
@@ -1108,6 +1212,12 @@ public final class HbmConfig {
         CHLORINE_GEYSER_SPAWN_RATE = builder
                 .comment("氯气间歇泉生成间隔，数值表示平均每多少个平原区块尝试生成一次；设置为 0 可禁用。默认与 HBM 1.7.10 一致：3000。")
                 .defineInRange("chlorineGeyserSpawnRate", 3000, 0, 1_000_000);
+        builder.pop();
+
+        builder.push("spaceTravel");
+        ENABLE_MARTIAN_START = builder
+                .comment("启用 1.7.10 WorldTypeTeleport.martian 的现代等价入口：每名玩家首次登录会被送往 Duna 原点，并在原点生成旧版 martian-base。默认关闭，避免改变普通世界的初始出生维度。")
+                .define("enableMartianStart", false);
         builder.pop();
 
         builder.push("meteors");
@@ -1270,6 +1380,32 @@ public final class HbmConfig {
                 .defineInRange(name, defaultValue, 0, 1_000_000);
     }
 
+    private static ModConfigSpec.IntValue bedrockOreWeight(ModConfigSpec.Builder builder, String name, int defaultValue) {
+        return builder.comment("经典基岩矿“" + name.substring("bedrock".length(), name.length() - "Weight".length())
+                        + "”生成权重，对应 HBM 1.7.10 WorldConfig 默认值：" + defaultValue + "。")
+                .defineInRange(name, defaultValue, 0, 1_000_000);
+    }
+
+    private static ModConfigSpec.IntValue bedrockOreNoiseSalt(ModConfigSpec.Builder builder, String bodyName, int defaultValue) {
+        return builder.comment("""
+                        星体基岩矿使用的 HBM 1.7.10 维度 ID 噪声盐值；只影响该星体的丰度场，不注册/更改新版维度 ID。
+                        若旧版航天配置修改过此星体的 dimension ID，请填入旧配置值以保持逐坐标丰度一致。默认：%d。
+                        """.formatted(defaultValue))
+                .defineInRange("bedrockOre" + bodyName + "LegacyDimensionSalt", defaultValue,
+                        Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    public static int bedrockOreClassicWeight(String id) {
+        ModConfigSpec.IntValue value = BEDROCK_ORE_CLASSIC_WEIGHTS.get(id);
+        return value == null ? 0 : Math.max(0, value.get());
+    }
+
+    public static int bedrockOreLegacyNoiseSalt(String bodyId, int defaultValue) {
+        ModConfigSpec.IntValue value = bodyId == null ? null
+                : BEDROCK_ORE_LEGACY_NOISE_SALTS.get(bodyId.toLowerCase(Locale.ROOT));
+        return value == null ? defaultValue : value.get();
+    }
+
     public static int radius(ModConfigSpec.IntValue minValue, ModConfigSpec.IntValue maxValue, RandomSource random) {
         int min = Math.min(minValue.get(), maxValue.get());
         int max = Math.max(minValue.get(), maxValue.get());
@@ -1338,7 +1474,7 @@ public final class HbmConfig {
     }
 
     public static int schrabOreChance() {
-        return lessBullshitMode() ? LBSM_SCHRAB_RATE.get() : 250;
+        return lessBullshitMode() ? LBSM_SCHRAB_RATE.get() : 100;
     }
 
     public static int longDecayChance() {

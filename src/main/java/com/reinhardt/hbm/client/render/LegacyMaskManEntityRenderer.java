@@ -30,7 +30,7 @@ public final class LegacyMaskManEntityRenderer extends EntityRenderer<LegacyMask
     private static final ModelResourceLocation SKULL = model("maskman_skull");
     private static final ModelResourceLocation IOU = model("maskman_iou");
     private static final BlockState STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/maskman.obj"));
     private static final double VISUAL_RADIUS = visualRadius();
 

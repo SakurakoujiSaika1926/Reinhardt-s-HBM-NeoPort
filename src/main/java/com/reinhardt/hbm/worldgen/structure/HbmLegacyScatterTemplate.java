@@ -180,7 +180,11 @@ final class HbmLegacyScatterTemplate {
         int x = parseInt(name, lineNumber, fields[1]);
         int y = parseInt(name, lineNumber, fields[2]);
         int z = parseInt(name, lineNumber, fields[3]);
-        String value = fields[4].toLowerCase(Locale.ROOT);
+        // Block identifiers are case-insensitive in the legacy templates,
+        // but loot pool names are case-sensitive keys in HbmStructureLoot.
+        // Preserve the pool name or every custom structure pool silently
+        // falls back to the generic backup loot.
+        String value = kind.equals("L") ? fields[4] : fields[4].toLowerCase(Locale.ROOT);
         int meta = parseInt(name, lineNumber, fields[5]);
         return switch (kind) {
             case "B" -> new FixedBlockAction(x, y, z, value, meta, fixedState(value, meta));

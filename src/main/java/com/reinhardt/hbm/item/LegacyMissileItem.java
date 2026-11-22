@@ -5,8 +5,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import com.reinhardt.hbm.registry.HbmBlocks;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -125,6 +128,19 @@ public class LegacyMissileItem extends Item {
             case "missile_shuttle" -> standard(FormFactor.OTHER, Tier.TIER3);
             default -> throw new IllegalArgumentException("Unknown 1.7.10 missile id: " + id);
         };
+    }
+
+    @Override
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        if (!this.launchable) {
+            return Optional.empty();
+        }
+        // Both source silo pads accept every launchable ItemMissile. Keep both
+        // explicit here so the tooltip reflects actual insertion rules rather
+        // than guessing a size-to-pad mapping from the missile's appearance.
+        return Optional.of(RequiredLaunchPadTooltip.compatible(
+                "tooltip.reinhardtshbm.missile.compatible_launchers",
+                HbmBlocks.LAUNCH_PAD.get(), HbmBlocks.LAUNCH_PAD_LARGE.get()));
     }
 
     private static LegacyMissileItem standard(FormFactor formFactor, Tier tier) {

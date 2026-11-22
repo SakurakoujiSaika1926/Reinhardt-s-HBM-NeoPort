@@ -2,7 +2,7 @@ package com.reinhardt.hbm.event;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.config.HbmConfig;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +36,7 @@ public final class Legacy528Events {
         if (!namespace.equals("ae2")) return;
 
         level.destroyBlock(event.getPos(), false);
-        LegacyProjectileUtil.explosiveEnergisticsBlast(level, event.getPos().getCenter());
+        ProjectileUtil.explosiveEnergisticsBlast(level, event.getPos().getCenter());
         event.setCanceled(true);
     }
 }

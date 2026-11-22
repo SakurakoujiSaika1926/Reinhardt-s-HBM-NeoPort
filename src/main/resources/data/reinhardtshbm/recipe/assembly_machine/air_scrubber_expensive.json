@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{ "type": "reinhardtshbm:enable_expensive_mode" }],
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.airscrubber",
+  "blueprint_pools": ["528.stainless"],
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_stainless_beam" }, "count": 1 },
+    { "ingredient": { "tag": "c:dusts/calcium" }, "count": 8 },
+    { "ingredient": { "tag": "c:dusts/lithium" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:motor" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:turbine_titanium" }, "count": 1 }
+  ],
+  "result": { "id": "reinhardtshbm:air_scrubber" }
+}

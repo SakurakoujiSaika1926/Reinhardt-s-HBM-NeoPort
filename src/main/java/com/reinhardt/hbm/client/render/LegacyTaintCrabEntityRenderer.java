@@ -23,7 +23,7 @@ public final class LegacyTaintCrabEntityRenderer extends EntityRenderer<LegacyTa
     private static final ModelResourceLocation LEGS1 = model("taintcrab_legs1");
     private static final ModelResourceLocation LEGS2 = model("taintcrab_legs2");
     private static final BlockState STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/taintcrab.obj"));
     private static final double BODY_RADIUS = transformedBodyRadius();
 

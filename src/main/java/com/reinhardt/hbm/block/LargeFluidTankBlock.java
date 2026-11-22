@@ -3,6 +3,7 @@ package com.reinhardt.hbm.block;
 import com.reinhardt.hbm.blockentity.LargeFluidTankBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
+import com.reinhardt.hbm.item.LargeMachinePlacement;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
@@ -68,7 +69,7 @@ public class LargeFluidTankBlock extends Block implements EntityBlock {
         BlockPos corePos = context.getClickedPos().relative(facing, -LEGACY_CORE_OFFSET);
         for (BlockPos occupied : occupiedPositions(corePos, facing)) {
             if (!occupied.equals(context.getClickedPos())
-                    && !context.getLevel().getBlockState(occupied).canBeReplaced(context)) {
+                    && !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), occupied, context)) {
                 return null;
             }
         }
@@ -99,11 +100,15 @@ public class LargeFluidTankBlock extends Block implements EntityBlock {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos anchorPos = placeContext.getClickedPos();
         BlockPos corePos = anchorPos.relative(facing, -LEGACY_CORE_OFFSET);
+        corePos = LargeMachinePlacement.alignCore(context, corePos, facing,
+                occupiedPositions(corePos, facing));
+        anchorPos = corePos.relative(facing, LEGACY_CORE_OFFSET);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, anchorPos);
         Set<BlockPos> occupied = occupiedPositions(corePos, facing);
 
         for (BlockPos occupiedPos : occupied) {
             if (!level.getWorldBorder().isWithinBounds(occupiedPos)
-                    || !level.getBlockState(occupiedPos).canBeReplaced(placeContext)) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(level, occupiedPos, placeContext)) {
                 return InteractionResult.FAIL;
             }
         }
@@ -169,7 +174,7 @@ public class LargeFluidTankBlock extends Block implements EntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (!(stack.getItem() instanceof FluidIdentifierItem) || !player.isShiftKeyDown()) {
+        if (!(stack.getItem() instanceof FluidIdentifierItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LargeFluidTankBlockEntity tank) {

@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.RadarTarget;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -23,19 +23,19 @@ public final class RadarMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
 
     public RadarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(RadarMachineBlockEntity.DATA_COUNT));
     }
 
-    public RadarMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public RadarMenu(int containerId, Inventory inventory, RadarMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
-    private RadarMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine, ContainerData data) {
+    private RadarMenu(int containerId, Inventory inventory, RadarMachineBlockEntity machine, ContainerData data) {
         super(HbmMenus.RADAR.get(), containerId);
         this.container = machine == null ? new SimpleContainer(0) : machine;
         this.data = data;
         this.blockPos = machine == null ? BlockPos.ZERO : machine.getBlockPos().immutable();
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, RadarMachineBlockEntity.DATA_COUNT);
         addDataSlots(data);
     }
 
@@ -52,7 +52,7 @@ public final class RadarMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(this.container instanceof LegacyMachineBlockEntity machine) || !stillValid(player)) return false;
+        if (!(this.container instanceof RadarMachineBlockEntity machine) || !stillValid(player)) return false;
         if (id == 7 && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             machine.openRadarSlots(serverPlayer);
             return true;
@@ -66,14 +66,14 @@ public final class RadarMenu extends AbstractContainerMenu {
 
     public BlockPos blockPos() { return this.blockPos; }
     public long power() { return Integer.toUnsignedLong(this.data.get(0)); }
-    public long powerCapacity() { return this.container instanceof LegacyMachineBlockEntity machine ? machine.energyCapacity() : 100_000L; }
-    public LegacyMachineBlockEntity machine() { return this.container instanceof LegacyMachineBlockEntity machine ? machine : null; }
+    public long powerCapacity() { return this.container instanceof RadarMachineBlockEntity machine ? machine.energyCapacity() : 100_000L; }
+    public RadarMachineBlockEntity machine() { return this.container instanceof RadarMachineBlockEntity machine ? machine : null; }
     public List<RadarTarget> targets() { return machine() == null ? List.of() : machine().radarTargets(); }
     public byte mapCell(int index) { return machine() == null ? 0 : machine().radarMapCell(index); }
 
-    private static LegacyMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
+    private static RadarMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine
+        return entity instanceof RadarMachineBlockEntity machine
                 && (machine.machineId().equals("machine_radar") || machine.machineId().equals("machine_radar_large"))
                 ? machine : null;
     }
@@ -81,7 +81,7 @@ public final class RadarMenu extends AbstractContainerMenu {
     static boolean isBoundRadar(Player player, BlockPos pos, Container container) {
         BlockEntity entity = player.level().getBlockEntity(pos);
         return entity == container
-                && entity instanceof LegacyMachineBlockEntity machine
+                && entity instanceof RadarMachineBlockEntity machine
                 && (machine.machineId().equals("machine_radar") || machine.machineId().equals("machine_radar_large"));
     }
 }

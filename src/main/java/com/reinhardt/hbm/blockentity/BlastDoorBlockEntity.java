@@ -338,9 +338,10 @@ public class BlastDoorBlockEntity extends BlockEntity implements LockableBlockEn
         BlastDoorDummyBlock.runWithoutCoreDestroy(() -> {
             for (int y = 1; y <= 6; y++) {
                 BlockPos pos = corePos.above(y);
-                if (level.getBlockState(pos).is(HbmBlocks.DUMMY_BLOCK_BLAST.get())
-                        && level.getBlockEntity(pos) instanceof BlastDoorDummyBlockEntity dummy
-                        && dummy.corePos().equals(corePos)) {
+                if (level.getBlockState(pos).is(HbmBlocks.DUMMY_BLOCK_BLAST.get())) {
+                    // The six positions above this controller are its exact
+                    // door footprint; stale dummy links must not leave solid
+                    // invisible blocks after the core is removed.
                     level.removeBlock(pos, false);
                 }
             }

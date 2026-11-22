@@ -96,7 +96,7 @@ public final class HbmPollution {
         }
     }
 
-    public static void bufferedLegacyPollute(Level level, BlockPos pos, HbmPollutionType type, double amount, Function<HbmPollutionType, HbmFluidTank> tankResolver) {
+    public static void bufferedPolluteIntoTanks(Level level, BlockPos pos, HbmPollutionType type, double amount, Function<HbmPollutionType, HbmFluidTank> tankResolver) {
         if (level == null || pos == null || amount <= 0.0D || tankResolver == null) {
             return;
         }
@@ -115,13 +115,15 @@ public final class HbmPollution {
         }
     }
 
-    public static void bufferedLegacyPolluteFluid(Level level, BlockPos pos, HbmFluidDefinition fluid, ReleaseType releaseType, double millibuckets, Function<HbmPollutionType, HbmFluidTank> tankResolver) {
-        if (fluid == null || fluid.isNone() || releaseType == ReleaseType.VOID || tankResolver == null || millibuckets <= 0.0D) {
+    public static void bufferedPolluteFluidIntoTanks(Level level, BlockPos pos, HbmFluidDefinition fluid, ReleaseType releaseType, Function<HbmPollutionType, HbmFluidTank> tankResolver) {
+        if (fluid == null || fluid.isNone() || releaseType == ReleaseType.VOID || tankResolver == null) {
             return;
         }
         Map<HbmPollutionType, Double> map = releaseType == ReleaseType.BURN ? burnMap(fluid) : releaseMap(fluid);
         for (Map.Entry<HbmPollutionType, Double> entry : map.entrySet()) {
-            bufferedLegacyPollute(level, pos, entry.getKey(), entry.getValue() * millibuckets, tankResolver);
+            // The 1.7.10 machine pollute(FluidType, release, amount) overload
+            // selected this trait map but ignored its amount argument.
+            bufferedPolluteIntoTanks(level, pos, entry.getKey(), entry.getValue(), tankResolver);
         }
     }
 

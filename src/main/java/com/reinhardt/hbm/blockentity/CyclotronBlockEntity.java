@@ -70,6 +70,7 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
     private static final int[] PARTICLE_INPUTS = {PARTICLE_A_SLOT, PARTICLE_B_SLOT, PARTICLE_C_SLOT, INPUT_A_SLOT, INPUT_B_SLOT, INPUT_C_SLOT};
     private static final int[] OUTPUTS = {OUTPUT_A_SLOT, OUTPUT_B_SLOT, OUTPUT_C_SLOT};
     private static final int[] BATTERY = {BATTERY_SLOT};
+    private static final int[] NO_SLOTS = {};
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private final HbmFluidTank waterTank = new HbmFluidTank(fluid("water"), WATER_CAPACITY);
@@ -170,7 +171,10 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
             progress = 0;
         }
         outputFluids();
-        sync();
+        // Container slot/data synchronization is handled by the open menu.
+        // A full block-entity snapshot every tick can overwrite client-predicted
+        // slot moves with stale stacks while the menu is also synchronizing.
+        setChanged();
     }
 
     private boolean canProcess() {
@@ -285,6 +289,38 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
         return connectorPositions().contains(connectorPos);
     }
 
+    /** The twelve inventory access cells used by the 1.7.10 cyclotron. */
+    public boolean isItemAutomationPort(BlockPos accessorPos) {
+        for (Direction forward : Direction.Plane.HORIZONTAL) {
+            BlockPos center = worldPosition.relative(forward, 2);
+            Direction across = forward.getClockWise();
+            if (accessorPos.equals(center)
+                    || accessorPos.equals(center.relative(across))
+                    || accessorPos.equals(center.relative(across.getOpposite()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Per-lane slot mapping from TileEntityMachineCyclotron#getAccessibleSlotsFromSide. */
+    public int[] getSlotsForAccessor(BlockPos accessorPos, @Nullable Direction side) {
+        for (Direction forward : Direction.Plane.HORIZONTAL) {
+            BlockPos center = worldPosition.relative(forward, 2);
+            Direction across = forward.getClockWise();
+            if (accessorPos.equals(center.relative(across))) {
+                return new int[] {PARTICLE_A_SLOT, INPUT_A_SLOT, OUTPUT_A_SLOT, OUTPUT_B_SLOT, OUTPUT_C_SLOT};
+            }
+            if (accessorPos.equals(center)) {
+                return new int[] {PARTICLE_B_SLOT, INPUT_B_SLOT, OUTPUT_A_SLOT, OUTPUT_B_SLOT, OUTPUT_C_SLOT};
+            }
+            if (accessorPos.equals(center.relative(across.getOpposite()))) {
+                return new int[] {PARTICLE_C_SLOT, INPUT_C_SLOT, OUTPUT_A_SLOT, OUTPUT_B_SLOT, OUTPUT_C_SLOT};
+            }
+        }
+        return NO_SLOTS;
+    }
+
     private List<BlockPos> connectorPositions() {
         ArrayList<BlockPos> positions = new ArrayList<>();
         for (BlockPos offset : List.of(
@@ -296,6 +332,16 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
             positions.add(worldPosition.offset(rotate(offset)));
         }
         return List.copyOf(positions);
+    }
+
+    @Nullable
+    private Direction fluidPortSide(BlockPos portPos) {
+        int dx = portPos.getX() - worldPosition.getX();
+        int dz = portPos.getZ() - worldPosition.getZ();
+        if (portPos.getY() != worldPosition.getY()) return null;
+        if (Math.abs(dx) == 3 && Math.abs(dz) == 1) return dx > 0 ? Direction.EAST : Direction.WEST;
+        if (Math.abs(dz) == 3 && Math.abs(dx) == 1) return dz > 0 ? Direction.SOUTH : Direction.NORTH;
+        return null;
     }
 
     private BlockPos rotate(BlockPos pos) {
@@ -322,7 +368,7 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
     public void applyPower(long usedOutput, long receivedInput) {
         if (receivedInput > 0) {
             power = Math.min(MAX_POWER, power + receivedInput);
-            sync();
+            setChanged();
         }
     }
 
@@ -333,7 +379,8 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
 
     @Nullable
     public IFluidHandler fluidHandler(BlockPos queriedPos, @Nullable Direction side) {
-        return new FluidPortHandler(queriedPos);
+        Direction portSide = fluidPortSide(queriedPos);
+        return portSide != null && side == portSide ? new FluidPortHandler(queriedPos) : null;
     }
 
     @Nullable
@@ -359,7 +406,7 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
     @Override
     public ItemStack removeItem(int slot, int amount) {
         ItemStack removed = ContainerHelper.removeItem(items, slot, amount);
-        if (!removed.isEmpty()) sync();
+        if (!removed.isEmpty()) setChanged();
         return removed;
     }
 
@@ -375,7 +422,7 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
         if (!stack.isEmpty() && stack.getCount() > getMaxStackSize(stack)) {
             stack.setCount(getMaxStackSize(stack));
         }
-        sync();
+        setChanged();
     }
 
     @Override
@@ -387,7 +434,9 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        return side == Direction.DOWN ? OUTPUTS : side == Direction.UP ? PARTICLE_INPUTS : BATTERY;
+        // The legacy core exposes only its three output slots; inputs and the
+        // battery belong to their dedicated dummy access cells.
+        return OUTPUTS;
     }
 
     @Override
@@ -410,7 +459,7 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
         for (int i = 0; i < items.size(); i++) {
             items.set(i, ItemStack.EMPTY);
         }
-        sync();
+        setChanged();
     }
 
     @Override
@@ -510,16 +559,28 @@ public class CyclotronBlockEntity extends BlockEntity implements PowerEndpoint, 
             return tank == 0 && HbmFluids.fromNeoFluid(stack.getFluid()).filter(def -> def == waterTank.type()).isPresent();
         }
         @Override public int fill(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
-            return waterTank.fill(resource, action);
+            int filled = waterTank.fill(resource, action);
+            if (filled > 0 && action.execute()) setChanged();
+            return filled;
         }
         @Override public net.neoforged.neoforge.fluids.FluidStack drain(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
-            if (HbmFluids.fromNeoFluid(resource.getFluid()).filter(def -> def == spentSteamTank.type()).isPresent()) return spentSteamTank.drain(resource.getAmount(), action);
-            if (HbmFluids.fromNeoFluid(resource.getFluid()).filter(def -> def == antimatterTank.type()).isPresent()) return antimatterTank.drain(resource.getAmount(), action);
+            if (HbmFluids.fromNeoFluid(resource.getFluid()).filter(def -> def == spentSteamTank.type()).isPresent()) {
+                net.neoforged.neoforge.fluids.FluidStack drained = spentSteamTank.drain(resource.getAmount(), action);
+                if (!drained.isEmpty() && action.execute()) setChanged();
+                return drained;
+            }
+            if (HbmFluids.fromNeoFluid(resource.getFluid()).filter(def -> def == antimatterTank.type()).isPresent()) {
+                net.neoforged.neoforge.fluids.FluidStack drained = antimatterTank.drain(resource.getAmount(), action);
+                if (!drained.isEmpty() && action.execute()) setChanged();
+                return drained;
+            }
             return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
         }
         @Override public net.neoforged.neoforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (antimatterTank.amount() > 0) return antimatterTank.drain(maxDrain, action);
-            return spentSteamTank.drain(maxDrain, action);
+            net.neoforged.neoforge.fluids.FluidStack drained = antimatterTank.amount() > 0
+                    ? antimatterTank.drain(maxDrain, action) : spentSteamTank.drain(maxDrain, action);
+            if (!drained.isEmpty() && action.execute()) setChanged();
+            return drained;
         }
         private HbmFluidTank tank(int index) {
             return switch (index) {

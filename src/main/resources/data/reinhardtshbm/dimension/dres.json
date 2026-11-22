@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:dres",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "dres", "biomes": ["reinhardtshbm:dres_canyon", "reinhardtshbm:dres_plains"]},
+    "profile": "dres"
+  }
+}

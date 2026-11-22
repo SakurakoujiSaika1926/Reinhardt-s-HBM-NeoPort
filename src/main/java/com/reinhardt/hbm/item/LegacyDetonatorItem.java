@@ -1,5 +1,6 @@
 package com.reinhardt.hbm.item;
 
+import com.reinhardt.hbm.client.render.LaserDetonatorItemRenderer;
 import com.reinhardt.hbm.block.CrashedBombBlock;
 import com.reinhardt.hbm.block.LandmineBlock;
 import com.reinhardt.hbm.block.TimedExplosiveBlock;
@@ -32,9 +33,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 /** Direct 1.7.10 ItemDetonator, ItemLaserDetonator and ItemMultiDetonator port. */
@@ -50,6 +53,21 @@ public class LegacyDetonatorItem extends Item {
     public LegacyDetonatorItem(Properties properties, String legacyId) {
         super(properties.stacksTo(1));
         this.legacyId = legacyId;
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        if (!isLaser()) {
+            return;
+        }
+        consumer.accept(new IClientItemExtensions() {
+            private final LaserDetonatorItemRenderer renderer = new LaserDetonatorItemRenderer();
+
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return this.renderer;
+            }
+        });
     }
 
     @Override

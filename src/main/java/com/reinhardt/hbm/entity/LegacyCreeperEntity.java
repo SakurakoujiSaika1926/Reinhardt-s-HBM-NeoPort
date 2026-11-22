@@ -35,7 +35,7 @@ import net.minecraft.world.phys.AABB;
 
 /** Shared 1.7.10 creeper base used by the five concrete HBM creepers. */
 public class LegacyCreeperEntity extends Creeper {
-    protected enum Kind { NUCLEAR, TAINTED, PHOSGENE, VOLATILE, GOLD }
+    protected enum Kind { NUCLEAR, TAINTED, PHOSGENE, VOLATILE, GOLD, FLESH }
 
     private final Kind kind;
     private int legacyFuse;
@@ -161,21 +161,22 @@ public class LegacyCreeperEntity extends Creeper {
                     if (griefing) {
                         NukeExplosionManager.scheduleLegacyNuke(level, getX(), getY(), getZ(), 50);
                     } else {
-                        com.reinhardt.hbm.explosion.LegacyMukeExplosion.detonateNuclearDamage(
+                        com.reinhardt.hbm.explosion.MukeExplosion.detonateNuclearDamage(
                                 level, this, center.add(0.0D, 0.5D, 0.0D), 100.0D);
                     }
                 } else if (griefing) {
-                    com.reinhardt.hbm.explosion.LegacyMukeExplosion.detonateMediumMiniNuke(
+                    com.reinhardt.hbm.explosion.MukeExplosion.detonateMediumMiniNuke(
                             level, this, center.add(0.0D, 0.5D, 0.0D));
                 } else {
-                    com.reinhardt.hbm.entity.LegacyProjectileUtil.detonateNuclearSafe(
+                    com.reinhardt.hbm.entity.ProjectileUtil.detonateNuclearSafe(
                             level, this, center.add(0.0D, 0.5D, 0.0D));
                 }
             }
-            case TAINTED -> LegacyProjectileUtil.detonateTaintedCreeper(level, this, center, powered);
-            case PHOSGENE -> LegacyProjectileUtil.detonatePhosgeneCreeper(level, this, center);
-            case VOLATILE -> LegacyProjectileUtil.detonateBulkieCreeper(level, this, center, powered, false);
-            case GOLD -> LegacyProjectileUtil.detonateBulkieCreeper(level, this, center, powered, true);
+            case TAINTED -> ProjectileUtil.detonateTaintedCreeper(level, this, center, powered);
+            case PHOSGENE -> ProjectileUtil.detonatePhosgeneCreeper(level, this, center);
+            case VOLATILE -> ProjectileUtil.detonateBulkieCreeper(level, this, center, powered, false);
+            case GOLD -> ProjectileUtil.detonateBulkieCreeper(level, this, center, powered, true);
+            case FLESH -> ProjectileUtil.detonateFleshCreeper(level, this, center, powered);
         }
     }
 
@@ -216,6 +217,7 @@ public class LegacyCreeperEntity extends Creeper {
                 int amount = recentlyHit ? 5 + random.nextInt(6 + looting * 2) : 3;
                 spawnLegacyItem(level, "crystal_gold", amount);
             }
+            case FLESH -> { }
         }
     }
 

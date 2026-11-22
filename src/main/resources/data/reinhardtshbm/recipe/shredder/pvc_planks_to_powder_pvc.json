@@ -1,0 +1,5 @@
+{
+  "type": "reinhardtshbm:shredder",
+  "ingredient": { "item": "reinhardtshbm:pvc_planks" },
+  "result": { "id": "reinhardtshbm:powder_pvc", "count": 1 }
+}

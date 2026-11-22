@@ -1,6 +1,6 @@
 {
     "textures":  {
-                     "layer0":  "reinhardtshbm:item/designator_range"
+    "layer0":  "reinhardtshbm:item/designator_range_alt"
                  },
-    "parent":  "minecraft:item/generated"
+    "parent":  "minecraft:item/handheld"
 }

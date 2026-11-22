@@ -2,7 +2,9 @@ package com.reinhardt.hbm.menu;
 
 import com.reinhardt.hbm.block.RbmkComponentBlock;
 import com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity;
+import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.item.RbmkFuelRodItem;
+import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -238,8 +240,20 @@ public class RbmkComponentMenu extends AbstractContainerMenu {
         return data.get(10);
     }
 
+    /** Actual irradiation-channel output type, synchronized with its tank. */
+    public HbmFluidDefinition outgasserGasType() {
+        return HbmFluids.byOldId(data.get(RbmkComponentBlockEntity.OUTGASSER_GAS_TYPE_DATA))
+                .orElse(HbmFluids.none());
+    }
+
     public int outgasserProgress() {
         return data.get(11);
+    }
+
+    public int outgasserProgressPercent() {
+        return Math.max(0, Math.min(100,
+                (int) Math.floor(this.outgasserProgress() * 100.0D
+                        / RbmkComponentBlockEntity.OUTGASSER_DURATION)));
     }
 
     public int autoloaderPiston() {

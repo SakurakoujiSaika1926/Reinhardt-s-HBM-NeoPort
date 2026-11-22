@@ -23,7 +23,7 @@ public final class OrbitalLaserEntity extends Entity {
     /** The old satellite invokes the terrain/entity explosion before spawning the visual entity. */
     public void explode() {
         if (level() instanceof ServerLevel serverLevel) {
-            LegacyProjectileUtil.precisionOrbitalLaserExplosion(serverLevel, position());
+            ProjectileUtil.precisionOrbitalLaserExplosion(serverLevel, position());
         }
     }
 

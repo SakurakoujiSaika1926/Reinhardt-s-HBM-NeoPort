@@ -17,10 +17,6 @@
     {
       "material": "asbestos",
       "amount": 120
-    },
-    {
-      "material": "borax",
-      "amount": 72
     }
   ]
 }

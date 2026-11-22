@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.OrbusMachineBlockEntity;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -24,17 +24,17 @@ public final class OrbusMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public OrbusMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(OrbusMachineBlockEntity.DATA_COUNT));
     }
 
-    public OrbusMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public OrbusMenu(int containerId, Inventory inventory, OrbusMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private OrbusMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.ORBUS.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, OrbusMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
 
@@ -50,7 +50,7 @@ public final class OrbusMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == 0 && this.container instanceof LegacyMachineBlockEntity machine && stillValid(player)) {
+        if (id == 0 && this.container instanceof OrbusMachineBlockEntity machine && stillValid(player)) {
             machine.cycleOrbusMode();
             return true;
         }
@@ -91,7 +91,7 @@ public final class OrbusMenu extends AbstractContainerMenu {
 
     private static Container findMachine(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_orbus")
+        return entity instanceof OrbusMachineBlockEntity machine && machine.machineId().equals("machine_orbus")
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 

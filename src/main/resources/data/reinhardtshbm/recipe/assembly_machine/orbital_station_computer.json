@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:not", "value": { "type": "reinhardtshbm:enable_expensive_mode" } }],
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.orbitalstationcomputer",
+  "blueprint_pools": ["528.stainless"],
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:plates/cast_aluminium" }, "count": 4 },
+    { "ingredient": { "tag": "c:plates/stainless_steel" }, "count": 4 },
+    { "ingredient": { "tag": "c:ingots/hard_plastic" }, "count": 2 },
+    { "ingredient": { "tag": "c:dusts/quartz" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_molychip" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_aero" }, "count": 4 }
+  ],
+  "result": { "id": "reinhardtshbm:orbital_station_computer" }
+}

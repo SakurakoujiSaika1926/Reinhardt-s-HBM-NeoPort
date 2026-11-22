@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class HbmHeavyDoorBlockEntityRenderer implements LongRangeBlockEntityRenderer<HbmHeavyDoorBlockEntity> {
+    private static final float LEGACY_TRANSITION_SEAL_ANIMATION_LENGTH_MS = 24_040.0F;
     private static final ModelResourceLocation FIRE_FRAME = model("fire_door_frame");
     private static final ModelResourceLocation FIRE_DOOR = model("fire_door_door");
     // Transition Seal keeps one complete OBJ asset; TE rendering selects its roots through visibility variants.
@@ -145,7 +146,8 @@ public class HbmHeavyDoorBlockEntityRenderer implements LongRangeBlockEntityRend
             }
             case TRANSITION_SEAL -> {
                 applyTransitionSealWorldPose(poseStack, facing);
-                renderTransitionSeal(progress, poseStack, bufferSource, state, packedLight, packedOverlay);
+                renderTransitionSeal(transitionSealProgress(door, doorBlock.decl().timeToOpen()),
+                        poseStack, bufferSource, state, packedLight, packedOverlay);
             }
             case SLIDING_BLAST_DOOR -> {
                 applySlidingBlastDoorWorldPose(poseStack, facing);
@@ -790,23 +792,49 @@ public class HbmHeavyDoorBlockEntityRenderer implements LongRangeBlockEntityRend
         // RenderVehicleDoor used a direct glRotate(90) at the legacy origin.
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
         render(skinned("large_vehicle_door_frame", skinIndex, 4), poseStack, bufferSource, state, packedLight, packedOverlay);
+
+        // RenderVehicleDoor enabled clip planes at +/- 3.4375 before moving
+        // the panels. The side pockets are intentionally invisible: without
+        // this restriction the full meshes continue through the frame while
+        // opening and appear as twisted, overlapping door geometry.
+        final float pocketLimit = 3.4375F;
         poseStack.pushPose();
         poseStack.translate(-open, 0.0F, 0.0F);
-        render(skinned("large_vehicle_door_left", skinIndex, 4), poseStack, bufferSource, state, packedLight, packedOverlay);
+        MachineModelRenderer.renderUnculledClippedX(
+                MachineModelRenderer.model(skinned("large_vehicle_door_left", skinIndex, 4)),
+                poseStack, bufferSource, state, packedLight, packedOverlay,
+                -pocketLimit + open, pocketLimit + open
+        );
         poseStack.popPose();
         poseStack.pushPose();
         poseStack.translate(open, 0.0F, 0.0F);
-        render(skinned("large_vehicle_door_right", skinIndex, 4), poseStack, bufferSource, state, packedLight, packedOverlay);
+        MachineModelRenderer.renderUnculledClippedX(
+                MachineModelRenderer.model(skinned("large_vehicle_door_right", skinIndex, 4)),
+                poseStack, bufferSource, state, packedLight, packedOverlay,
+                -pocketLimit - open, pocketLimit - open
+        );
         poseStack.popPose();
     }
 
     private static void renderVaultDoor(float pull, float slide, byte skinIndex, PoseStack poseStack, MultiBufferSource bufferSource, BlockState state, int packedLight, int packedOverlay) {
-        render(skinned("vault_door_frame", skinIndex, 7), poseStack, bufferSource, state, packedLight, packedOverlay);
+        renderVaultDoorPart("vault_door_frame", skinIndex, poseStack, bufferSource, state, packedLight, packedOverlay);
         poseStack.translate(-pull, 0.0F, slide * 5.0F);
         float roll = 360.0F * (slide * 5.0F) / (4.25F * Mth.PI);
         rotateXAt(poseStack, 0.0F, 2.5F, 0.0F, roll);
-        render(skinned("vault_door_door", skinIndex, 7), poseStack, bufferSource, state, packedLight, packedOverlay);
-        render(skinned("vault_door_label", skinIndex, 7), poseStack, bufferSource, state, packedLight, packedOverlay);
+        renderVaultDoorPart("vault_door_door", skinIndex, poseStack, bufferSource, state, packedLight, packedOverlay);
+        renderVaultDoorPart("vault_door_label", skinIndex, poseStack, bufferSource, state, packedLight, packedOverlay);
+    }
+
+    private static void renderVaultDoorPart(String modelName, byte skinIndex, PoseStack poseStack, MultiBufferSource bufferSource, BlockState state, int packedLight, int packedOverlay) {
+        // The legacy door model used cutout-mipped rendering; its atlas has intentional transparent openings around the center label.
+        MachineModelRenderer.renderUnculledCutoutNoCull(
+                MachineModelRenderer.model(skinned(modelName, skinIndex, 7)),
+                poseStack,
+                bufferSource,
+                state,
+                packedLight,
+                packedOverlay
+        );
     }
 
     private static void renderWaterDoor(float doorProgress, float boltProgress, byte skinIndex, PoseStack poseStack, MultiBufferSource bufferSource, BlockState state, int packedLight, int packedOverlay) {
@@ -878,14 +906,35 @@ public class HbmHeavyDoorBlockEntityRenderer implements LongRangeBlockEntityRend
         return Mth.clamp(ticks, 0.0F, maxTicks);
     }
 
+    private static float transitionSealProgress(HbmHeavyDoorBlockEntity door, int maxTicks) {
+        if (door.state() == HbmHeavyDoorBlockEntity.STATE_OPEN) {
+            return 1.0F;
+        }
+        if (door.state() == HbmHeavyDoorBlockEntity.STATE_CLOSED) {
+            return 0.0F;
+        }
+
+        // The legacy Collada animation is 24,040 ms long, while the server
+        // state changes after 480 ticks (24,000 ms). RenderDoorGeneric used
+        // a client wall-clock animation origin and reversed the same track
+        // while closing, rather than advancing from the tick counter.
+        float elapsedProgress = door.clientAnimationElapsedMillis(maxTicks)
+                / LEGACY_TRANSITION_SEAL_ANIMATION_LENGTH_MS;
+        return Mth.clamp(door.state() == HbmHeavyDoorBlockEntity.STATE_CLOSING
+                ? 1.0F - elapsedProgress
+                : elapsedProgress, 0.0F, 1.0F);
+    }
+
     private static float vaultPull(HbmHeavyDoorBlockEntity door, float ticks) {
         if (door.state() == HbmHeavyDoorBlockEntity.STATE_OPEN) {
             return 1.0F;
         }
-        if (door.state() == HbmHeavyDoorBlockEntity.STATE_CLOSING) {
-            return sinFull(openWindow(ticks, 0.0F, 40.0F));
-        }
-        return sinFull(openWindow(ticks, 0.0F, 40.0F));
+        // Keep this linear to match 1.7.10's BusAnimationSequence. Although
+        // the destination keyframe is tagged SIN_FULL, the legacy evaluator
+        // applies the previous keyframe's interpolation type. The preceding
+        // PULL keyframes are LINEAR, so both opening and closing pulls move
+        // linearly; easing this segment changes the visible circular-door path.
+        return openWindow(ticks, 0.0F, 40.0F);
     }
 
     private static float vaultSlide(HbmHeavyDoorBlockEntity door, float ticks) {
@@ -893,7 +942,10 @@ public class HbmHeavyDoorBlockEntityRenderer implements LongRangeBlockEntityRend
             return 1.0F;
         }
         if (door.state() == HbmHeavyDoorBlockEntity.STATE_CLOSING) {
-            return openWindow(ticks, 0.0F, 80.0F);
+            // Legacy closing animates SLIDE from 1 to 0 during the first
+            // 4 seconds of the 6-second close. openTicks counts down from
+            // 120, so that interval maps to ticks 120..40.
+            return openWindow(ticks, 40.0F, 120.0F);
         }
         return openWindow(ticks, 40.0F, 120.0F);
     }

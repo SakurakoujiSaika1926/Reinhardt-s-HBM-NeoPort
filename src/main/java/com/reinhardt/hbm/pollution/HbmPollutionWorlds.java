@@ -1,9 +1,7 @@
 package com.reinhardt.hbm.pollution;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,7 +19,7 @@ public final class HbmPollutionWorlds {
         thread.setDaemon(true);
         return thread;
     });
-    private static final Map<ResourceKey<Level>, WorldSolver> SOLVERS = new ConcurrentHashMap<>();
+    private static final Map<ServerLevel, WorldSolver> SOLVERS = new ConcurrentHashMap<>();
 
     private HbmPollutionWorlds() {
     }
@@ -35,11 +33,19 @@ public final class HbmPollutionWorlds {
     }
 
     public static void clear() {
+        SOLVERS.values().forEach(WorldSolver::discard);
         SOLVERS.clear();
     }
 
+    public static void unload(ServerLevel level) {
+        WorldSolver solver = SOLVERS.remove(level);
+        if (solver != null) {
+            solver.discard();
+        }
+    }
+
     private static WorldSolver solver(ServerLevel level) {
-        return SOLVERS.computeIfAbsent(level.dimension(), key -> new WorldSolver());
+        return SOLVERS.computeIfAbsent(level, key -> new WorldSolver());
     }
 
     private static final class WorldSolver {
@@ -69,6 +75,13 @@ public final class HbmPollutionWorlds {
                 return;
             }
             inFlight = CompletableFuture.supplyAsync(() -> new SolvedSnapshot(snapshot, solve(snapshot)), SOLVER);
+        }
+
+        void discard() {
+            if (inFlight != null) {
+                inFlight.cancel(false);
+                inFlight = null;
+            }
         }
     }
 

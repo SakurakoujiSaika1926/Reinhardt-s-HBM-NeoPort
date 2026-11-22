@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["I", "N", "W"],
+  "key": {
+    "I": { "item": "reinhardtshbm:plate_polymer" },
+    "N": { "tag": "c:nuggets/lanthanium" },
+    "W": { "item": "reinhardtshbm:wire_copper" }
+  },
+  "result": { "id": "reinhardtshbm:circuit_capacitor_lanthanium" }
+}

@@ -46,6 +46,10 @@ public class GasTurbineBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos clickedPos = placeContext.getClickedPos();
         BlockPos corePos = GasTurbineBlock.legacyCorePos(clickedPos, facing);
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, GasTurbineBlock.occupiedPositions(corePos, facing));
+        clickedPos = corePos.relative(facing);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!GasTurbineBlock.canPlaceLegacyAt(level, clickedPos, facing, placeContext)) {
             return InteractionResult.FAIL;

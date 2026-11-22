@@ -16,6 +16,7 @@ import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.ElectrolyzerFluidRecipe;
 import com.reinhardt.hbm.recipe.ElectrolyzerMetalRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
@@ -287,10 +288,17 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
 
     @Override
     public void pasteFluidSetting(HbmFluidDefinition fluid, Level level, Player player, BlockPos pos) {
-        if (fluid != null && acceptsInputFluid(fluid)) {
+        if (fluid != null) {
             this.configuredInput = fluid;
-            if (this.inputTank.amount() == 0 || this.inputTank.type() == fluid) {
-                this.inputTank.setType(fluid);
+            // 1.7.10 FluidTank#setType cleared the old contents when the
+            // identifier selected a different recipe. Keep the tank's type
+            // authoritative so fluidRecipe() switches immediately as well.
+            this.inputTank.setType(fluid);
+            // Keep a pending identifier in the input slot consistent without
+            // creating a duplicate or overwriting the take-only output slot.
+            ItemStack pendingIdentifier = this.items.get(FLUID_IDENTIFIER_START);
+            if (pendingIdentifier.getItem() instanceof FluidIdentifierItem) {
+                FluidIdentifierItem.setType(pendingIdentifier, fluid, true);
             }
             setChangedAndSync(true);
         }
@@ -514,15 +522,15 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private void processMetalCycle() {
-        Optional<RecipeHolder<ElectrolyzerMetalRecipe>> holder = metalRecipe(this.items.get(METAL_INPUT_SLOT));
-        if (holder.isEmpty() || !canProcessMetal(holder.get().value())) {
+        Optional<ElectrolyzerMetalRecipe> recipeResult = metalRecipe(this.items.get(METAL_INPUT_SLOT));
+        if (recipeResult.isEmpty() || !canProcessMetal(recipeResult.get())) {
             this.progressOre = 0;
             return;
         }
         if (this.power < this.usageOre) {
             return;
         }
-        ElectrolyzerMetalRecipe recipe = holder.get().value();
+        ElectrolyzerMetalRecipe recipe = recipeResult.get();
         this.processOreTime = durationMetal(recipe);
         this.power -= this.usageOre;
         this.progressOre++;
@@ -537,17 +545,36 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private void applyIdentifierSlots() {
-        for (int slot = FLUID_IDENTIFIER_START; slot < FLUID_INPUT_ITEM_START; slot++) {
-            ItemStack identifier = this.items.get(slot);
-            if (identifier.getItem() instanceof FluidIdentifierItem) {
-                HbmFluidDefinition fluid = FluidIdentifierItem.primary(identifier);
-                if (acceptsInputFluid(fluid)) {
-                    this.configuredInput = fluid;
-                    if (this.inputTank.amount() == 0 || this.inputTank.type() == fluid) {
-                        this.inputTank.setType(fluid);
-                    }
-                }
+        ItemStack identifier = this.items.get(FLUID_IDENTIFIER_START);
+        if (!(identifier.getItem() instanceof FluidIdentifierItem)) {
+            return;
+        }
+
+        HbmFluidDefinition fluid = FluidIdentifierItem.primary(identifier);
+        if (fluid == null) {
+            return;
+        }
+
+        if (this.inputTank.type() == fluid) {
+            // The legacy tank had no separate remembered-fluid field. Keep
+            // the ported field aligned when an identifier repeats the active
+            // type (for example after loading an older save).
+            if (this.configuredInput != fluid) {
+                this.configuredInput = fluid;
+                setChangedAndSync(true);
             }
+            return;
+        }
+
+        if (this.items.get(FLUID_IDENTIFIER_START + 1).isEmpty()) {
+            // Legacy FluidTank#setType(3, 4, slots) accepted any fluid ID,
+            // cleared the old contents, and moved the ID to the take-only
+            // result slot. Recipe availability only controls processing.
+            this.configuredInput = fluid;
+            this.inputTank.setType(fluid);
+            this.items.set(FLUID_IDENTIFIER_START + 1, identifier.copy());
+            this.items.set(FLUID_IDENTIFIER_START, ItemStack.EMPTY);
+            setChangedAndSync(true);
         }
     }
 
@@ -608,13 +635,18 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
                 .findFirst();
     }
 
-    private Optional<RecipeHolder<ElectrolyzerMetalRecipe>> metalRecipe(ItemStack stack) {
+    private Optional<ElectrolyzerMetalRecipe> metalRecipe(ItemStack stack) {
         if (this.level == null || stack.isEmpty()) {
             return Optional.empty();
+        }
+        Optional<ElectrolyzerMetalRecipe> celestial = CelestialBedrockOreProcessing.electrolysis(stack);
+        if (celestial.isPresent()) {
+            return celestial;
         }
         SingleRecipeInput input = new SingleRecipeInput(stack);
         return this.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ELECTROLYZER_METAL.get()).stream()
                 .filter(holder -> holder.value().matches(input, this.level))
+                .map(RecipeHolder::value)
                 .findFirst();
     }
 
@@ -630,11 +662,9 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private boolean acceptsInputFluid(HbmFluidDefinition fluid) {
-        if (fluid == null || fluid.isNone() || this.level == null) {
-            return false;
-        }
-        return this.level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.ELECTROLYZER_FLUID.get()).stream()
-                .anyMatch(holder -> holder.value().input().fluid() == fluid);
+        // The 1.7.10 transceiver subscribed to the selected input tank type;
+        // it did not restrict filling to fluids with a registered recipe.
+        return fluid != null && !fluid.isNone() && this.inputTank.type() == fluid;
     }
 
     private boolean canProcessFluid(ElectrolyzerFluidRecipe recipe) {
@@ -880,7 +910,8 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
                 return false;
             }
             HbmFluidDefinition fluid = HbmFluids.fromNeoFluid(stack.getFluid()).orElse(HbmFluids.none());
-            return tank == 0 ? acceptsInputFluid(fluid) : tank == 3 && fluid == HbmFluids.byName("nitric_acid").orElse(HbmFluids.none());
+            return tank == 0 ? acceptsInputFluid(fluid)
+                    : tank == 3 && fluid == HbmFluids.byName("nitric_acid").orElse(HbmFluids.none());
         }
 
         @Override
@@ -889,8 +920,14 @@ public class ElectrolyzerBlockEntity extends BlockEntity implements PowerEndpoin
                 return 0;
             }
             HbmFluidDefinition fluid = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            HbmFluidTank tank = fluid == HbmFluids.byName("nitric_acid").orElse(HbmFluids.none()) ? acidTank : inputTank;
-            if (tank == inputTank && !acceptsInputFluid(fluid)) {
+            HbmFluidTank tank;
+            if (acceptsInputFluid(fluid)) {
+                // Receiving tanks are ordered with the selected process input
+                // first in the legacy machine, including when it is nitric acid.
+                tank = inputTank;
+            } else if (fluid == HbmFluids.byName("nitric_acid").orElse(HbmFluids.none())) {
+                tank = acidTank;
+            } else {
                 return 0;
             }
             int filled = tank.fill(fluid, resource.getAmount(), action.simulate());

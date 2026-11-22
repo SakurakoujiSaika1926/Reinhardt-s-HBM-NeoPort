@@ -73,7 +73,7 @@ public final class LegacyBurningFoeqEntity extends Entity {
             if (cloud) {
                 // ExplosionLarge.cloudFunction(10) evaluates to 15 in the
                 // original code because its exponent uses integer division.
-                level.sendParticles(HbmParticleTypes.LEGACY_EXPLOSION_CLOUD.get(),
+                level.sendParticles(HbmParticleTypes.EXPLOSION_CLOUD.get(),
                         x, y, z, 15, 0.0D, 0.0D, 0.0D, 0.0D);
             }
         }

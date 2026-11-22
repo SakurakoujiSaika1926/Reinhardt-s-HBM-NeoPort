@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.synleather",
+  "duration": 200,
+  "power": 500,
+  "input_items": [
+    { "ingredient": { "tag": "c:ingots/plastic" }, "count": 1 },
+    { "ingredient": { "item": "minecraft:string" }, "count": 4 }
+  ],
+  "input_fluids": [ { "fluid": "peroxide", "amount": 250, "pressure": 1, "pressure_528_only": true } ],
+  "output_items": [ { "id": "minecraft:leather", "count": 1 } ],
+  "output_fluids": []
+}

@@ -1,6 +1,7 @@
 {
     "textures":  {
-                     "all":  "reinhardtshbm:block/fluid_duct_solid"
+                     "all":  "reinhardtshbm:block/fluid_duct_solid",
+                     "overlay":  "reinhardtshbm:block/fluid_duct_paintable_color"
                  },
-    "parent":  "minecraft:block/cube_all"
+    "parent":  "reinhardtshbm:block/fluid_duct_colored_cube"
 }

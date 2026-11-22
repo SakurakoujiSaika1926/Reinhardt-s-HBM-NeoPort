@@ -53,14 +53,16 @@ final class ToolConversion {
             return new Conversion(HbmBlocks.FUSION_COMPONENT_BSCCO_WELDED.get().defaultBlockState(),
                     List.of(STEEL_CAST_PLATE));
         }
-        if (tool == Tool.TORCH && state.is(HbmBlocks.ICF_COMPONENT.get()) && variant(state) == 1) {
-            return new Conversion(state.setValue(LegacyVariantBlock.VARIANT, 2), List.of(BISMOID_BRONZE_CAST_PLATE));
+        if (tool == Tool.TORCH && state.is(HbmBlocks.ICF_COMPONENT_VESSEL.get())) {
+            return new Conversion(HbmBlocks.ICF_COMPONENT_VESSEL_WELDED.get().defaultBlockState(),
+                    List.of(BISMOID_BRONZE_CAST_PLATE));
         }
         if (tool == Tool.BOLT && state.is(HbmBlocks.WATZ_END.get()) && variant(state) == 0) {
             return new Conversion(state.setValue(LegacyVariantBlock.VARIANT, 1), List.of(DURA_STEEL_BOLT));
         }
-        if (tool == Tool.BOLT && state.is(HbmBlocks.ICF_COMPONENT.get()) && variant(state) == 3) {
-            return new Conversion(state.setValue(LegacyVariantBlock.VARIANT, 4), List.of(STEEL_CAST_PLATE, DURA_STEEL_BOLT));
+        if (tool == Tool.BOLT && state.is(HbmBlocks.ICF_COMPONENT_STRUCTURE.get())) {
+            return new Conversion(HbmBlocks.ICF_COMPONENT_STRUCTURE_BOLTED.get().defaultBlockState(),
+                    List.of(STEEL_CAST_PLATE, DURA_STEEL_BOLT));
         }
         return null;
     }

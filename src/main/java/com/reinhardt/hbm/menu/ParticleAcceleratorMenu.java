@@ -142,22 +142,23 @@ public class ParticleAcceleratorMenu extends AbstractContainerMenu {
         return this.container.stillValid(player);
     }
 
-    public int power() { return data.get(0); }
-    public int maxPower() { return Math.max(1, data.get(1)); }
-    public int coldAmount() { return data.get(2); }
-    public int hotAmount() { return data.get(3); }
-    public int coolantCapacity() { return Math.max(1, data.get(4)); }
-    public float temperature() { return data.get(5) / 10.0F; }
-    public float targetTemperature() { return data.get(6) / 10.0F; }
-    public int stateOrdinal() { return data.get(7); }
-    public int lastSpeed() { return data.get(8); }
-    public int debugSpeed() { return data.get(9); }
-    public int dirLower() { return data.get(10); }
-    public int dirUpper() { return data.get(11); }
-    public int dirRedstone() { return data.get(12); }
+    public long power() { return combineShorts(data.get(0), data.get(1)); }
+    public long maxPower() { return Math.max(1L, combineShorts(data.get(2), data.get(3))); }
+    public int coldAmount() { return data.get(4); }
+    public int hotAmount() { return data.get(5); }
+    public int coolantCapacity() { return Math.max(1, data.get(6)); }
+    public float temperature() { return data.get(7) / 10.0F; }
+    public float targetTemperature() { return data.get(8) / 10.0F; }
+    public int stateOrdinal() { return data.get(9); }
+    public int lastSpeed() { return data.get(10); }
+    public int debugSpeed() { return data.get(11); }
+    public int dirLower() { return data.get(12); }
+    public int dirUpper() { return data.get(13); }
+    public int dirRedstone() { return data.get(14); }
+    public int threshold() { return (int) combineShorts(data.get(15), data.get(16)); }
 
     public int powerScaled(int pixels) {
-        return Math.min(pixels, (int) (power() * (long) pixels / maxPower()));
+        return Math.min(pixels, (int) (power() * pixels / maxPower()));
     }
 
     public int tankScaled(int amount, int pixels) {
@@ -180,6 +181,10 @@ public class ParticleAcceleratorMenu extends AbstractContainerMenu {
                 .map(RecipeHolder::value)
                 .anyMatch(recipe -> ItemStack.isSameItemSameComponents(recipe.output1().getCraftingRemainingItem(), stack)
                         || ItemStack.isSameItemSameComponents(recipe.output2().getCraftingRemainingItem(), stack));
+    }
+
+    private static long combineShorts(int high, int low) {
+        return Math.max(0, high) * 32_768L + Math.max(0, low);
     }
 
     private void addPlayerInventory(Inventory inventory, int left, int top) {

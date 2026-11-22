@@ -43,6 +43,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -160,6 +161,39 @@ public final class HbmLegacyNbtTemplate {
         return CACHE.computeIfAbsent(name, HbmLegacyNbtTemplate::load);
     }
 
+    /**
+     * Verifies that a copied 1.7.10 structure did not silently turn a source
+     * HBM block into the fallback barrier.  Structure parsing used to defer
+     * that discovery until a rare feature generated in a player's world,
+     * which is not acceptable for the celestial structures: their authored
+     * block palette is part of the dimension contract.
+     *
+     * <p>Vanilla and intentionally removed upstream aliases are resolved by
+     * {@link #stateFromLegacyId(String, int)} before a palette entry reaches
+     * this method, so a barrier here is specifically an unported HBM block
+     * id rather than an acceptable old-air conversion.</p>
+     */
+    private void requireCompleteHbmBlockPalette() {
+        Set<String> missing = new java.util.TreeSet<>();
+        for (PlacedBlock block : this.blocks) {
+            if (block.name.startsWith(ReinhardtsHBM.MOD_ID + ":")
+                    && block.state.getBlock() == Blocks.BARRIER) {
+                missing.add(block.name);
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("Legacy structure " + this.name
+                    + " references unported HBM blocks: " + String.join(", ", missing));
+        }
+    }
+
+    /** Validates every legacy template loaded during common setup. */
+    static void requireCompleteLoadedPalettes() {
+        for (HbmLegacyNbtTemplate template : CACHE.values()) {
+            template.requireCompleteHbmBlockPalette();
+        }
+    }
+
     public int sizeX() {
         return sizeX;
     }
@@ -208,7 +242,52 @@ public final class HbmLegacyNbtTemplate {
             @Nullable BlockReplacement replacement,
             @Nullable String tandemStructureName
     ) {
-        RandomSource placementRandom = random != null ? random : level.getRandom();
+        placeInternal(
+                level,
+                pieceBox,
+                chunkBox,
+                rotation,
+                conformToTerrain,
+                heightOffset,
+                random != null ? random : level.getRandom(),
+                replacement,
+                tandemStructureName
+        );
+    }
+
+    /**
+     * Builds a legacy template into already loaded server chunks.  This is the
+     * runtime counterpart to {@link #place(WorldGenLevel, BoundingBox,
+     * BoundingBox, int, boolean, int)} used by the old Martian world type:
+     * its fixed spawn base was created when the player first entered Duna,
+     * rather than as a normal random feature.
+     *
+     * <p>The legacy Martian base never conforms to terrain and never rotates,
+     * so accepting those two parameters here would only invite a false modern
+     * approximation.  Keep the exact source call shape: origin at (0, y, 0),
+     * rotation zero, no terrain conformance.</p>
+     */
+    public void placeRuntime(ServerLevel level, BlockPos origin) {
+        BoundingBox bounds = new BoundingBox(
+                origin.getX(), origin.getY(), origin.getZ(),
+                origin.getX() + sizeX - 1,
+                origin.getY() + sizeY - 1,
+                origin.getZ() + sizeZ - 1
+        );
+        placeInternal(level, bounds, bounds, 0, false, 0, level.getRandom(), null, null);
+    }
+
+    private void placeInternal(
+            LevelAccessor level,
+            BoundingBox pieceBox,
+            BoundingBox chunkBox,
+            int rotation,
+            boolean conformToTerrain,
+            int heightOffset,
+            RandomSource placementRandom,
+            @Nullable BlockReplacement replacement,
+            @Nullable String tandemStructureName
+    ) {
         for (PlacedBlock block : blocks) {
             BlockPos localPos = new BlockPos(block.x, block.y, block.z);
             BlockPos pos = worldPosFor(level, pieceBox, rotation, conformToTerrain, heightOffset, block);
@@ -237,8 +316,8 @@ public final class HbmLegacyNbtTemplate {
                     if (multiblockPart != null) {
                         state = LegacyStructureMultiblocks.migrateCoreState(multiblockPart, state);
                     }
-                    if (replacement != null && random != null) {
-                        state = replacement.replace(block.name, block.meta, state, random);
+                    if (replacement != null) {
+                        state = replacement.replace(block.name, block.meta, state, placementRandom);
                     }
                     if (this.name.equals("factory") && block.name.equals("reinhardtshbm:rail_narrow")) {
                         state = factoryNarrowRailState(block.meta, rotation, state);
@@ -327,7 +406,7 @@ public final class HbmLegacyNbtTemplate {
     }
 
     private BlockPos worldPosFor(
-            WorldGenLevel level,
+            LevelAccessor level,
             BoundingBox pieceBox,
             int rotation,
             boolean conformToTerrain,
@@ -336,9 +415,15 @@ public final class HbmLegacyNbtTemplate {
     ) {
         int x = rotateX(block.x, block.z, rotation) + pieceBox.minX();
         int z = rotateZ(block.x, block.z, rotation) + pieceBox.minZ();
-        int yBase = conformToTerrain
-                ? level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + heightOffset
-                : pieceBox.minY();
+        int yBase;
+        if (conformToTerrain) {
+            if (!(level instanceof WorldGenLevel worldGenLevel)) {
+                throw new IllegalStateException("Terrain-conforming legacy templates may only be placed during world generation");
+            }
+            yBase = worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + heightOffset;
+        } else {
+            yBase = pieceBox.minY();
+        }
         return new BlockPos(x, yBase + block.y, z);
     }
 
@@ -619,14 +704,8 @@ public final class HbmLegacyNbtTemplate {
             result.putByte("Mode", result.getByte("mode"));
             result.putBoolean("Exploded", false);
             result.putBoolean("OnFire", false);
-        } else if (blockName.equals("reinhardtshbm:red_connector") && legacyRedConnector) {
-            result.putInt("Color", result.getInt("color"));
-            int connectionCount = result.getInt("conCount");
-            if (connectionCount != 0) {
-                throw new IllegalStateException("Legacy structure red connector has "
-                        + connectionCount + " absolute connections; generated structures must save none");
-            }
-            result.put("Connections", new ListTag());
+        } else if (isLegacyPowerPylon(blockName) && legacyRedConnector) {
+            migrateLegacyPylonConnections(result);
         } else if (blockName.equals("reinhardtshbm:turret_sentry_damaged") && legacyDamagedSentry) {
             migrateLegacyItemsToVanillaList(result, 11);
             result.putBoolean("on", result.getBoolean("isOn"));
@@ -647,6 +726,63 @@ public final class HbmLegacyNbtTemplate {
             }
         }
         return result;
+    }
+
+    /**
+     * 1.7.10 {@code TileEntityPylonBase} deliberately did not implement
+     * {@code INBTTileEntityTransformable}.  Consequently NBTStructure copied
+     * its {@code conN} arrays verbatim, including their world-absolute target
+     * coordinates, even when the surrounding template was rotated or moved.
+     *
+     * <p>Keep that slightly surprising behaviour exactly.  Rebasing the
+     * targets to template-local positions would invent a different network
+     * from the one saved by the old structure.  Modern pylons save the same
+     * data as a list of {@code X/Y/Z} compounds instead of {@code conCount}
+     * plus int arrays.</p>
+     */
+    private static void migrateLegacyPylonConnections(CompoundTag result) {
+        result.putInt("Color", result.getInt("color"));
+        int connectionCount = result.getInt("conCount");
+        if (connectionCount < 0) {
+            throw new IllegalStateException("Legacy pylon has a negative connection count: " + connectionCount);
+        }
+
+        ListTag connections = new ListTag();
+        for (int index = 0; index < connectionCount; index++) {
+            String key = "con" + index;
+            if (!result.contains(key, Tag.TAG_INT_ARRAY)) {
+                throw new IllegalStateException("Legacy pylon is missing int-array " + key);
+            }
+            int[] target = result.getIntArray(key);
+            if (target.length != 3) {
+                throw new IllegalStateException("Legacy pylon " + key + " has " + target.length
+                        + " coordinates; expected exactly three");
+            }
+            CompoundTag connection = new CompoundTag();
+            connection.putInt("X", target[0]);
+            connection.putInt("Y", target[1]);
+            connection.putInt("Z", target[2]);
+            connections.add(connection);
+            result.remove(key);
+        }
+        result.remove("conCount");
+        result.remove("color");
+        result.put("Connections", connections);
+    }
+
+    private static boolean isLegacyPowerPylon(String blockName) {
+        return switch (blockName) {
+            case "reinhardtshbm:red_connector",
+                    "reinhardtshbm:red_connector_super",
+                    "reinhardtshbm:red_pylon",
+                    "reinhardtshbm:red_pylon_steel",
+                    "reinhardtshbm:red_pylon_medium_wood",
+                    "reinhardtshbm:red_pylon_medium_wood_transformer",
+                    "reinhardtshbm:red_pylon_medium_steel",
+                    "reinhardtshbm:red_pylon_medium_steel_transformer",
+                    "reinhardtshbm:red_pylon_large" -> true;
+            default -> false;
+        };
     }
 
     private static void migrateLegacyItemsToSlots(CompoundTag tag, int slotCount) {
@@ -903,7 +1039,7 @@ public final class HbmLegacyNbtTemplate {
         return copy;
     }
 
-    private static void setStructureBlock(WorldGenLevel level, BlockPos pos, BlockState state) {
+    private static void setStructureBlock(LevelAccessor level, BlockPos pos, BlockState state) {
         // LegacyTurretBlock normally expands itself from onPlace.  NBTStructure
         // did not do that: it wrote the saved 2x2 dummy layout verbatim.
         if (state.getBlock() instanceof LegacyTurretBlock) {
@@ -913,7 +1049,7 @@ public final class HbmLegacyNbtTemplate {
         level.setBlock(pos, state, 2);
     }
 
-    private static void linkStructureDummy(WorldGenLevel level, BlockPos pos, BlockState state, BlockPos corePos) {
+    private static void linkStructureDummy(LevelAccessor level, BlockPos pos, BlockState state, BlockPos corePos) {
         BlockEntity blockEntity = getOrCreateBlockEntity(level, pos, state);
         if (!(blockEntity instanceof MachineDummyBlockEntity dummy)) {
             throw new IllegalStateException("Legacy structure dummy at " + pos + " did not create MachineDummyBlockEntity");
@@ -922,7 +1058,7 @@ public final class HbmLegacyNbtTemplate {
     }
 
     private static void linkStructureHeavyDoorPart(
-            WorldGenLevel level,
+            LevelAccessor level,
             BlockPos pos,
             BlockState state,
             BlockPos corePos,
@@ -936,7 +1072,7 @@ public final class HbmLegacyNbtTemplate {
         part.configure(corePos, localOffset);
     }
 
-    private static void loadBlockEntity(WorldGenLevel level, BlockPos pos, BlockState state, CompoundTag nbt, boolean strictLegacyMultiblock) {
+    private static void loadBlockEntity(LevelAccessor level, BlockPos pos, BlockState state, CompoundTag nbt, boolean strictLegacyMultiblock) {
         if (!state.hasBlockEntity()) {
             if (strictLegacyMultiblock) {
                 throw new IllegalStateException("Legacy multiblock core " + state + " at " + pos + " has no block entity state");
@@ -971,7 +1107,7 @@ public final class HbmLegacyNbtTemplate {
     }
 
     @Nullable
-    private static BlockEntity getOrCreateBlockEntity(WorldGenLevel level, BlockPos pos, BlockState state) {
+    private static BlockEntity getOrCreateBlockEntity(LevelAccessor level, BlockPos pos, BlockState state) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         // WorldGenRegion deliberately defers block-entity creation while a
         // chunk is still being generated.  Create and attach the entity to
@@ -1134,17 +1270,55 @@ public final class HbmLegacyNbtTemplate {
             return state;
         }
 
-        // The only populated legacy flower pot shipped in the structures is
-        // numeric item id 39, the 1.7.10 brown mushroom. Empty pots store 0.
+        // 1.7.10 stored the contained *block* numeric id and metadata in the
+        // flower-pot tile entity.  Preserve every vanilla plant accepted by
+        // that version; generated lunar and DRES facilities use both poppies
+        // and orange tulips, not only the brown mushroom.
         int item = nbt.getInt("Item");
         int data = nbt.getInt("Data");
         if (item == 0) {
             return state;
         }
-        if (item == 39 && data == 0) {
-            return Blocks.POTTED_BROWN_MUSHROOM.defaultBlockState();
-        }
+        Block potted = legacyPottedPlant(item, data);
+        if (potted != null) return potted.defaultBlockState();
         throw new IllegalStateException("Unsupported legacy flower-pot item " + item + ":" + data);
+    }
+
+    @Nullable
+    private static Block legacyPottedPlant(int item, int data) {
+        return switch (item) {
+            // BlockSapling: oak, spruce, birch, jungle, acacia, dark oak.
+            case 6 -> switch (data) {
+                case 0 -> Blocks.POTTED_OAK_SAPLING;
+                case 1 -> Blocks.POTTED_SPRUCE_SAPLING;
+                case 2 -> Blocks.POTTED_BIRCH_SAPLING;
+                case 3 -> Blocks.POTTED_JUNGLE_SAPLING;
+                case 4 -> Blocks.POTTED_ACACIA_SAPLING;
+                case 5 -> Blocks.POTTED_DARK_OAK_SAPLING;
+                default -> null;
+            };
+            // BlockTallGrass and BlockDeadBush.
+            case 31 -> data == 2 ? Blocks.POTTED_FERN : null;
+            case 32 -> data == 0 ? Blocks.POTTED_DEAD_BUSH : null;
+            case 37 -> data == 0 ? Blocks.POTTED_DANDELION : null;
+            // BlockFlower.EnumFlowerType (1.7.10 red-flower variants).
+            case 38 -> switch (data) {
+                case 0 -> Blocks.POTTED_POPPY;
+                case 1 -> Blocks.POTTED_BLUE_ORCHID;
+                case 2 -> Blocks.POTTED_ALLIUM;
+                case 3 -> Blocks.POTTED_AZURE_BLUET;
+                case 4 -> Blocks.POTTED_RED_TULIP;
+                case 5 -> Blocks.POTTED_ORANGE_TULIP;
+                case 6 -> Blocks.POTTED_WHITE_TULIP;
+                case 7 -> Blocks.POTTED_PINK_TULIP;
+                case 8 -> Blocks.POTTED_OXEYE_DAISY;
+                default -> null;
+            };
+            case 39 -> data == 0 ? Blocks.POTTED_BROWN_MUSHROOM : null;
+            case 40 -> data == 0 ? Blocks.POTTED_RED_MUSHROOM : null;
+            case 81 -> data == 0 ? Blocks.POTTED_CACTUS : null;
+            default -> null;
+        };
     }
 
     static BlockState stateFromLegacy(String name, int meta) {
@@ -1198,8 +1372,18 @@ public final class HbmLegacyNbtTemplate {
             return state.setValue(HorizontalDirectionalBlock.FACING, facing);
         }
 
-        if ((block instanceof ChargerBlock
-                || block instanceof MicrowaveBlock
+        if (block instanceof ChargerBlock
+                && state.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            // ChargerBlock.FACING is the opposite of the legacy metadata:
+            // 1.7.10 placement writes the direction opposite the player's
+            // yaw, while its collision, connector, and renderer use that
+            // opposite direction as their modern facing. Preserve that
+            // convention before the template's rotation is applied below.
+            return state.setValue(HorizontalDirectionalBlock.FACING,
+                    requireLegacyHorizontal(meta).getOpposite());
+        }
+
+        if ((block instanceof MicrowaveBlock
                 || block instanceof SmallBoilerBlock)
                 && state.hasProperty(HorizontalDirectionalBlock.FACING)) {
             return state.setValue(HorizontalDirectionalBlock.FACING, requireLegacyHorizontal(meta));
@@ -1637,6 +1821,7 @@ public final class HbmLegacyNbtTemplate {
             case "minecraft:bed" -> legacyBedState(meta);
             case "minecraft:brick_block" -> Blocks.BRICKS.defaultBlockState();
             case "minecraft:carpet" -> legacyCarpet(meta).defaultBlockState();
+            case "minecraft:chest" -> legacyChestState(meta);
             case "minecraft:double_plant" -> legacyDoublePlantState(meta);
             case "minecraft:fence" -> Blocks.OAK_FENCE.defaultBlockState();
             case "minecraft:grass" -> Blocks.GRASS_BLOCK.defaultBlockState();
@@ -1705,6 +1890,16 @@ public final class HbmLegacyNbtTemplate {
     private static BlockState legacyTrappedChestState(int meta) {
         Direction facing = requireLegacyHorizontal(meta);
         return Blocks.TRAPPED_CHEST.defaultBlockState()
+                .setValue(ChestBlock.FACING, facing)
+                .setValue(ChestBlock.TYPE, ChestType.SINGLE)
+                .setValue(ChestBlock.WATERLOGGED, false);
+    }
+
+    private static BlockState legacyChestState(int meta) {
+        // Some procedural legacy generators deliberately wrote metadata 0,
+        // which previously resolved to the modern default north-facing chest.
+        Direction facing = meta == 0 ? Direction.NORTH : requireLegacyHorizontal(meta);
+        return Blocks.CHEST.defaultBlockState()
                 .setValue(ChestBlock.FACING, facing)
                 .setValue(ChestBlock.TYPE, ChestType.SINGLE)
                 .setValue(ChestBlock.WATERLOGGED, false);

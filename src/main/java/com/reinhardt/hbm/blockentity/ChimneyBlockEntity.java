@@ -88,7 +88,7 @@ public class ChimneyBlockEntity extends BlockEntity {
 
     @Nullable
     public IFluidHandler fluidHandler(@Nullable Direction side) {
-        // Legacy chimney ports are exposed through the outer dummy blocks, not the core block.
+        // Chimney ports are exposed through the outer dummy blocks, not the core block.
         return null;
     }
 
@@ -100,7 +100,7 @@ public class ChimneyBlockEntity extends BlockEntity {
         return this.industrial;
     }
 
-    public boolean canConnectLegacyExhaustPort(BlockPos queriedPos, @Nullable Direction side, HbmFluidDefinition fluid) {
+    public boolean canConnectExhaustPort(BlockPos queriedPos, @Nullable Direction side, HbmFluidDefinition fluid) {
         if (!isAcceptedSmokeFluid(fluid)) {
             return false;
         }

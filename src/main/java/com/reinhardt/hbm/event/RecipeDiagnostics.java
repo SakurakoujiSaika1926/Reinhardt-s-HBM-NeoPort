@@ -13,6 +13,7 @@ import com.reinhardt.hbm.blockentity.FoundryCastingBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineBlastFurnaceBlockEntity;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.foundry.FoundryMaterial;
+import com.reinhardt.hbm.foundry.FoundryMaterialItems;
 import com.reinhardt.hbm.foundry.FoundryMaterialShapes;
 import com.reinhardt.hbm.foundry.FoundryMaterialStack;
 import com.reinhardt.hbm.foundry.FoundryShape;
@@ -28,6 +29,7 @@ import com.reinhardt.hbm.item.LegacyItemComponents;
 import com.reinhardt.hbm.recipe.AssemblyMachineRecipe;
 import com.reinhardt.hbm.recipe.BlastFurnaceRecipe;
 import com.reinhardt.hbm.recipe.ChemicalPlantRecipe;
+import com.reinhardt.hbm.recipe.CrystallizerRecipe;
 import com.reinhardt.hbm.recipe.DustedSteelSmeltingRecipe;
 import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.recipe.PlasmaForgeRecipe;
@@ -51,6 +53,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -143,7 +146,14 @@ public final class RecipeDiagnostics {
                 hiddenWithoutBlueprint
         );
 
+        boolean boraxCrystallizerLoaded = hasLegacyBoraxCrystallizerRecipe(event.getServer());
+        ReinhardtsHBM.LOGGER.info("HBM borax chain diagnostic: legacy sulfuric-acid crystallizer recipe loaded={}",
+                boraxCrystallizerLoaded);
+
         if (Boolean.getBoolean(AUDIT_ENABLED_PROPERTY)) {
+            if (!boraxCrystallizerLoaded) {
+                throw new IllegalStateException("Legacy borax-to-tiny-boron crystallizer recipe is missing or has incorrect data");
+            }
             if (!hiddenWithoutBlueprint.isEmpty()) {
                 throw new IllegalStateException("Non-528 petroleum assembly recipes incorrectly require blueprints: "
                         + hiddenWithoutBlueprint);
@@ -157,6 +167,27 @@ public final class RecipeDiagnostics {
             writeAuditReport(event.getServer());
             event.getServer().halt(false);
         }
+    }
+
+    private static boolean hasLegacyBoraxCrystallizerRecipe(MinecraftServer server) {
+        Item boraxDust = BuiltInRegistries.ITEM.get(ReinhardtsHBM.id("powder_borax"));
+        ResourceLocation expectedResult = ReinhardtsHBM.id("powder_boron_tiny");
+        ResourceLocation expectedRecipe = ReinhardtsHBM.id("crystallizer/borax_boron_tiny");
+        if (boraxDust == Items.AIR) {
+            return false;
+        }
+
+        return server.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get()).stream()
+                .filter(holder -> holder.id().equals(expectedRecipe))
+                .map(RecipeHolder::value)
+                .anyMatch(recipe -> recipe.ingredient().test(new ItemStack(boraxDust))
+                        && recipe.inputCount() == 1
+                        && "sulfuric_acid".equals(recipe.acid().type().name())
+                        && recipe.acid().amount() == 500
+                        && recipe.duration() == 600
+                        && Float.compare(recipe.productivity(), 0.25F) == 0
+                        && BuiltInRegistries.ITEM.getKey(recipe.result().getItem()).equals(expectedResult)
+                        && recipe.result().getCount() == 3);
     }
 
     private static void validateBatteryIngredientsIgnoreCharge(MinecraftServer server) {
@@ -277,8 +308,8 @@ public final class RecipeDiagnostics {
     private static void validateRotaryFurnaceRuntime(MinecraftServer server) {
         List<RecipeHolder<RotaryFurnaceRecipe>> recipes = server.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.ROTARY_FURNACE.get());
-        if (recipes.size() != 12) {
-            throw new IllegalStateException("Rotary furnace recipe parity failed: expected 12 recipes, got "
+        if (recipes.size() != 13) {
+            throw new IllegalStateException("Rotary furnace recipe parity failed: expected 13 recipes, got "
                     + recipes.size());
         }
 
@@ -297,7 +328,10 @@ public final class RecipeDiagnostics {
                 }
                 resolved[index] = candidates[0].copyWithCount(counted.count());
             }
-            RotaryFurnaceRecipe.Input input = new RotaryFurnaceRecipe.Input(resolved[0], resolved[1], resolved[2]);
+            RotaryFurnaceRecipe.Input input = new RotaryFurnaceRecipe.Input(
+                    resolved[0], resolved[1], resolved[2],
+                    recipe.hasFluid() ? recipe.fluid().fluid() : HbmFluids.none()
+            );
             if (!recipe.matches(input, server.overworld())) {
                 throw new IllegalStateException("Rotary furnace recipe cannot match its resolved inputs: " + holder.id());
             }
@@ -624,9 +658,7 @@ public final class RecipeDiagnostics {
         BlockPos turbo = capacitor.east();
         BlockState controllerState = HbmBlocks.ICF_CONTROLLER.get().defaultBlockState();
         BlockState coreState = HbmBlocks.ICF.get().defaultBlockState();
-        BlockState casing = HbmBlocks.ICF_LASER_COMPONENT.get().defaultBlockState()
-                .setValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT,
-                        IcfLaserComponentBlock.Part.CASING.ordinal());
+        BlockState casing = HbmBlocks.ICF_LASER_CASING.get().defaultBlockState();
 
         try {
             for (BlockPos pos : icfAuditLaserParts(controllerPos)) {
@@ -649,8 +681,8 @@ public final class RecipeDiagnostics {
             if (!controller.assembled()
                     || controller.capacitorCount() != 1
                     || controller.turbochargerCount() != 1
-                    || controller.maxPower() != IcfControllerBlockEntity.CAPACITOR_POWER
-                    + IcfControllerBlockEntity.TURBO_POWER) {
+                    || controller.maxPower() != HbmConfig.ICF_LASER_CAPACITOR_POWER.get()
+                    + HbmConfig.ICF_LASER_TURBO_POWER.get()) {
                 throw new IllegalStateException("ICF controller rejected the minimal legacy laser topology");
             }
 
@@ -706,8 +738,7 @@ public final class RecipeDiagnostics {
 
     private static void placeIcfAuditPart(net.minecraft.server.level.ServerLevel level, BlockPos pos,
                                           IcfLaserComponentBlock.Part part) {
-        BlockState state = HbmBlocks.ICF_LASER_COMPONENT.get().defaultBlockState()
-                .setValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT, part.ordinal());
+        BlockState state = HbmBlocks.icfLaserPart(part.ordinal()).get().defaultBlockState();
         level.setBlock(pos, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 
@@ -1023,6 +1054,15 @@ public final class RecipeDiagnostics {
         validateFoundryOutput(report, "block", "stone", ResourceLocation.withDefaultNamespace("stone"), 1);
         validateFoundryOutput(report, "block", "obsidian", ResourceLocation.withDefaultNamespace("obsidian"), 1);
         validateFoundryOutput(report, "stamp", "obsidian", ReinhardtsHBM.id("stamp_obsidian_flat"), 1);
+
+        for (FoundryMaterial material : FoundryMaterial.ordered()) {
+            if (!FoundryMaterialItems.supportsRawIngot(material) || material.name().equals("sodium")) {
+                continue;
+            }
+            ResourceLocation expectedId = ReinhardtsHBM.id(FoundryMaterialItems.rawIngotItemPath(material));
+            validateFoundryOutput(report, "ingot", material.name(), expectedId, 1);
+            validateFoundryOutput(report, "ingots", material.name(), expectedId, 9);
+        }
 
         validateFoundryOutput(report, "nugget", "iron", ResourceLocation.withDefaultNamespace("iron_nugget"), 1);
         validateFoundryOutput(report, "ingot", "iron", ResourceLocation.withDefaultNamespace("iron_ingot"), 1);

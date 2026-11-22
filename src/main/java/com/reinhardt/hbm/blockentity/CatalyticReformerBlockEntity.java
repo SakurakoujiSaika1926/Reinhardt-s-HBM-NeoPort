@@ -631,7 +631,7 @@ public class CatalyticReformerBlockEntity extends BlockEntity implements PowerEn
         if (stack.isEmpty()) {
             return false;
         }
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack,
                 this.tanks[INPUT_TANK],
                 fluid -> acceptsInputFluid(fluid) && (this.tanks[INPUT_TANK].type().isNone() || this.tanks[INPUT_TANK].type() == fluid),
@@ -644,12 +644,7 @@ public class CatalyticReformerBlockEntity extends BlockEntity implements PowerEn
             return false;
         }
         HbmFluidTank tank = this.tanks[OUTPUT1_TANK + outputIndex];
-        int resultSlot = outputContainerResultSlot(outputIndex);
-        return HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                tank,
-                output -> canPlaceOutput(resultSlot, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

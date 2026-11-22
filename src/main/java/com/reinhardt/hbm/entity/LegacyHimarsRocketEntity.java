@@ -29,7 +29,8 @@ import java.util.UUID;
 public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetectable {
     private static final EntityDataAccessor<Integer> ROCKET_TYPE =
             SynchedEntityData.defineId(LegacyHimarsRocketEntity.class, EntityDataSerializers.INT);
-    private static final double SPEED = 25.0D;
+    private static final double LAUNCH_SPEED = 25.0D;
+    private static final double STEERING_SPEED = 10.0D;
     private UUID targetUuid;
     private double targetX;
     private double targetY;
@@ -58,7 +59,7 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
         setPos(position.x, position.y, position.z);
         setRocketType(rocketType);
         setTarget(target.x, target.y, target.z);
-        Vec3 motion = direction.normalize().scale(SPEED);
+        Vec3 motion = direction.normalize().scale(LAUNCH_SPEED);
         setDeltaMovement(motion);
         updateRotationFromMotion(motion);
         this.yRotO = getYRot();
@@ -84,8 +85,8 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
         return true;
     }
 
-    public LegacyProjectileUtil.HimarsType rocketType() {
-        return LegacyProjectileUtil.HimarsType.byModelData(this.entityData.get(ROCKET_TYPE));
+    public ProjectileUtil.HimarsType rocketType() {
+        return ProjectileUtil.HimarsType.byModelData(this.entityData.get(ROCKET_TYPE));
     }
 
     public void setRocketType(int rocketType) {
@@ -261,7 +262,7 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
         double deltaPitch = ((targetPitch - rocketPitch) + 180.0D) % 360.0D - 180.0D;
         double turnYaw = Math.min(Math.abs(deltaYaw), turnSpeed) * Math.signum(deltaYaw);
         double turnPitch = Math.min(Math.abs(deltaPitch), turnSpeed) * Math.signum(deltaPitch);
-        Vec3 velocity = new Vec3(SPEED, 0.0D, 0.0D);
+        Vec3 velocity = new Vec3(STEERING_SPEED, 0.0D, 0.0D);
         velocity = rotateZ(velocity, -Math.toRadians(rocketPitch + turnPitch));
         velocity = rotateY(velocity, Math.toRadians(rocketYaw + turnYaw + 90.0D));
         return velocity;
@@ -279,7 +280,9 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
     private static Vec3 rotateZ(Vec3 vec, double angle) {
         double cos = Math.cos(angle);
         double sin = Math.sin(angle);
-        return new Vec3(vec.x * cos - vec.y * sin, vec.x * sin + vec.y * cos, vec.z);
+        // 1.7.10 Vec3#rotateAroundZ uses the opposite sign convention from
+        // the standard right-handed Z rotation used by the previous port.
+        return new Vec3(vec.x * cos + vec.y * sin, vec.y * cos - vec.x * sin, vec.z);
     }
 
     private static Vec3 rotateY(Vec3 vec, double angle) {
@@ -321,31 +324,31 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
         }
         switch (rocketType()) {
             case STANDARD -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 20.0F, 3.0F, false, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 20.0F, 3.0F, false, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         15, 5.0F, 1.0F, 45.0F, 10, 0, 50, 1.0F, 3.0F, -2.0F, 200.0F);
             }
             case STANDARD_HE -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 20.0F, 3.0F, true, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 20.0F, 3.0F, true, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         15, 5.0F, 1.0F, 45.0F, 10, 16, 50, 1.0F, 3.0F, -2.0F, 200.0F);
             }
             case STANDARD_LAVA -> {
-                LegacyProjectileUtil.volcanicExplosion(this, pos, 20.0F, 3.0F);
+                ProjectileUtil.volcanicExplosion(this, pos, 20.0F, 3.0F);
             }
             case SINGLE -> {
-                LegacyProjectileUtil.standardExplosion(this, pos, 50.0F, 5.0F, true, true, false);
-                LegacyProjectileUtil.composeExplosionEffect(level(), effectPos,
+                ProjectileUtil.standardExplosion(this, pos, 50.0F, 5.0F, true, true, false);
+                ProjectileUtil.composeExplosionEffect(level(), effectPos,
                         30, 6.5F, 2.0F, 65.0F, 25, 16, 50, 1.25F, 3.0F, -2.0F, 350.0F);
             }
-            case STANDARD_MINI_NUKE -> LegacyProjectileUtil.promptNuke(this, pos, false);
-            case STANDARD_WP -> LegacyProjectileUtil.phosphorus(
+            case STANDARD_MINI_NUKE -> ProjectileUtil.promptNuke(this, pos, false);
+            case STANDARD_WP -> ProjectileUtil.phosphorus(
                     this, pos, hit.getLocation(), 30, 20, 20.0F, 30, 10, 15.0D, 15.0F);
             case STANDARD_TB -> {
                 level().playSound(null, getX(), getY(), getZ(), HbmSoundEvents.WEAPON_EXPLOSION_MEDIUM.get(),
                         SoundSource.HOSTILE, 20.0F, 0.9F + level().random.nextFloat() * 0.2F);
-                LegacyProjectileUtil.standardExplosion(this, pos, 20.0F, 10.0F, true, true, false);
-                LegacyProjectileUtil.spawnShrapnel(level(), pos, 30);
+                ProjectileUtil.standardExplosion(this, pos, 20.0F, 10.0F, true, true, false);
+                ProjectileUtil.spawnShrapnel(level(), pos, 30);
                 if (level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(HbmParticleTypes.RBMK_MUSH.get(), pos.x, pos.y, pos.z, 0, 20.0D, 0.0D, 0.0D, 1.0D);
                 }
@@ -353,8 +356,8 @@ public class LegacyHimarsRocketEntity extends Entity implements LegacyRadarDetec
             case SINGLE_TB -> {
                 level().playSound(null, getX(), getY(), getZ(), HbmSoundEvents.WEAPON_EXPLOSION_MEDIUM.get(),
                         SoundSource.HOSTILE, 20.0F, 0.9F + level().random.nextFloat() * 0.2F);
-                LegacyProjectileUtil.standardExplosion(this, pos, 50.0F, 12.0F, true, true, false);
-                LegacyProjectileUtil.spawnShrapnel(level(), pos, 30);
+                ProjectileUtil.standardExplosion(this, pos, 50.0F, 12.0F, true, true, false);
+                ProjectileUtil.spawnShrapnel(level(), pos, 30);
                 if (level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(HbmParticleTypes.RBMK_MUSH.get(), pos.x, pos.y, pos.z, 0, 35.0D, 0.0D, 0.0D, 1.0D);
                 }

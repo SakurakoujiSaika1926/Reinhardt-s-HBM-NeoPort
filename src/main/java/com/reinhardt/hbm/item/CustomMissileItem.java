@@ -8,8 +8,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import com.reinhardt.hbm.registry.HbmBlocks;
 
 import java.util.List;
+import java.util.Optional;
 
 /** 1.7.10 ItemCustomMissile NBT payload, retained as component-backed custom data. */
 public final class CustomMissileItem extends Item {
@@ -21,6 +24,23 @@ public final class CustomMissileItem extends Item {
 
     public CustomMissileItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        CustomMissileData missile = CustomMissileData.read(stack);
+        if (missile == null) {
+            return Optional.empty();
+        }
+        return switch (missile.fuselageDefinition().top()) {
+            case SIZE_10 -> Optional.of(RequiredLaunchPadTooltip.compatible(
+                    "tooltip.reinhardtshbm.missile.compatible_launchers",
+                    HbmBlocks.COMPACT_LAUNCHER.get(), HbmBlocks.LAUNCH_TABLE.get()));
+            case SIZE_15, SIZE_20 -> Optional.of(RequiredLaunchPadTooltip.compatible(
+                    "tooltip.reinhardtshbm.missile.compatible_launchers",
+                    HbmBlocks.LAUNCH_TABLE.get()));
+            default -> Optional.empty();
+        };
     }
 
     public static ItemStack build(ItemStack chip, ItemStack warhead, ItemStack fuselage, ItemStack stability, ItemStack thruster) {

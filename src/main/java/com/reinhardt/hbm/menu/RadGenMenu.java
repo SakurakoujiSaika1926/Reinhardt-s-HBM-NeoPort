@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadgenMachineBlockEntity;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -29,7 +29,7 @@ public final class RadGenMenu extends AbstractContainerMenu {
         this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()));
     }
 
-    public RadGenMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public RadGenMenu(int containerId, Inventory inventory, RadgenMachineBlockEntity machine) {
         this(containerId, inventory, machine, new RadGenData(machine));
     }
 
@@ -100,7 +100,7 @@ public final class RadGenMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_radgen")
+        return entity instanceof RadgenMachineBlockEntity machine
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 
@@ -121,7 +121,7 @@ public final class RadGenMenu extends AbstractContainerMenu {
 
         @Override
         public int get(int index) {
-            if (this.container instanceof LegacyMachineBlockEntity machine) {
+            if (this.container instanceof RadgenMachineBlockEntity machine) {
                 if (index == 0) return (int) Math.min(Integer.MAX_VALUE, machine.energyStored());
                 if (index >= 1 && index < 13) return machine.radgenProgress(index - 1);
                 if (index >= 13 && index < 25) return machine.radgenDuration(index - 13);

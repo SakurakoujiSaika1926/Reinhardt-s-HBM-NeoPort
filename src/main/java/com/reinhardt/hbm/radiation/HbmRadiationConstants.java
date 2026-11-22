@@ -40,6 +40,19 @@ final class HbmRadiationConstants {
     static final float AM242 = 9.5F;
     static final float AMRG = 9.0F;
     static final float AMF = 4.75F;
+    static final float CM242 = 9.3F;
+    static final float CM243 = 5.6F;
+    static final float CM244 = 2.0F;
+    static final float CM245 = 0.8F;
+    static final float CM246 = 2.5F;
+    static final float CM247 = 0.2F;
+    static final float CMRG = 6.0F;
+    static final float CMF = 2.2F;
+    static final float BK247 = 10.5F;
+    static final float CF251 = 14.3F;
+    static final float CF252 = 15.3F;
+    static final float ES253 = 18.3F;
+    static final float ES255 = 19.3F;
     static final float MOX = 2.5F;
     static final float SA326 = 15.0F;
     static final float SA327 = 17.5F;
@@ -49,6 +62,7 @@ final class HbmRadiationConstants {
     static final float SAS3 = 5.0F;
     static final float GH336 = 5.0F;
     static final float MUD = 1.0F;
+    static final float CN989 = 89.0F;
     static final float WST = 15.0F;
     static final float WSTV = 7.5F;
     static final float YC = U;

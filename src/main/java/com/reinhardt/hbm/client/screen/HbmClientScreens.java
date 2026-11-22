@@ -39,6 +39,7 @@ public final class HbmClientScreens {
         event.register(HbmMenus.COMPRESSOR.get(), CompressorScreen::new);
         event.register(HbmMenus.CUSTOM_MACHINE.get(), CustomMachineScreen::new);
         event.register(HbmMenus.MIXER.get(), MixerScreen::new);
+        event.register(HbmMenus.MILK_REFORMER.get(), MilkReformerScreen::new);
         event.register(HbmMenus.AMMO_PRESS.get(), AmmoPressScreen::new);
         event.register(HbmMenus.MACHINE_PRESS.get(), MachinePressScreen::new);
         event.register(HbmMenus.MACHINE_EPRESS.get(), MachineEPressScreen::new);
@@ -84,6 +85,8 @@ public final class HbmClientScreens {
         event.register(HbmMenus.WATZ.get(), WatzScreen::new);
         event.register(HbmMenus.PWR.get(), PwrScreen::new);
         event.register(HbmMenus.FUSION_MACHINE.get(), FusionMachineScreen::new);
+        event.register(HbmMenus.FUSION_TORUS.get(), FusionTorusScreen::new);
+        event.register(HbmMenus.FUSION_PLASMA_FORGE.get(), FusionPlasmaForgeScreen::new);
         event.register(HbmMenus.DFC_CORE.get(), DfcCoreScreen::new);
         event.register(HbmMenus.DFC_EMITTER.get(), DfcEmitterScreen::new);
         event.register(HbmMenus.DFC_RECEIVER.get(), DfcReceiverScreen::new);
@@ -117,12 +120,17 @@ public final class HbmClientScreens {
         event.register(HbmMenus.MASS_STORAGE.get(), MassStorageScreen::new);
         event.register(HbmMenus.BATTERY_REDD.get(), BatteryReddScreen::new);
         event.register(HbmMenus.BATTERY_SOCKET.get(), BatterySocketScreen::new);
+        event.register(HbmMenus.NETWORK_SEPARATOR.get(), NetworkSeparatorScreen::new);
         event.register(HbmMenus.RADGEN.get(), RadGenScreen::new);
         event.register(HbmMenus.RTG_GREY.get(), RtgScreen::new);
         event.register(HbmMenus.ORBUS.get(), OrbusScreen::new);
         event.register(HbmMenus.ANNIHILATOR.get(), AnnihilatorScreen::new);
         event.register(HbmMenus.TURBOFAN.get(), TurbofanScreen::new);
         event.register(HbmMenus.MISSILE_ASSEMBLY.get(), MissileAssemblyScreen::new);
+        event.register(HbmMenus.ROCKET_ASSEMBLY.get(), RocketAssemblyScreen::new);
+        event.register(HbmMenus.ROCKET_LAUNCH_PAD.get(), RocketLaunchPadScreen::new);
+        event.register(HbmMenus.ORBITAL_STATION_LAUNCHER.get(), OrbitalStationLauncherScreen::new);
+        event.register(HbmMenus.ORBITAL_STATION_COMPUTER.get(), OrbitalStationComputerScreen::new);
         event.register(HbmMenus.PRECISION_ASSEMBLER.get(), PrecisionAssemblerScreen::new);
         event.register(HbmMenus.FORCEFIELD.get(), ForcefieldScreen::new);
         event.register(HbmMenus.SATELLITE_LINKER.get(), SatelliteLinkerScreen::new);
@@ -136,6 +144,7 @@ public final class HbmClientScreens {
         event.register(HbmMenus.RADAR_SLOTS.get(), RadarSlotsScreen::new);
         event.register(HbmMenus.RADIOREC.get(), RadioRecScreen::new);
         event.register(HbmMenus.RTTY_CONFIG.get(), RttyConfigScreen::new);
+        event.register(HbmMenus.RTTY_RELAY.get(), RttyRelayScreen::new);
         event.register(HbmMenus.RADIO_TELEX.get(), RadioTelexScreen::new);
         event.register(HbmMenus.AUTOCAL.get(), AutocalScreen::new);
         event.register(HbmMenus.DRONE_CRATE.get(), DroneCrateScreen::new);
@@ -144,5 +153,6 @@ public final class HbmClientScreens {
         event.register(HbmMenus.DRONE_REQUESTER.get(), DroneRequesterScreen::new);
         event.register(HbmMenus.CRANE_MACHINE.get(), CraneMachineScreen::new);
         event.register(HbmMenus.PNEUMATIC_STORAGE.get(), PneumaticStorageScreen::new);
+        event.register(HbmMenus.TRANSPORTER_ROCKET.get(), TransporterRocketScreen::new);
     }
 }

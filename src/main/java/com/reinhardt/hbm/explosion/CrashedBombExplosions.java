@@ -3,7 +3,7 @@ package com.reinhardt.hbm.explosion;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.CrashedBombBlock;
 import com.reinhardt.hbm.config.HbmConfig;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.core.BlockPos;
@@ -46,7 +46,7 @@ public final class CrashedBombExplosions {
                 spawnMushroom(level, center, true);
             }
             case CONVENTIONAL -> {
-                LegacyProjectileUtil.crashedBombConventionalExplosion(level, center);
+                ProjectileUtil.crashedBombConventionalExplosion(level, center);
             }
             case NUKE -> {
                 NukeExplosionManager.scheduleLegacyNuke(level, center.x, center.y, center.z, 35);

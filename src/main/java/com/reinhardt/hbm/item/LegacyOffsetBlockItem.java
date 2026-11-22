@@ -25,6 +25,18 @@ public class LegacyOffsetBlockItem extends BlockItem {
         this.legacyOppositeFacing = legacyOppositeFacing;
     }
 
+    public Direction placementFacing(BlockPlaceContext context) {
+        return this.legacyOppositeFacing
+                ? context.getHorizontalDirection().getOpposite()
+                : context.getHorizontalDirection();
+    }
+
+    public BlockPos previewCorePos(BlockPlaceContext context, Direction facing) {
+        BlockPos core = context.getClickedPos().relative(facing, -this.legacyOffset);
+        int heightOffset = getBlock() instanceof LargeMachineBlock machine ? machine.placementHeightOffset() : 0;
+        return heightOffset == 0 ? core : core.above(heightOffset);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!(getBlock() instanceof LargeMachineBlock machine)) {
@@ -33,16 +45,18 @@ public class LegacyOffsetBlockItem extends BlockItem {
 
         Level level = context.getLevel();
         BlockPlaceContext placeContext = new BlockPlaceContext(context);
-        Direction facing = this.legacyOppositeFacing
-                ? placeContext.getHorizontalDirection().getOpposite()
-                : placeContext.getHorizontalDirection();
+        Direction facing = placementFacing(placeContext);
         BlockPos clickedPos = placeContext.getClickedPos();
-        BlockPos corePos = clickedPos.relative(facing, -this.legacyOffset);
+        BlockPos corePos = previewCorePos(placeContext, facing);
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, machine.machineOccupiedPositions(corePos, facing));
+        clickedPos = corePos.relative(facing, this.legacyOffset);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return InteractionResult.FAIL;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(placeContext)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, placeContext)) {
             return InteractionResult.FAIL;
         }
         if (!machine.canPlaceMachineFootprintAt(level, corePos, facing, placeContext)) {

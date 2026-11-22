@@ -38,7 +38,7 @@ public final class LegacyMachineItemModel implements IDynamicBakedModel {
 
     public static void replaceModels(Map<ModelResourceLocation, BakedModel> models) {
         for (String name : List.of(
-                "machine_annihilator", "machine_autosaw", "machine_forcefield", "machine_missile_assembly",
+                "machine_annihilator", "machine_autosaw", "machine_forcefield", "machine_missile_assembly", "machine_rocket_assembly",
                 "machine_microwave", "machine_orbus", "machine_precass", "machine_pyrooven", "machine_radar", "machine_radar_large",
                 "machine_radgen", "machine_radiolysis", "machine_reactor_breeding", "machine_rtg_grey", "machine_sawmill", "machine_turbofan",
                 "machine_thresher", "machine_lpw2", "machine_turbinegas",

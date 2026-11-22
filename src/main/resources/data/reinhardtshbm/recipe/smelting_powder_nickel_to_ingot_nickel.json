@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "tag": "c:dusts/nickel" },
+  "result": { "id": "reinhardtshbm:ingot_nickel" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

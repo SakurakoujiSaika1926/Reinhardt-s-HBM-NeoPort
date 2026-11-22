@@ -1,7 +1,15 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "reinhardtshbm:block/ore_titanium"
-                          }
-                 }
+  "multipart": [
+    {"when": {"host_rock": "overworld"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/overworld"}},
+    {"when": {"host_rock": "mun"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/mun"}},
+    {"when": {"host_rock": "minmus"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/minmus"}},
+    {"when": {"host_rock": "duna"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/duna"}},
+    {"when": {"host_rock": "moho"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/moho"}},
+    {"when": {"host_rock": "dres"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/dres"}},
+    {"when": {"host_rock": "eve"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/eve"}},
+    {"when": {"host_rock": "ike"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/ike"}},
+    {"when": {"host_rock": "laythe"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/laythe"}},
+    {"when": {"host_rock": "tekto"}, "apply": {"model": "reinhardtshbm:block/celestial_ore/base/tekto"}},
+    {"apply": {"model": "reinhardtshbm:block/celestial_ore/overlay/ore_titanium"}}
+  ]
 }

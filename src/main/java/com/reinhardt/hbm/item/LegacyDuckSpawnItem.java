@@ -3,6 +3,7 @@ package com.reinhardt.hbm.item;
 import com.reinhardt.hbm.entity.LegacyDuckEntity;
 import com.reinhardt.hbm.registry.HbmEntityTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -29,8 +31,13 @@ public final class LegacyDuckSpawnItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        BlockPos target = context.getClickedPos().relative(context.getClickedFace());
-        return spawn(context.getLevel(), context.getPlayer(), context.getItemInHand(), target);
+        BlockPos clickedPos = context.getClickedPos();
+        BlockPos target = clickedPos.relative(context.getClickedFace());
+        double yOffset = context.getClickedFace() == Direction.UP
+                && context.getLevel().getBlockState(clickedPos).getBlock() instanceof FenceBlock
+                ? 0.5D : 0.0D;
+        return spawn(context.getLevel(), context.getPlayer(), context.getItemInHand(), target,
+                target.getX() + 0.5D, target.getY() + yOffset, target.getZ() + 0.5D);
     }
 
     @Override
@@ -45,17 +52,22 @@ public final class LegacyDuckSpawnItem extends Item {
                 || !player.mayUseItemAt(blockHit.getBlockPos(), blockHit.getDirection(), stack)) {
             return InteractionResultHolder.pass(stack);
         }
-        InteractionResult result = spawn(level, player, stack, blockHit.getBlockPos());
+        BlockPos liquidPos = blockHit.getBlockPos();
+        // ItemChopper passed the liquid block's integer coordinates directly
+        // to spawnCreature instead of centering the duck in that block.
+        InteractionResult result = spawn(level, player, stack, liquidPos,
+                liquidPos.getX(), liquidPos.getY(), liquidPos.getZ());
         return new InteractionResultHolder<>(result, stack);
     }
 
-    private static InteractionResult spawn(Level level, Player player, ItemStack stack, BlockPos pos) {
+    private static InteractionResult spawn(Level level, Player player, ItemStack stack, BlockPos pos,
+                                           double x, double y, double z) {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
         ServerLevel serverLevel = (ServerLevel) level;
         LegacyDuckEntity duck = new LegacyDuckEntity(HbmEntityTypes.DUCK.get(), serverLevel);
-        duck.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
+        duck.moveTo(x, y, z, Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
         duck.setYHeadRot(duck.getYRot());
         duck.setYBodyRot(duck.getYRot());
         EventHooks.finalizeMobSpawn(duck, serverLevel,

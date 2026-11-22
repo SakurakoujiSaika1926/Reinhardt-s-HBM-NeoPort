@@ -31,11 +31,16 @@ public class ScrapsItem extends Item {
             "am_mix",
             "am241",
             "am242",
+            "australium",
             "au198",
             "co60",
             "ghiorsium",
+            "gaas",
+            "gallium",
+            "hafnium",
             "meteoric_iron",
             "neptunium",
+            "nickel",
             "obsidian",
             "pb209",
             "pig_iron",
@@ -46,9 +51,13 @@ public class ScrapsItem extends Item {
             "pu241",
             "schraranium",
             "solinium",
+            "stainless",
+            "tasmanite",
             "u233",
             "u235",
-            "wrought_iron"
+            "ayerite",
+            "wrought_iron",
+            "zinc"
     );
 
     private final FoundryMaterial material;

@@ -8,14 +8,16 @@ import com.reinhardt.hbm.registry.HbmWorldgenStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -53,11 +55,13 @@ public final class HbmLegacyNbtStructure extends Structure {
 
         int centerX = chunk.getMiddleBlockX();
         int centerZ = chunk.getMiddleBlockZ();
-        Holder<Biome> biome = context.biomeSource().getNoiseBiome(
-                QuartPos.fromBlock(centerX),
-                QuartPos.fromBlock(64),
-                QuartPos.fromBlock(centerZ),
-                context.randomState().sampler()
+        Holder<Biome> biome = biomeAtSurface(
+                context.chunkGenerator(),
+                context.heightAccessor(),
+                context.randomState(),
+                context.biomeSource(),
+                centerX,
+                centerZ
         );
         HbmLegacyStructureSelection.SelectedStructure selected = HbmLegacyStructureSelection.select(biome, context.random());
         if (selected == null) {
@@ -96,8 +100,6 @@ public final class HbmLegacyNbtStructure extends Structure {
                         context,
                         originX,
                         originZ,
-                        template.rotatedSizeX(rotation),
-                        template.rotatedSizeZ(rotation),
                         template.sizeY(),
                         selected
                 );
@@ -163,14 +165,40 @@ public final class HbmLegacyNbtStructure extends Structure {
         }
         int centerX = chunk.getMiddleBlockX();
         int centerZ = chunk.getMiddleBlockZ();
-        Holder<Biome> biome = level.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(
-                QuartPos.fromBlock(centerX),
-                QuartPos.fromBlock(64),
-                QuartPos.fromBlock(centerZ),
-                level.getChunkSource().randomState().sampler()
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        Holder<Biome> biome = biomeAtSurface(
+                generator,
+                level,
+                level.getChunkSource().randomState(),
+                generator.getBiomeSource(),
+                centerX,
+                centerZ
         );
         HbmLegacyStructureSelection.SelectedStructure selected = HbmLegacyStructureSelection.select(biome, random);
         return selected == null ? null : selected.spawnName();
+    }
+
+    private static Holder<Biome> biomeAtSurface(
+            ChunkGenerator generator,
+            LevelHeightAccessor heightAccessor,
+            RandomState randomState,
+            BiomeSource biomeSource,
+            int x,
+            int z
+    ) {
+        int surfaceY = generator.getFirstOccupiedHeight(
+                x,
+                z,
+                Heightmap.Types.WORLD_SURFACE_WG,
+                heightAccessor,
+                randomState
+        );
+        return biomeSource.getNoiseBiome(
+                QuartPos.fromBlock(x),
+                QuartPos.fromBlock(surfaceY),
+                QuartPos.fromBlock(z),
+                randomState.sampler()
+        );
     }
 
     public static List<String> listStructureNames() {
@@ -261,25 +289,24 @@ public final class HbmLegacyNbtStructure extends Structure {
             GenerationContext context,
             int originX,
             int originZ,
-            int sizeX,
-            int sizeZ,
             int sizeY,
             HbmLegacyStructureSelection.SelectedStructure selected
     ) {
         ChunkGenerator generator = context.chunkGenerator();
+        int total = 0;
         int samples = 0;
-        long total = 0L;
-        // Use every column in the complete footprint. The old implementation
-        // sampled the first population box that reached the component, which
-        // made the chosen Y depend on chunk processing order; a complete-footprint
-        // average preserves its ground-level intent deterministically.
-        for (int x = originX; x < originX + sizeX; x++) {
-            for (int z = originZ; z < originZ + sizeZ; z++) {
+        // 1.7.10's NBTStructure.Component.getAverageHeight sampled the
+        // generation box passed to addComponentParts: the 16x16 chunk box
+        // currently generating the structure. Averaging the entire template
+        // footprint changes the anchor on sloped terrain and can bury the
+        // structure's start side well below the local surface.
+        for (int x = originX; x < originX + 16; x++) {
+            for (int z = originZ; z < originZ + 16; z++) {
                 total += generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
                 samples++;
             }
         }
-        int average = samples == 0 ? 64 : Mth.floor((double) total / samples);
+        int average = samples == 0 ? 64 : total / samples;
         return LegacyStructureHeightResolver.resolve(
                 average,
                 selected.heightOffset(),

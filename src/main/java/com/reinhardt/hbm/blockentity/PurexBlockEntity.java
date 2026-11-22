@@ -258,17 +258,31 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
 
     private void setupTanks(PurexRecipe recipe) {
         for (int index = 0; index < INPUT_TANK_COUNT; index++) {
-            if (index < recipe.inputFluids().size()) {
-                PurexRecipe.PurexFluidStack input = recipe.inputFluids().get(index);
-                this.inputTanks[index].conform(input.type(), input.pressure());
-            } else {
-                this.inputTanks[index].clear();
+            HbmFluidTank tank = this.inputTanks[index];
+            if (index >= recipe.inputFluids().size()) {
+                // 1.7.10 kept unused input tanks untouched. Wiping them here
+                // would void any fluid a pipe had already delivered, every tick.
+                if (tank.amount() == 0) {
+                    tank.clear();
+                }
+                continue;
             }
+            PurexRecipe.PurexFluidStack input = recipe.inputFluids().get(index);
+            if (tank.amount() == 0
+                    || (tank.type() == input.type() && tank.pressure() == input.pressure())) {
+                tank.conform(input.type(), input.pressure());
+            }
+            // A tank holding another fluid is left alone: the recipe simply
+            // does not match until the player empties it, instead of silently
+            // destroying the contents on every tick.
         }
         if (!recipe.outputFluids().isEmpty()) {
             PurexRecipe.PurexFluidStack output = recipe.outputFluids().getFirst();
-            this.outputTank.conform(output.type(), output.pressure());
-        } else {
+            if (this.outputTank.amount() == 0
+                    || (this.outputTank.type() == output.type() && this.outputTank.pressure() == output.pressure())) {
+                this.outputTank.conform(output.type(), output.pressure());
+            }
+        } else if (this.outputTank.amount() == 0) {
             this.outputTank.clear();
         }
     }
@@ -678,8 +692,16 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank >= 0 && tank < INPUT_TANK_COUNT && !stack.isEmpty()
-                    && HbmFluids.fromNeoFluid(stack.getFluid()).filter(PurexBlockEntity.this::isRecipeFluid).isPresent();
+            if (tank < 0 || tank >= INPUT_TANK_COUNT || stack.isEmpty()) {
+                return false;
+            }
+            HbmFluidDefinition fluid = HbmFluids.fromNeoFluid(stack.getFluid()).orElse(HbmFluids.none());
+            if (fluid.isNone() || !isRecipeFluid(fluid)) {
+                return false;
+            }
+            HbmFluidTank inputTank = inputTanks[tank];
+            return inputTank.type() == fluid
+                    || (PurexBlockEntity.this.selectedRecipeId == null && inputTank.type().isNone());
         }
 
         @Override
@@ -697,7 +719,12 @@ public class PurexBlockEntity extends BlockEntity implements PowerEndpoint, Mach
                 if (remaining <= 0) {
                     break;
                 }
-                if (!tank.type().isNone() && tank.type() != fluid) {
+                // Only fill the tank the selected recipe has reserved for this
+                // fluid. Accepting into unused "none" tanks let pipes pump
+                // forever into a buffer setupTanks() would immediately void.
+                boolean reserved = tank.type() == fluid
+                        || (PurexBlockEntity.this.selectedRecipeId == null && tank.type().isNone());
+                if (!reserved) {
                     continue;
                 }
                 int accepted = tank.fill(fluid, remaining, action.simulate());

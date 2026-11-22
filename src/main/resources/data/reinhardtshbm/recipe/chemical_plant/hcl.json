@@ -1,0 +1,15 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.hcl",
+  "duration": 50,
+  "power": 100,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "hydrogen", "amount": 500 },
+    { "fluid": "chlorine", "amount": 500 }
+  ],
+  "output_items": [],
+  "output_fluids": [
+    { "fluid": "hcl", "amount": 1000 }
+  ]
+}

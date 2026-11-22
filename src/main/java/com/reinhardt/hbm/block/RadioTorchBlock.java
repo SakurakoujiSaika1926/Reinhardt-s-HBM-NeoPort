@@ -8,6 +8,8 @@ import com.reinhardt.hbm.rtty.RttyValueProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -51,7 +53,8 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
         COUNTER,
         LOGIC,
         READER,
-        CONTROLLER
+        CONTROLLER,
+        RELAY
     }
 
     private final Kind kind;
@@ -83,6 +86,7 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case LOGIC -> logicStateForPlacement(context);
             case READER -> readerStateForPlacement(context);
             case CONTROLLER -> controllerStateForPlacement(context);
+            case RELAY -> relayStateForPlacement(context);
         };
     }
 
@@ -122,6 +126,12 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
         return placed.canSurvive(context.getLevel(), context.getClickedPos()) ? placed : null;
     }
 
+    private BlockState relayStateForPlacement(BlockPlaceContext context) {
+        Direction facing = context.getClickedFace();
+        BlockState placed = defaultBlockState().setValue(FACING, facing);
+        return placed.canSurvive(context.getLevel(), context.getClickedPos()) ? placed : null;
+    }
+
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         Direction facing = state.getValue(FACING);
@@ -132,6 +142,7 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case LOGIC -> logicCanSurvive(level, pos, facing);
             case READER -> readerCanSurvive(level, pos, facing);
             case CONTROLLER -> controllerCanSurvive(level, pos, facing);
+            case RELAY -> relayCanSurvive(level, pos, facing);
         };
     }
 
@@ -154,6 +165,7 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case LOGIC -> logicShape(facing);
             case READER -> readerShape(facing);
             case CONTROLLER -> controllerShape(facing);
+            case RELAY -> receiverShape(facing);
         };
     }
 
@@ -186,7 +198,9 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
                                                BlockHitResult hitResult) {
         if (level.getBlockEntity(pos) instanceof RadioTorchBlockEntity radio) {
             if (!level.isClientSide) {
-                if ((kind == Kind.READER || kind == Kind.CONTROLLER) && player instanceof ServerPlayer serverPlayer) {
+                if (kind == Kind.RELAY && player instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.openMenu(radio, buffer -> buffer.writeBlockPos(pos));
+                } else if ((kind == Kind.READER || kind == Kind.CONTROLLER) && player instanceof ServerPlayer serverPlayer) {
                     serverPlayer.openMenu(radio, buffer -> {
                         buffer.writeBlockPos(pos);
                         buffer.writeEnum(kind);
@@ -198,6 +212,21 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (kind != Kind.RELAY) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        }
+        if (level.getBlockEntity(pos) instanceof RadioTorchBlockEntity radio) {
+            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.openMenu(radio, buffer -> buffer.writeBlockPos(pos));
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
@@ -224,6 +253,7 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case LOGIC -> rotateLogic(state, rotation);
             case READER -> rotateReader(state, rotation);
             case CONTROLLER -> rotateController(state, rotation);
+            case RELAY -> rotateController(state, rotation);
         };
     }
 
@@ -236,6 +266,7 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case LOGIC -> mirrorLogic(state, mirror);
             case READER -> mirrorReader(state, mirror);
             case CONTROLLER -> mirrorController(state, mirror);
+            case RELAY -> mirrorController(state, mirror);
         };
     }
 
@@ -366,6 +397,19 @@ public final class RadioTorchBlock extends Block implements EntityBlock {
             case EAST -> pos.west();
         };
         return resolveAttachedTarget(level, support) instanceof RttyInteractive;
+    }
+
+    private static boolean relayCanSurvive(LevelReader level, BlockPos pos, Direction facing) {
+        BlockPos support = switch (facing) {
+            case DOWN -> pos.above();
+            case UP -> pos.below();
+            case NORTH -> pos.south();
+            case SOUTH -> pos.north();
+            case WEST -> pos.east();
+            case EAST -> pos.west();
+        };
+        BlockState supportState = level.getBlockState(support);
+        return supportState.isFaceSturdy(level, support, facing) || supportState.isSolid();
     }
 
     @Nullable

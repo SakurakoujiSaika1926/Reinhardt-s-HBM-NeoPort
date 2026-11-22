@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.chloromethane",
+  "duration": 50,
+  "power": 1000,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "gas", "amount": 750 },
+    { "fluid": "chlorine", "amount": 250 }
+  ],
+  "output_items": [],
+  "output_fluids": [ { "fluid": "chloromethane", "amount": 1000 } ]
+}

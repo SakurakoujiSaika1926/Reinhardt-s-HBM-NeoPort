@@ -1,0 +1,4 @@
+{
+  "type": "reinhardtshbm:shredder", "ingredient": { "tag": "c:crystals/niobium" },
+  "result": { "id": "reinhardtshbm:powder_niobium", "count": 3 }
+}

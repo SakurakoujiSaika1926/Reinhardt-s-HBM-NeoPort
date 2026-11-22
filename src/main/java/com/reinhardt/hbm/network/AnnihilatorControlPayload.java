@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.network;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AnnihilatorMachineBlockEntity;
 import com.reinhardt.hbm.menu.AnnihilatorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -40,7 +40,7 @@ public record AnnihilatorControlPayload(BlockPos pos, String pool) implements Cu
             return;
         }
         BlockEntity blockEntity = player.level().getBlockEntity(payload.pos());
-        if (blockEntity instanceof LegacyMachineBlockEntity machine
+        if (blockEntity instanceof AnnihilatorMachineBlockEntity machine
                 && machine.machineId().equals("machine_annihilator")) {
             machine.setAnnihilatorPool(payload.pool());
             player.containerMenu.broadcastChanges();

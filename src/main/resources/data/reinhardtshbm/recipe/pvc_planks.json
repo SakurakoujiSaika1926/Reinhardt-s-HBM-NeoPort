@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    { "item": "reinhardtshbm:pvc_log" }
+  ],
+  "result": { "id": "reinhardtshbm:pvc_planks", "count": 4 }
+}

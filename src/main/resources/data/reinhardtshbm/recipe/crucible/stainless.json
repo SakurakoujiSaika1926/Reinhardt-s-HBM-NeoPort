@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:crucible",
+  "group": "crucible.stainless",
+  "frequency": 2,
+  "icon": { "id": "reinhardtshbm:ingot_stainless" },
+  "input": [
+    { "material": "steel", "amount": 72 },
+    { "material": "nickel", "amount": 72 }
+  ],
+  "output": [
+    { "material": "stainless", "amount": 144 }
+  ]
+}

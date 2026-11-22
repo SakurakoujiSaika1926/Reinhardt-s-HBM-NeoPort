@@ -173,7 +173,7 @@ public class TurretChekhovBlock extends HorizontalDirectionalBlock implements En
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }

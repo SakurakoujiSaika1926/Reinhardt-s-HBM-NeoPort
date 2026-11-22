@@ -151,6 +151,14 @@ public final class CraneMachineBlockEntity extends DroneInventoryBlockEntity imp
         this.splitterCorePos = pos;
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide && kind() == CraneMachineBlock.Kind.EXTRACTOR) {
+            updateDirectionalBlockState();
+        }
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, CraneMachineBlockEntity crane) {
         if (level.isClientSide || crane.splitterSecondary) {
             return;
@@ -235,9 +243,9 @@ public final class CraneMachineBlockEntity extends DroneInventoryBlockEntity imp
         }
         if (direction == inputSide) {
             inputSide = oldOutput;
-            updateHorizontalFacing();
         }
         outputSide = direction;
+        updateDirectionalBlockState();
         sync();
     }
 
@@ -1053,10 +1061,24 @@ public final class CraneMachineBlockEntity extends DroneInventoryBlockEntity imp
     }
 
     private void updateHorizontalFacing() {
-        if (level == null || !inputSide.getAxis().isHorizontal()) return;
+        updateDirectionalBlockState();
+    }
+
+    private void updateDirectionalBlockState() {
+        if (level == null || level.isClientSide) return;
         BlockState state = getBlockState();
-        if (state.hasProperty(CraneMachineBlock.FACING) && state.getValue(CraneMachineBlock.FACING) != inputSide) {
-            level.setBlock(worldPosition, state.setValue(CraneMachineBlock.FACING, inputSide), Block.UPDATE_CLIENTS);
+        BlockState updated = state;
+        if (inputSide.getAxis().isHorizontal() && state.hasProperty(CraneMachineBlock.FACING)) {
+            updated = updated.setValue(CraneMachineBlock.FACING, inputSide);
+        }
+        if (kind() == CraneMachineBlock.Kind.EXTRACTOR
+                && state.hasProperty(CraneMachineBlock.INPUT_SIDE)
+                && state.hasProperty(CraneMachineBlock.OUTPUT_SIDE)) {
+            updated = updated.setValue(CraneMachineBlock.INPUT_SIDE, inputSide)
+                    .setValue(CraneMachineBlock.OUTPUT_SIDE, outputSide);
+        }
+        if (updated != state) {
+            level.setBlock(worldPosition, updated, Block.UPDATE_CLIENTS);
         }
     }
 

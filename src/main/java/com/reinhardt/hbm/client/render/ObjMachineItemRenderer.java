@@ -78,6 +78,11 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         ids.add("deco_crt");
         ids.add("filing_cabinet");
         ids.add("crashed_bomb");
+        // Dyson machines use a dedicated legacy OBJ renderer rather than a
+        // static baked-model profile, but their inventory models still need
+        // the custom-renderer marker so their OBJ texture is actually drawn.
+        ids.addAll(DysonBlockEntityRenderer.ITEM_IDS);
+        ids.add("network_separator");
         return Set.copyOf(ids);
     }
 
@@ -132,6 +137,14 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
                         launcherState, context, poseStack, bufferSource, packedLight, packedOverlay);
                 default -> throw new IllegalStateException("Unhandled launcher item: " + id);
             }
+            return;
+        }
+        if (DysonBlockEntityRenderer.ITEM_IDS.contains(id)) {
+            DysonBlockEntityRenderer.renderItem(id, context, poseStack, bufferSource, packedLight, packedOverlay);
+            return;
+        }
+        if (id.equals("network_separator")) {
+            NetworkSeparatorBlockEntityRenderer.renderItem(context, poseStack, bufferSource, packedLight, packedOverlay);
             return;
         }
         if (profile == null) {
@@ -277,6 +290,14 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             renderSteelFurnaceItem(models.getFirst(), state, context, poseStack, bufferSource, packedLight, packedOverlay);
             return;
         }
+        if (profileId.equals("orbital_station_computer")) {
+            renderOrbitalStationComputerItem(models, state, context, poseStack, bufferSource, packedLight, packedOverlay);
+            return;
+        }
+        if (profileId.equals("orbital_station_port") || profileId.equals("orbital_station_launcher")) {
+            renderOrbitalStationPortItem(models, state, context, poseStack, bufferSource, packedLight, packedOverlay);
+            return;
+        }
         if (profileId.equals("gear_large")) {
             if (id.equals("gear_large_steel")) {
                 renderSteelLargeGearItem(models, state, context, poseStack, bufferSource, packedLight, packedOverlay);
@@ -364,6 +385,7 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             case "machine_compressor" -> renderCompressorItem(itemRender);
             case "machine_compressor_compact" -> renderCompactCompressorItem(itemRender);
             case "machine_mixer" -> renderMixerItem(itemRender);
+            case "machine_milk_reformer" -> renderMilkReformerItem(itemRender);
             case "machine_electrolyser" -> renderElectrolyserItem(itemRender);
             case "machine_arc_welder" -> renderArcWelderItem(itemRender);
             case "machine_zirnox" -> renderZirnoxItem(itemRender);
@@ -408,10 +430,11 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             case "machine_liquefactor" -> renderLiquefactorItem(itemRender);
             case "machine_solidifier" -> renderSolidifierItem(itemRender);
             case "machine_hydrotreater" -> renderHydrotreaterItem(itemRender);
+            case "machine_alkylation" -> renderHydrotreaterItem(itemRender);
             case "machine_crucible" -> renderCrucibleItem(itemRender);
             case "furnace_combination" -> renderCombinationFurnaceItem(itemRender);
             case "machine_strand_caster" -> renderStrandCasterItem(itemRender);
-            case "pipe_anchor" -> renderPipeAnchorItem(itemRender);
+            case "pipe_anchor", "pipe_anchor_exhaust", "pipe_anchor_pneumatic" -> renderPipeAnchorItem(itemRender);
             case "piston_inserter" -> renderPistonInserterItem(itemRender);
             default -> dispatchFixedGeometryItem(profileId, itemRender);
         }
@@ -1180,6 +1203,82 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         poseStack.popPose();
     }
 
+    /** Exact RenderOrbitalComputer ItemRenderBase pose, without its dynamic Drive group. */
+    private static void renderOrbitalStationComputerItem(List<BakedModel> models, BlockState state,
+                                                         ItemDisplayContext context, PoseStack poseStack,
+                                                         MultiBufferSource bufferSource, int packedLight,
+                                                         int packedOverlay) {
+        poseStack.pushPose();
+        if (!applyLegacyItemRenderBasePose(context, poseStack)) {
+            poseStack.popPose();
+            return;
+        }
+        if (context == ItemDisplayContext.GUI) {
+            poseStack.translate(0.0F, -2.5F, 0.0F);
+            poseStack.scale(6.0F, 6.0F, 6.0F);
+        }
+        for (BakedModel model : models) {
+            MachineModelRenderer.renderUnculled(model, poseStack, bufferSource, state, packedLight, packedOverlay);
+        }
+        poseStack.popPose();
+    }
+
+    /** Exact shared ItemRenderBase pose from RenderOrbitalStation for both port variants. */
+    private static void renderOrbitalStationPortItem(List<BakedModel> models, BlockState state,
+                                                     ItemDisplayContext context, PoseStack poseStack,
+                                                     MultiBufferSource bufferSource, int packedLight,
+                                                     int packedOverlay) {
+        poseStack.pushPose();
+        if (!applyLegacyItemRenderBasePose(context, poseStack)) {
+            poseStack.popPose();
+            return;
+        }
+        if (context == ItemDisplayContext.GUI) {
+            poseStack.translate(0.0F, 2.0F, 0.0F);
+            poseStack.scale(2.0F, 2.0F, 2.0F);
+        }
+        for (BakedModel model : models) {
+            MachineModelRenderer.renderUnculled(model, poseStack, bufferSource, state, packedLight, packedOverlay);
+        }
+        poseStack.popPose();
+    }
+
+    /**
+     * Literal context conversion of 1.7.10 ItemRenderBase.  The GUI branch
+     * is expressed in the modern GUI's sixteen-pixel basis, as in the old
+     * vending-machine renderer; the non-GUI branches map straight across.
+     */
+    private static boolean applyLegacyItemRenderBasePose(ItemDisplayContext context, PoseStack poseStack) {
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        switch (context) {
+            case GUI -> {
+                poseStack.scale(1.0F / 16.0F, -1.0F / 16.0F, 1.0F / 16.0F);
+                poseStack.translate(0.0F, 2.0F, 0.0F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-30.0F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(45.0F));
+                poseStack.scale(-1.0F, -1.0F, -1.0F);
+            }
+            case GROUND, FIXED -> {
+                poseStack.scale(1.5F, 1.5F, 1.5F);
+                poseStack.scale(0.25F, 0.25F, 0.25F);
+                poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            }
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> {
+                poseStack.translate(0.5F, 0.25F, 0.0F);
+                poseStack.scale(0.25F, 0.25F, 0.25F);
+            }
+            case FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND -> {
+                poseStack.translate(0.5F, 0.25F, 0.0F);
+                poseStack.scale(0.25F, 0.25F, 0.25F);
+                poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            }
+            case HEAD, NONE -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Exact 1.7.10 ItemRenderLibrary research-reactor item assembly. */
     private static void renderResearchReactorItem(List<BakedModel> models, BlockState state,
                                                   ItemDisplayContext context, PoseStack poseStack,
@@ -1808,6 +1907,12 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             pose.mulPose(Axis.YP.rotationDegrees(225.0F));
             pose.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
             pose.translate(0.0F, 11.3F, -11.3F);
+        } else if (item.context() == ItemDisplayContext.GROUND || item.context() == ItemDisplayContext.FIXED) {
+            // Legacy ItemRenderType.ENTITY applies the entity helper scale (1.5)
+            // before the common 0.25 item scale and 0.5 compressor scale.
+            pose.scale(1.5F, 1.5F, 1.5F);
+            pose.scale(0.25F, 0.25F, 0.25F);
+            pose.mulPose(Axis.YP.rotationDegrees(90.0F));
         } else {
             pose.translate(0.5F, 0.25F, 0.0F);
             pose.scale(0.25F, 0.25F, 0.25F);
@@ -1867,6 +1972,23 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             pose.scale(5.0F, 5.0F, 5.0F);
         }
         pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        endDedicatedItem(item);
+    }
+
+    private static void renderMilkReformerItem(DedicatedItemRender item) {
+        PoseStack pose = item.poseStack();
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        if (item.context() == ItemDisplayContext.GUI) {
+            pose.mulPose(Axis.XP.rotationDegrees(20.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(45.0F));
+        } else if (item.context() == ItemDisplayContext.FIXED) {
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        } else {
+            pose.mulPose(Axis.YP.rotationDegrees(35.0F));
+        }
+        pose.scale(0.14F, 0.14F, 0.14F);
+        pose.translate(0.0F, -3.25F, 0.0F);
         endDedicatedItem(item);
     }
 
@@ -3028,11 +3150,77 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
             case "machine_condenser_powered" -> renderPoweredCondenserItem(item);
             case "machine_tower_small" -> renderSmallCoolingTowerItem(item);
             case "machine_tower_large" -> renderLargeCoolingTowerItem(item);
+            case "machine_atmo_tower" -> renderAtmoTowerItem(item);
+            case "machine_atmo_vent" -> renderAtmosphericCompressorItem(item);
+            case "machine_atmo_emitter" -> renderAtmosphericEmitterItem(item);
+            case "transporter_rocket" -> renderTransporterRocketItem(item);
             case "barrel_corroded" -> renderCorrodedBarrelItem(item);
             case "barrel_antimatter" -> renderAntimatterBarrelItem(item);
             case "boat" -> renderBoatItem(item);
             default -> throw new IllegalStateException("Missing dedicated OBJ item pose: " + profileId);
         }
+    }
+
+    /** Exact ItemRenderBase profile from {@code RenderTransporterRocket}. */
+    private static void renderTransporterRocketItem(DedicatedItemRender item) {
+        PoseStack pose = item.poseStack();
+        pose.pushPose();
+        pose.scale(3.0F, 3.0F, 3.0F);
+        pose.translate(0.5F, 0.0F, 0.0F);
+        renderModels(item, item.models().size());
+        pose.popPose();
+    }
+
+    /** Exact ItemRenderLibrary transform for Atmospheric Liquefaction Tower. */
+    private static void renderAtmoTowerItem(DedicatedItemRender item) {
+        PoseStack pose = item.poseStack();
+        pose.pushPose();
+        if (!applyLegacyItemRenderBasePose(item.context(), pose)) {
+            pose.popPose();
+            return;
+        }
+        if (item.context() == ItemDisplayContext.GUI) {
+            pose.translate(0.0F, -5.0F, 0.0F);
+            pose.scale(4.0F, 4.0F, 4.0F);
+        }
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        pose.scale(0.5F, 0.5F, 0.5F);
+        renderModels(item, item.models().size());
+        pose.popPose();
+    }
+
+    /** Exact ItemRenderLibrary transform for Atmospheric Compressor. */
+    private static void renderAtmosphericCompressorItem(DedicatedItemRender item) {
+        PoseStack pose = item.poseStack();
+        pose.pushPose();
+        if (!applyLegacyItemRenderBasePose(item.context(), pose)) {
+            pose.popPose();
+            return;
+        }
+        if (item.context() == ItemDisplayContext.GUI) {
+            pose.translate(0.0F, -4.0F, 0.0F);
+            pose.scale(6.0F, 6.0F, 6.0F);
+        }
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        pose.scale(0.5F, 0.5F, 0.5F);
+        renderModels(item, item.models().size());
+        pose.popPose();
+    }
+
+    /** Exact ItemRenderBase transform for Atmospheric Emitter. */
+    private static void renderAtmosphericEmitterItem(DedicatedItemRender item) {
+        PoseStack pose = item.poseStack();
+        pose.pushPose();
+        if (!applyLegacyItemRenderBasePose(item.context(), pose)) {
+            pose.popPose();
+            return;
+        }
+        if (item.context() == ItemDisplayContext.GUI) {
+            pose.scale(4.0F, 4.0F, 4.0F);
+            pose.translate(0.0F, -1.0F, 0.0F);
+        }
+        renderModels(item, item.models().size());
+        pose.popPose();
     }
 
     private static void renderTransitionSealItem(DedicatedItemRender item) {
@@ -4242,6 +4430,7 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         models(profiles, "machine_compressor", "block/machine_compressor_world", "block/machine_compressor_pump", "block/machine_compressor_fan");
         models(profiles, "machine_compressor_compact", "block/machine_compressor_compact_world", "block/machine_compressor_compact_fan1", "block/machine_compressor_compact_fan2");
         models(profiles, "machine_mixer", "block/machine_mixer_world", "block/machine_mixer_blade");
+        models(profiles, "machine_milk_reformer", "block/machine_milk_reformer_world");
         models(profiles, "machine_electrolyser", "block/machine_electrolyser_world");
         models(profiles, "machine_arc_welder", "block/machine_arc_welder_world");
         models(profiles, "machine_zirnox", "block/machine_zirnox_world");
@@ -4295,7 +4484,15 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         models(profiles, "machine_supercomputer", "block/machine_supercomputer_computer", "block/machine_supercomputer_lights");
         models(profiles, "machine_silex", "block/machine_silex");
         models(profiles, "machine_fel", "block/machine_fel");
-        models(profiles, "machine_rotary_furnace", "block/machine_rotary_furnace");
+        models(profiles, "machine_atmo_tower", "block/machine_atmo_tower_world");
+        models(profiles, "machine_atmo_vent", "block/machine_atmo_vent_world");
+        models(profiles, "machine_atmo_emitter", "block/machine_atmo_emitter_world");
+        models(profiles, "transporter_rocket", "block/transporter_rocket_world");
+        // The source OBJ also contains an unplaced Blender "Plane" group at
+        // X=4.5..7.5.  The legacy world renderer correctly draws only Furnace
+        // and Piston; using the whole OBJ here leaked that detached mesh into
+        // the item icon.  Keep the item composed from the same two real parts.
+        models(profiles, "machine_rotary_furnace", "block/machine_rotary_furnace_furnace", "block/machine_rotary_furnace_piston");
         models(profiles, "tesla", "block/tesla");
         models(profiles, "fan", "block/fan_frame", "block/fan_blades");
         models(profiles, "floodlight", "block/floodlight_base", "block/floodlight_lights", "block/floodlight_lamps");
@@ -4307,6 +4504,9 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         models(profiles, "spotlight_halogen_off", "block/spotlight_halogen_off_world");
         models(profiles, "cargo_elevator", "block/cargo_elevator_base", "block/cargo_elevator_piston", "block/cargo_elevator_guides", "block/cargo_elevator_platform");
         models(profiles, "sat_dock", "block/sat_dock");
+        models(profiles, "orbital_station_port", "block/orbital_station_port");
+        models(profiles, "orbital_station_launcher", "block/orbital_station_launcher");
+        models(profiles, "orbital_station_computer", "block/orbital_station_computer_base");
         models(profiles, "radio_autocal", "block/radio_autocal");
         models(profiles, "radio_telex", "block/radio_telex_item");
         models(profiles, "vending_machine_soda", "block/vending_machine_soda");
@@ -4324,6 +4524,8 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         models(profiles, "machine_industrial_boiler", "block/machine_industrial_boiler_world");
         models(profiles, "machine_solar_boiler", "block/machine_solar_boiler_base");
         models(profiles, "pipe_anchor", "block/pipe_anchor");
+        models(profiles, "pipe_anchor_exhaust", "block/pipe_anchor");
+        models(profiles, "pipe_anchor_pneumatic", "block/pipe_anchor");
         models(profiles, "piston_inserter", "block/piston_inserter");
         models(profiles, "solar_mirror", "block/solar_mirror_base", "block/solar_mirror_mirror");
         models(profiles, "machine_condenser_powered", "block/machine_condenser_powered");
@@ -4350,6 +4552,7 @@ public final class ObjMachineItemRenderer extends BlockEntityWithoutLevelRendere
         models(profiles, "machine_catalytic_cracker", "block/machine_catalytic_cracker");
         models(profiles, "machine_catalytic_reformer", "block/machine_catalytic_reformer");
         models(profiles, "machine_hydrotreater", "block/machine_hydrotreater");
+        models(profiles, "machine_alkylation", "block/machine_alkylation");
         models(profiles, "deco_computer", "block/deco_computer");
         models(profiles, "boat", "block/boat");
         models(profiles, "deco_crt_clean", "block/deco_crt_clean_monitor", "block/deco_crt_clean_screen");

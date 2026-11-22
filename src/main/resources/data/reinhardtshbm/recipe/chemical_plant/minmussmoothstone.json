@@ -1,0 +1,19 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.minmussmoothstone",
+  "duration": 200,
+  "power": 1000,
+  "input_items": [
+    { "ingredient": { "item": "minecraft:ice" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:mint_leaves" }, "count": 2 },
+    { "ingredient": { "item": "reinhardtshbm:minmus_smooth" }, "count": 2 }
+  ],
+  "input_fluids": [
+    { "fluid": "minecraft:milk", "amount": 350 },
+    { "fluid": "emilk", "amount": 250 }
+  ],
+  "output_items": [
+    { "id": "reinhardtshbm:minmus_smooth", "count": 4 }
+  ],
+  "output_fluids": []
+}

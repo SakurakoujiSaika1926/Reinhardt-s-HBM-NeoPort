@@ -1,14 +1,19 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.item.BlueprintFolderItem;
+import com.reinhardt.hbm.item.BlowtorchItem;
 import com.reinhardt.hbm.item.HbmFluidContainerItem;
-import com.reinhardt.hbm.item.LegacyBombCallerItem;
+import com.reinhardt.hbm.item.LegacyConserveItem;
+import com.reinhardt.hbm.item.LegacyBookLoreItem;
+import com.reinhardt.hbm.item.BombCallerItem;
 import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.item.RtgDepletedPelletItem;
 import com.reinhardt.hbm.item.StampBookItem;
 import com.reinhardt.hbm.item.UniversalGrenadeItem;
+import com.reinhardt.hbm.integration.tacz.TaczWeaponCrateCompat;
 import com.reinhardt.hbm.recipe.MkuCraftingRecipe;
 import com.reinhardt.hbm.registry.HbmFluids;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -23,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class HbmStructureLoot {
+    private static final String TACZ_RANDOM_GUN = "tacz:random_gun";
     private static final Map<String, List<Entry>> POOLS = new LinkedHashMap<>();
     private static final List<Entry> BACKUP_POOL = List.of(
             new Entry("minecraft:bread", 1, 3, 10),
@@ -67,12 +73,15 @@ public final class HbmStructureLoot {
      * containers directly and must use the same validated pools as wand_loot.
      */
     public static void fillContainer(Container container, String pool, int min, int max, RandomSource random) {
+        HolderLookup.Provider registries = container instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity
+                && blockEntity.getLevel() != null ? blockEntity.getLevel().registryAccess() : null;
+        List<Entry> entries = availablePool(pool, registries);
         int count = Math.max(0, min);
         if (max > min) {
             count += random.nextInt(max - min);
         }
         for (int i = 0; i < count; i++) {
-            ItemStack stack = randomStack(pool, random);
+            ItemStack stack = randomStack(entries, random, registries);
             if (!insert(container, stack)) {
                 return;
             }
@@ -81,9 +90,13 @@ public final class HbmStructureLoot {
 
     private static void applyVisiblePile(DecoLootBlockEntity loot, String pool, RandomSource random) {
         switch (pool) {
-            case "LOOT_BOOKLET" -> loot.addItem(stack("minecraft:book", 1), 0.0D, 0.0D, 0.0D);
+            case "LOOT_BOOKLET" -> loot.addItem(
+                    LegacyBookLoreItem.create(stack("reinhardtshbm:book_lore", 1), "beacon", 12, 0x404040, 0xD637B3),
+                    0.0D, 0.0D, 0.0D);
             case "LOOT_CAPNUKE" -> {
-                loot.addItem(random.nextInt(5) == 0 ? stack("reinhardtshbm:ammo_standard", 1) : stack("reinhardtshbm:bomb_caller", 1), -0.25D, 0.0D, -0.125D);
+                boolean nuclearAmmo = random.nextInt(5) == 0;
+                String variant = nuclearAmmo ? "nuke_standard" : "rocket_heat";
+                loot.addItem(stack("reinhardtshbm:ammo_standard", 1, variant), -0.25D, 0.0D, nuclearAmmo ? -0.125D : -0.25D);
                 for (int i = 0; i < 4; i++) {
                     addItemWithDeviation(loot, random, stack("reinhardtshbm:cap_nuka", 2), 0.125D, i * 0.03125D, 0.25D);
                 }
@@ -111,9 +124,15 @@ public final class HbmStructureLoot {
                 }
             }
             case "LOOT_MAKESHIFT_GUN" -> {
-                // The legacy firearm formerly found in this pile is removed;
-                // retain the mechanical salvage portion of the structure loot.
-                addItemWithDeviation(loot, random, randomStack("POOL_PILE_MAKESHIFT_WRENCH", random), -0.25D, 0.0D, -0.28125D);
+                boolean firearmRoll = random.nextBoolean();
+                if (firearmRoll) {
+                    addItemWithDeviation(loot, random,
+                            randomStack("POOL_PILE_MAKESHIFT_GUN", random, registries(loot)),
+                            0.125D, 0.025D, 0.25D);
+                }
+                if (!firearmRoll || random.nextBoolean()) {
+                    addItemWithDeviation(loot, random, randomStack("POOL_PILE_MAKESHIFT_WRENCH", random), -0.25D, 0.0D, -0.28125D);
+                }
                 int count = random.nextInt(2) + 1;
                 for (int i = 0; i < count; i++) {
                     addItemWithDeviation(loot, random, randomStack("POOL_PILE_MAKESHIFT_PLATES", random), -0.25D, i * 0.03125D, 0.3125D);
@@ -144,16 +163,21 @@ public final class HbmStructureLoot {
                 }
             }
             case "LOOT_FLAREGUN" -> {
+                addItemWithDeviation(loot, random,
+                        TaczWeaponCrateCompat.randomGunDrop(registries(loot), random),
+                        0.0D, 0.0D, -0.25D);
                 int count = random.nextInt(3) + 2;
                 for (int i = 0; i < count; i++) {
-                    addItemWithDeviation(loot, random, stack("reinhardtshbm:ammo_standard", 1), -0.25D, i * 0.03125D, 0.25D);
+                    addItemWithDeviation(loot, random, stack("reinhardtshbm:ammo_standard", 1, "g26_flare"), -0.25D, i * 0.03125D, 0.25D);
                 }
-                addItemWithDeviation(loot, random, stack("reinhardtshbm:ammo_standard", 1), 0.25D, 0.0D, 0.125D);
+                String request = random.nextBoolean() ? "g26_flare_supply" : "g26_flare_weapon";
+                addItemWithDeviation(loot, random, stack("reinhardtshbm:ammo_standard", 1, request), 0.25D, 0.0D, 0.125D);
             }
             case "LOOT_SHIT" -> pile(loot, "POOL_PILE_OF_GARBAGE", random, random.nextInt(3) + 3);
             case "LOOT_MECHANICAL" -> pile(loot, "POOL_PILE_MECHANICAL", random, random.nextInt(6) + 1);
-            case "LOOT_GEAR" -> pile(loot, "POOL_PILE_GEAR", random, random.nextInt(6) + 1);
-            case "LOOT_SUPPLIES" -> pile(loot, "POOL_PILE_SUPPLIES", random, random.nextInt(3) + 4);
+            // The 1.7.10 dispatcher routed LOOT_GEAR to lootMechanical; retain
+            // that actual marker behavior even though lootGear() existed separately.
+            case "LOOT_GEAR" -> pile(loot, "POOL_PILE_MECHANICAL", random, random.nextInt(6) + 1);
             default -> lootBones(loot, random);
         }
     }
@@ -163,9 +187,15 @@ public final class HbmStructureLoot {
     }
 
     private static void pile(DecoLootBlockEntity loot, String pool, RandomSource random, int count) {
+        HolderLookup.Provider registries = registries(loot);
+        List<Entry> entries = availablePool(pool, registries);
         for (int i = 0; i < count; i++) {
-            addItemWithDeviation(loot, random, randomStack(pool, random), random.nextDouble() - 0.5D, i * 0.03125D, random.nextDouble() - 0.5D);
+            addItemWithDeviation(loot, random, randomStack(entries, random, registries), random.nextDouble() - 0.5D, i * 0.03125D, random.nextDouble() - 0.5D);
         }
+    }
+
+    private static HolderLookup.Provider registries(DecoLootBlockEntity loot) {
+        return loot.getLevel() == null ? null : loot.getLevel().registryAccess();
     }
 
     private static void addItemWithDeviation(DecoLootBlockEntity loot, RandomSource random, ItemStack stack, double x, double y, double z) {
@@ -173,38 +203,50 @@ public final class HbmStructureLoot {
     }
 
     public static ItemStack randomStack(String pool, RandomSource random) {
-        List<Entry> entries = availablePool(pool);
+        return randomStack(pool, random, null);
+    }
+
+    private static ItemStack randomStack(String pool, RandomSource random, HolderLookup.Provider registries) {
+        return randomStack(availablePool(pool, registries), random, registries);
+    }
+
+    private static ItemStack randomStack(List<Entry> entries, RandomSource random, HolderLookup.Provider registries) {
+        if (entries.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
         int total = entries.stream().mapToInt(Entry::weight).sum();
         int roll = random.nextInt(Math.max(1, total));
         for (Entry entry : entries) {
             roll -= entry.weight();
             if (roll < 0) {
-                return entry.stack(random);
+                return entry.stack(random, registries);
             }
         }
-        return entries.get(0).stack(random);
+        return entries.get(0).stack(random, registries);
     }
 
-    private static List<Entry> availablePool(String pool) {
+    private static List<Entry> availablePool(String pool, HolderLookup.Provider registries) {
         List<Entry> entries = POOLS.get(pool);
         if (entries == null) {
-            entries = BACKUP_POOL;
+            return BACKUP_POOL;
         }
         List<Entry> available = new ArrayList<>();
         for (Entry entry : entries) {
-            if (entry.exists()) {
+            if (entry.exists(registries)) {
                 available.add(entry);
             }
         }
-        if (!available.isEmpty()) {
-            return available;
-        }
-        return BACKUP_POOL;
+        return available;
     }
 
     private static ItemStack stack(String id, int count) {
         Entry entry = new Entry(id, count, count, 1);
-        return entry.exists() ? entry.stack(null) : ItemStack.EMPTY;
+        return entry.exists(null) ? entry.stack(null, null) : ItemStack.EMPTY;
+    }
+
+    private static ItemStack stack(String id, int count, String variant) {
+        Entry entry = new Entry(id, count, count, 1, variant);
+        return entry.exists(null) ? entry.stack(null, null) : ItemStack.EMPTY;
     }
 
     private static boolean insert(Container container, ItemStack stack) {
@@ -248,8 +290,7 @@ public final class HbmStructureLoot {
                 "LOOT_FLAREGUN",
                 "LOOT_MECHANICAL",
                 "LOOT_GEAR",
-                "LOOT_SHIT",
-                "LOOT_SUPPLIES"
+                "LOOT_SHIT"
         );
     }
 
@@ -259,6 +300,7 @@ public final class HbmStructureLoot {
 
     private static void registerPilePools() {
         pool("POOL_RED_PEDESTAL",
+                eTaczGun(2),
                 e("reinhardtshbm:armor_polish", 1, 1, 10),
                 e("reinhardtshbm:bandaid", 1, 1, 10),
                 e("reinhardtshbm:serum", 1, 1, 10),
@@ -269,6 +311,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:heart_container", 1, 1, 10),
                 e("reinhardtshbm:black_diamond", 1, 1, 10),
                 e("reinhardtshbm:scrumpy", 1, 1, 10),
+                e("reinhardtshbm:ballistic_gauntlet", 1, 1, 10),
                 e("reinhardtshbm:wild_p", 1, 1, 5),
                 e("reinhardtshbm:card_aos", 1, 1, 5),
                 e("reinhardtshbm:card_qos", 1, 1, 5),
@@ -291,14 +334,23 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:item_secret_canister", 1, 1, 10)
         );
         pool("POOL_PILE_HIVE",
+                eTaczGun(6),
                 e("minecraft:iron_ingot", 1, 3, 10),
                 e("reinhardtshbm:ingot_steel", 1, 2, 10),
                 e("reinhardtshbm:ingot_aluminium", 1, 2, 10),
                 e("reinhardtshbm:scrap", 3, 6, 10),
                 e("reinhardtshbm:gas_mask_m65", 1, 1, 10),
+                e("reinhardtshbm:steel_plate", 1, 1, 5),
+                e("reinhardtshbm:steel_legs", 1, 1, 5),
                 e("reinhardtshbm:steel_pickaxe", 1, 1, 5),
                 e("reinhardtshbm:steel_shovel", 1, 1, 5),
+                e("reinhardtshbm:grenade_universal", 1, 2, 5, "frag:he:s3:frag_sleeve"),
+                e("reinhardtshbm:grenade_universal", 1, 2, 3, "stick:demo:impact"),
+                e("reinhardtshbm:ammo_standard", 4, 4, 10, "g12_bp"),
+                e("reinhardtshbm:ammo_standard", 6, 12, 10, "m357_sp"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 2, "g40_he"),
                 e("reinhardtshbm:bottle_nuka", 1, 2, 20),
+                e("reinhardtshbm:bottle_quantum", 1, 2, 1),
                 e("reinhardtshbm:definitelyfood", 5, 12, 20),
                 e("reinhardtshbm:egg_glyphid", 1, 3, 30),
                 e("reinhardtshbm:syringe_metal_stimpak", 1, 1, 5),
@@ -318,15 +370,7 @@ public final class HbmStructureLoot {
         pool("POOL_PILE_MED_SYRINGE",
                 e("reinhardtshbm:syringe_metal_stimpak", 1, 1, 10),
                 e("reinhardtshbm:syringe_metal_medx", 1, 1, 5),
-                e("reinhardtshbm:syringe_metal_psycho", 1, 1, 5),
-                // Optional Reinhardt Protocol Medical additions.  Entry.exists()
-                // filters these IDs before the weighted roll, so when Medical is
-                // absent this pool keeps exactly the original entries and weights.
-                e("reinhardt_protocol_medical:battle_stimulant", 1, 1, 3),
-                e("reinhardt_protocol_medical:high_pressure_impact_syringe", 1, 1, 2),
-                e("reinhardt_protocol_medical:calcification_syringe", 1, 1, 1),
-                e("reinhardt_protocol_medical:extreme_overload_syringe", 1, 1, 1),
-                e("reinhardt_protocol_medical:twilight_syringe", 1, 1, 1)
+                e("reinhardtshbm:syringe_metal_psycho", 1, 1, 5)
         );
         pool("POOL_PILE_MED_PILLS",
                 e("reinhardtshbm:radaway", 1, 1, 10),
@@ -334,26 +378,28 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:iv_blood", 1, 1, 15),
                 e("reinhardtshbm:siox", 1, 1, 5)
         );
+        pool("POOL_PILE_MAKESHIFT_GUN", eTaczGun(10));
         pool("POOL_PILE_MAKESHIFT_WRENCH", e("reinhardtshbm:wrench", 1, 1, 10));
         pool("POOL_PILE_MAKESHIFT_PLATES", e("reinhardtshbm:plate_steel", 1, 1, 10));
-        pool("POOL_PILE_MAKESHIFT_WIRE", e("reinhardtshbm:wire_copper", 1, 1, 10));
+        pool("POOL_PILE_MAKESHIFT_WIRE", e("reinhardtshbm:wire_aluminium", 1, 1, 10));
         pool("POOL_PILE_NUKE_STORAGE",
-                e("reinhardtshbm:ammo_standard", 1, 1, 50),
-                e("reinhardtshbm:bomb_caller", 1, 1, 10),
-                e("reinhardtshbm:launch_code_piece", 1, 1, 10)
+                e("reinhardtshbm:ammo_standard", 1, 1, 50, "nuke_standard"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 10, "nuke_high"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 10, "nuke_tots")
         );
         pool("POOL_PILE_OF_GARBAGE",
-                e("reinhardtshbm:pipe_copper", 0, 2, 20),
+                e("reinhardtshbm:pipe_iron", 0, 2, 20),
                 e("reinhardtshbm:scrap", 1, 5, 20),
                 e("reinhardtshbm:dust", 1, 3, 40),
                 e("reinhardtshbm:dust_tiny", 1, 7, 40),
                 e("reinhardtshbm:powder_cement", 1, 6, 40),
                 e("reinhardtshbm:nugget_lead", 0, 3, 20),
-                e("reinhardtshbm:wire_copper", 1, 2, 20),
+                e("reinhardtshbm:wire_lead", 1, 2, 20),
                 e("reinhardtshbm:powder_ash_wood", 0, 1, 15),
                 e("reinhardtshbm:plate_lead", 0, 1, 15),
                 e("minecraft:string", 0, 1, 15),
                 e("reinhardtshbm:bolt_lead", 0, 2, 15),
+                e("reinhardtshbm:pin", 0, 2, 15),
                 e("reinhardtshbm:cap_nuka", 0, 8, 15),
                 e("reinhardtshbm:plate_iron", 0, 2, 15),
                 e("reinhardtshbm:fallout", 0, 2, 15),
@@ -364,7 +410,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:syringe_empty", 0, 1, 15),
                 e("reinhardtshbm:pipe_lead", 0, 1, 5),
                 e("reinhardtshbm:motor", 0, 1, 5),
-                e("reinhardtshbm:canned_conserve", 0, 1, 5)
+                e("reinhardtshbm:canned_conserve", 0, 1, 5, "mystery")
         );
         pool("POOL_PILE_MECHANICAL",
                 e("reinhardtshbm:defuser", 1, 1, 30),
@@ -380,27 +426,19 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:screwdriver", 1, 1, 30),
                 e("reinhardtshbm:canteen_vodka", 1, 1, 40),
                 e("reinhardtshbm:casing_small", 1, 4, 30),
+                e("reinhardtshbm:casing_small_steel", 1, 4, 30),
                 e("reinhardtshbm:casing_buckshot", 3, 8, 40),
-                e("reinhardtshbm:definitelyfood", 2, 5, 40),
+                e("reinhardtshbm:canned_conserve", 2, 5, 40, "beef"),
                 e("reinhardtshbm:taurun_helmet", 1, 1, 20),
                 e("reinhardtshbm:taurun_plate", 1, 1, 20),
                 e("reinhardtshbm:taurun_legs", 1, 1, 20),
                 e("reinhardtshbm:taurun_boots", 1, 1, 20)
         );
-        // ItemPoolsPile.POOL_PILE_SUPPLIES from the current 1.7.10 source.
-        // Its three identical grenade entries are represented as one entry
-        // with their combined weight, preserving the original distribution.
-        pool("POOL_PILE_SUPPLIES",
-                e("reinhardtshbm:grenade_universal", 3, 5, 30, "frag:he:s3:frag_sleeve"),
-                e("reinhardtshbm:syringe_metal_stimpak", 3, 5, 30),
-                e("reinhardtshbm:syringe_metal_psycho", 3, 5, 30),
-                e("reinhardtshbm:syringe_antidote", 1, 2, 30),
-                e("reinhardtshbm:ammo_container", 2, 3, 40)
-        );
     }
 
     private static void registerCommonContainerPools() {
         pool("POOL_GENERIC",
+                eTaczGun(4),
                 e("minecraft:bread", 1, 5, 8),
                 e("reinhardtshbm:twinkie", 1, 3, 6),
                 e("minecraft:iron_ingot", 2, 6, 10),
@@ -408,6 +446,9 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:ingot_beryllium", 1, 2, 4),
                 e("reinhardtshbm:ingot_titanium", 1, 1, 3),
                 e("reinhardtshbm:circuit_vacuum_tube", 1, 1, 5),
+                e("reinhardtshbm:ammo_standard", 2, 6, 4, "m357_sp"),
+                e("reinhardtshbm:ammo_standard", 3, 6, 3, "g12_bp"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 1, "g26_flare_supply"),
                 e("reinhardtshbm:casing_small", 4, 10, 3),
                 e("reinhardtshbm:casing_shotshell", 4, 10, 3),
                 e("reinhardtshbm:cordite", 4, 6, 5),
@@ -416,11 +457,12 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:dust", 2, 4, 9),
                 e("reinhardtshbm:bottle_opener", 1, 1, 2),
                 e("reinhardtshbm:bottle_nuka", 1, 3, 4),
+                e("reinhardtshbm:bottle_cherry", 1, 1, 2),
                 e("reinhardtshbm:stealth_boy", 1, 1, 1),
                 e("reinhardtshbm:cap_nuka", 1, 15, 7),
                 e("reinhardtshbm:canister_full", 1, 2, 2, "diesel"),
                 e("reinhardtshbm:canister_full", 1, 2, 3, "biofuel"),
-                e("reinhardtshbm:gas_mask_m65", 1, 1, 2),
+                eDamaged("reinhardtshbm:gas_mask_m65", 1, 1, 2, 60),
                 e("reinhardtshbm:gas_mask_filter", 1, 1, 3),
                 e("reinhardtshbm:blueprint_folder", 1, 1, 1),
                 e("reinhardtshbm:coin_token", 1, 1, 2)
@@ -435,7 +477,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:motor", 1, 2, 4),
                 e("reinhardtshbm:coil_copper", 1, 3, 4),
                 e("reinhardtshbm:coil_copper_torus", 1, 2, 3),
-                e("reinhardtshbm:wire_copper", 1, 8, 5),
+                e("reinhardtshbm:wire_red_copper", 1, 8, 5),
                 e("reinhardtshbm:piston_selenium", 1, 1, 3),
                 e("reinhardtshbm:battery_pack", 1, 1, 3),
                 e("reinhardtshbm:circuit_vacuum_tube", 1, 2, 4),
@@ -458,7 +500,8 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:coin_token", 1, 1, 30)
         );
         pool("POOL_BLUEPRINTS",
-                e("reinhardtshbm:blueprint_folder", 1, 1, 16)
+                e("reinhardtshbm:blueprint_folder", 1, 1, 11, "standard"),
+                e("reinhardtshbm:blueprint_folder", 1, 1, 5, "discover")
         );
         pool("POOL_SUPPLIES",
                 e("reinhardtshbm:definitelyfood", 3, 10, 25),
@@ -468,22 +511,20 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:machine_diesel", 1, 1, 1),
                 e("reinhardtshbm:geiger_counter", 1, 1, 2),
                 e("reinhardtshbm:med_bag", 1, 1, 3),
-                e("reinhardtshbm:radaway", 1, 5, 10),
-                // Supplies are a second, lower-frequency route for the two
-                // non-experimental syringes; experimental effects remain in
-                // the dedicated medical pile only.
-                e("reinhardt_protocol_medical:battle_stimulant", 1, 1, 3),
-                e("reinhardt_protocol_medical:high_pressure_impact_syringe", 1, 1, 2)
+                e("reinhardtshbm:radaway", 1, 5, 10)
         );
         pool("POOL_AMMO",
-                // The old C130 pool used firearm calibres that are not
-                // registered after the HBM gun system was removed.  Keep the
-                // surviving standard-ammo variants and their old stack sizes.
+                // Retain the old ammunition variants without adding firearm items.
+                e("reinhardtshbm:ammo_standard", 12, 12, 10, "m357_sp"),
+                e("reinhardtshbm:ammo_standard", 6, 6, 10, "m357_fmj"),
+                e("reinhardtshbm:ammo_standard", 12, 12, 5, "m44_sp"),
+                e("reinhardtshbm:ammo_standard", 6, 6, 5, "m44_fmj"),
                 e("reinhardtshbm:ammo_standard", 12, 12, 10, "p9_sp"),
                 e("reinhardtshbm:ammo_standard", 6, 6, 10, "p9_fmj"),
                 e("reinhardtshbm:ammo_standard", 6, 6, 5, "r762_sp"),
                 e("reinhardtshbm:ammo_standard", 6, 6, 10, "g12_bp"),
-                e("reinhardtshbm:ammo_standard", 1, 1, 3, "rocket_he")
+                e("reinhardtshbm:ammo_standard", 1, 1, 3, "rocket_he"),
+                e("reinhardtshbm:ammo_container", 1, 1, 1)
         );
 
         // The following pools are referenced by the legacy NBT structures.
@@ -497,7 +538,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:ingot_steel", 1, 2, 7),
                 e("reinhardtshbm:ingot_red_copper", 1, 1, 4),
                 e("reinhardtshbm:ingot_titanium", 1, 3, 5),
-                e("reinhardtshbm:wire_copper", 2, 3, 7),
+                e("reinhardtshbm:wire_red_copper", 2, 3, 7),
                 e("reinhardtshbm:circuit_vacuum_tube", 1, 1, 4),
                 e("reinhardtshbm:circuit_capacitor", 1, 1, 2),
                 e("reinhardtshbm:battery_pack", 1, 1, 1, "battery_redstone"),
@@ -518,14 +559,14 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:gas_mask_filter", 1, 1, 2)
         );
         pool("POOL_EXPENSIVE",
+                eTaczGun(5),
                 e("reinhardtshbm:chlorine_pinwheel", 1, 1, 1),
                 e("reinhardtshbm:circuit_vacuum_tube", 1, 1, 4),
                 e("reinhardtshbm:circuit_analog", 1, 1, 3),
                 e("reinhardtshbm:circuit_chip", 1, 1, 2),
-                e("reinhardtshbm:gun_kit_1", 1, 3, 6),
-                e("reinhardtshbm:gun_kit_2", 1, 2, 3),
                 e("reinhardtshbm:ammo_standard", 1, 4, 5, "rocket_he"),
-                e("reinhardtshbm:ammo_standard", 1, 1, 5, "g26_flare"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 5, "g26_flare_supply"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 3, "g26_flare_weapon"),
                 e("reinhardtshbm:grenade_universal", 1, 1, 2, "nuke:nuclear:s7"),
                 e("reinhardtshbm:grenade_universal", 1, 3, 3, "frag:cluster:s7"),
                 e("reinhardtshbm:grenade_extra_triplex", 1, 1, 1),
@@ -538,12 +579,13 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:red_barrel", 1, 1, 6),
                 e("reinhardtshbm:canister_full", 1, 2, 2, "diesel"),
                 e("reinhardtshbm:canister_full", 1, 2, 3, "biofuel"),
-                e("reinhardtshbm:gas_mask_m65", 1, 1, 5),
+                eDamaged("reinhardtshbm:gas_mask_m65", 1, 1, 5, 60),
                 e("reinhardtshbm:bomb_caller", 1, 1, 2, "carpet"),
                 e("reinhardtshbm:bomb_caller", 1, 1, 1, "napalm"),
                 e("reinhardtshbm:bomb_caller", 1, 1, 1, "chlorine"),
                 e("reinhardtshbm:gas_mask_filter", 1, 1, 4),
-                e("reinhardtshbm:launch_code_piece", 1, 1, 1)
+                e("reinhardtshbm:launch_code_piece", 1, 1, 1),
+                e("reinhardtshbm:blueprint_folder", 1, 1, 1, "discover")
         );
         pool("POOL_NUKE_FUEL",
                 e("reinhardtshbm:billet_uranium", 1, 4, 4),
@@ -588,7 +630,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:niter", 1, 3, 1)
         );
         pool("POOL_VAULT_LAB",
-                e("reinhardtshbm:blowtorch", 1, 1, 4),
+                e("reinhardtshbm:blowtorch", 1, 1, 4, "empty"),
                 e("reinhardtshbm:chemistry_set", 1, 1, 15),
                 e("reinhardtshbm:screwdriver", 1, 1, 10),
                 e("reinhardtshbm:nugget_mercury", 1, 1, 3),
@@ -602,7 +644,8 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:powder_bromine", 1, 1, 1),
                 e("reinhardtshbm:powder_cobalt", 1, 1, 1),
                 e("reinhardtshbm:powder_neodymium", 1, 1, 1),
-                e("reinhardtshbm:powder_boron", 1, 1, 1)
+                e("reinhardtshbm:powder_boron", 1, 1, 1),
+                e("reinhardtshbm:blueprint_folder", 1, 1, 1, "discover")
         );
         pool("POOL_VAULT_LOCKERS",
                 e("reinhardtshbm:robes_helmet", 1, 1, 1),
@@ -621,16 +664,13 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:definitelyfood", 2, 7, 5),
                 e("reinhardtshbm:cigarette", 1, 8, 5),
                 e("reinhardtshbm:armor_polish", 1, 1, 3),
-                // 1.7.10 injected bathwater into village blacksmith and
-                // mineshaft chests. Keep it as rare exploration loot in the
-                // modern structure-loot pool so bathwater_mk2 stays obtainable.
-                e("reinhardtshbm:bathwater", 1, 1, 1),
                 e("reinhardtshbm:rag", 1, 3, 5),
                 e("minecraft:paper", 1, 6, 7),
                 e("minecraft:clock", 1, 1, 3),
                 e("minecraft:book", 1, 5, 10),
                 e("minecraft:experience_bottle", 1, 3, 1),
                 e("reinhardtshbm:blueprint_folder", 1, 1, 1),
+                e("reinhardtshbm:blueprint_folder", 1, 1, 1, "discover"),
                 e("reinhardtshbm:ammo_container", 1, 1, 1),
                 e("reinhardtshbm:coin_token", 1, 1, 5)
         );
@@ -647,15 +687,15 @@ public final class HbmStructureLoot {
         );
         pool("POOL_REPAIR_MATERIALS",
                 e("reinhardtshbm:ingot_aluminium", 2, 8, 3),
-                e("reinhardtshbm:ingot_steel", 1, 12, 4),
+                e("reinhardtshbm:ingot_steel", 0, 12, 4),
                 e("reinhardtshbm:plate_aluminium", 5, 12, 3),
                 e("reinhardtshbm:plate_iron", 6, 16, 3),
                 e("reinhardtshbm:plate_steel", 2, 12, 2),
-                e("reinhardtshbm:ingot_tungsten", 1, 2, 1),
+                e("reinhardtshbm:ingot_tungsten", 0, 2, 1),
                 e("reinhardtshbm:deco_aluminium", 12, 24, 4),
                 e("reinhardtshbm:deco_steel", 5, 12, 2),
-                e("reinhardtshbm:block_aluminium", 1, 2, 1),
-                e("reinhardtshbm:block_steel", 1, 1, 1),
+                e("reinhardtshbm:block_aluminium", 0, 2, 1),
+                e("reinhardtshbm:block_steel", 0, 1, 1),
                 e("reinhardtshbm:bolt_steel", 4, 16, 3),
                 e("reinhardtshbm:circuit_vacuum_tube", 1, 2, 4),
                 e("reinhardtshbm:circuit_analog", 1, 3, 5),
@@ -676,16 +716,16 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:bottle_nuka", 1, 3, 10)
         );
         pool("POOL_VERTIBIRD",
+                eTaczGun(4),
                 e("reinhardtshbm:t51_helmet", 1, 1, 15),
                 e("reinhardtshbm:t51_plate", 1, 1, 15),
                 e("reinhardtshbm:t51_legs", 1, 1, 15),
                 e("reinhardtshbm:t51_boots", 1, 1, 15),
                 e("reinhardtshbm:fusion_core", 1, 1, 10),
-                e("reinhardtshbm:gun_light_revolver", 1, 1, 4),
-                e("reinhardtshbm:gun_kit_1", 1, 3, 4),
-                e("reinhardtshbm:ammo_standard", 1, 24, 4, "m357_fmj"),
                 e("reinhardtshbm:grenade_universal", 1, 2, 2, "nuke:nuclear:s7"),
-                e("reinhardtshbm:ammo_standard", 1, 1, 5, "g26_flare"),
+                e("reinhardtshbm:ammo_standard", 1, 1, 5, "g26_flare_weapon"),
+                e("reinhardtshbm:ammo_standard", 1, 24, 4, "m357_fmj"),
+                e("reinhardtshbm:ammo_standard", 1, 6, 3, "g40_he"),
                 e("reinhardtshbm:rod", 1, 1, 2, "u235"),
                 e("reinhardtshbm:billet_uranium_fuel", 1, 1, 2),
                 e("reinhardtshbm:ingot_uranium_fuel", 1, 1, 2),
@@ -698,20 +738,9 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:bomb_caller", 1, 1, 1, "napalm"),
                 e("reinhardtshbm:bomb_caller", 1, 1, 2, "chlorine")
         );
-        // The legacy C130 weapon pool is retained as a named pool so old
-        // markers remain valid.  HBM firearm entries are filtered when the
-        // firearm registry is disabled; TACZ integration owns replacements.
-        pool("POOL_WEAPONS",
-                e("reinhardtshbm:gun_light_revolver", 1, 1, 100),
-                e("reinhardtshbm:gun_henry", 1, 1, 100),
-                e("reinhardtshbm:gun_maresleg", 1, 1, 100),
-                e("reinhardtshbm:gun_greasegun", 1, 1, 100),
-                e("reinhardtshbm:gun_carbine", 1, 1, 50),
-                e("reinhardtshbm:gun_heavy_revolver", 1, 1, 50),
-                e("reinhardtshbm:gun_panzerschreck", 1, 1, 20),
-                e("reinhardtshbm:gun_double_barrel", 1, 1, 10),
-                e("reinhardtshbm:gun_n_i_4_n_i", 1, 1, 1)
-        );
+        // Preserve the old weapon-only pool weight while sourcing guns from
+        // TaCZ's runtime index, including guns supplied by installed gun packs.
+        pool("POOL_WEAPONS", eTaczGun(531));
         // Remaining single-structure pools from ItemPoolsLegacy and
         // ItemPoolsSingle.  They are kept as separate named pools because
         // old structure markers select these names directly.
@@ -723,7 +752,7 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:rod_dual", 1, 1, 3, "u238"),
                 e("reinhardtshbm:rod_quad", 1, 1, 3, "u238"),
                 e("reinhardtshbm:bottle_quantum", 1, 1, 1),
-                e("reinhardtshbm:gas_mask_m65", 1, 1, 5),
+                eDamaged("reinhardtshbm:gas_mask_m65", 1, 1, 5, 60),
                 e("reinhardtshbm:hazmat_kit", 1, 1, 1),
                 e("reinhardtshbm:gas_mask_filter", 1, 1, 5),
                 e("reinhardtshbm:yellow_barrel", 1, 1, 2)
@@ -749,26 +778,26 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:powder_strontium", 1, 1, 1),
                 e("reinhardtshbm:powder_cobalt", 1, 1, 1),
                 e("reinhardtshbm:bottle_quantum", 1, 1, 1),
-                e("reinhardtshbm:gas_mask_m65", 1, 1, 5),
+                eDamaged("reinhardtshbm:gas_mask_m65", 1, 1, 5, 60),
                 e("reinhardtshbm:hazmat_kit", 1, 1, 2),
                 e("reinhardtshbm:gas_mask_filter", 1, 1, 5),
                 e("reinhardtshbm:yellow_barrel", 1, 1, 3)
         );
         pool("POOL_SPACESHIP",
                 e("reinhardtshbm:battery_pack", 1, 1, 2, "battery_lead"),
-                e("reinhardtshbm:coil_copper", 1, 2, 5),
-                e("reinhardtshbm:wire_copper", 8, 32, 5),
+                e("reinhardtshbm:coil_copper", 2, 16, 5),
+                e("reinhardtshbm:wire_red_copper", 8, 32, 5),
                 e("reinhardtshbm:cell_deuterium", 1, 8, 5),
                 e("reinhardtshbm:cell_tritium", 1, 8, 5),
                 e("reinhardtshbm:cell_antimatter", 1, 1, 1),
                 e("reinhardtshbm:powder_neodymium", 1, 1, 1),
                 e("reinhardtshbm:powder_niobium", 1, 1, 1),
-                e("reinhardtshbm:wire_dense_tungsten", 2, 4, 5),
+                e("reinhardtshbm:wire_dense_red_copper", 2, 4, 5),
                 e("reinhardtshbm:wire_dense_gold", 1, 3, 5),
                 e("reinhardtshbm:pwr_fuel", 1, 2, 5),
-                e("reinhardtshbm:block_tungsten", 1, 8, 5),
-                e("reinhardtshbm:red_wire_coated", 1, 8, 5),
-                e("reinhardtshbm:red_cable", 1, 16, 5)
+                e("reinhardtshbm:block_tungsten", 3, 8, 5),
+                e("reinhardtshbm:red_wire_coated", 4, 8, 5),
+                e("reinhardtshbm:red_cable", 8, 16, 5)
         );
         pool("POOL_METEOR_SAFE",
                 e("reinhardtshbm:book_of_", 1, 1, 1),
@@ -803,10 +832,9 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:blueprint_folder", 1, 1, 1, "discover")
         );
         pool("POOL_VAULT_RUSTY",
+                eTaczGun(3),
                 e("minecraft:gold_ingot", 3, 14, 1),
-                e("reinhardtshbm:gun_heavy_revolver", 1, 1, 2),
                 e("reinhardtshbm:pin", 8, 8, 1),
-                e("reinhardtshbm:gun_am180", 1, 1, 1),
                 e("reinhardtshbm:bottle_quantum", 1, 3, 1),
                 e("reinhardtshbm:ingot_cobalt", 4, 12, 1),
                 e("reinhardtshbm:ammo_standard", 24, 48, 1, "bmg50_fmj"),
@@ -818,10 +846,12 @@ public final class HbmStructureLoot {
                 e("minecraft:diamond", 1, 2, 1)
         );
         pool("POOL_VAULT_STANDARD",
+                eTaczGun(1),
                 e("reinhardtshbm:ingot_desh", 2, 6, 1),
                 e("reinhardtshbm:powder_desh_mix", 1, 5, 1),
                 e("minecraft:diamond", 3, 6, 1),
                 e("reinhardtshbm:ammo_standard", 1, 1, 1, "nuke_standard"),
+                e("reinhardtshbm:ammo_container", 1, 1, 1),
                 e("reinhardtshbm:grenade_universal", 1, 1, 1, "nuke:nuclear:s7"),
                 e("reinhardtshbm:grenade_universal", 1, 6, 1, "tech:emp:s3"),
                 e("reinhardtshbm:powder_yellowcake", 16, 24, 1),
@@ -829,11 +859,13 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:circuit_chip", 2, 6, 1)
         );
         pool("POOL_VAULT_REINFORCED",
+                eTaczGun(1),
                 e("reinhardtshbm:ingot_desh", 6, 16, 1),
                 e("reinhardtshbm:powder_power", 1, 5, 1),
                 e("reinhardtshbm:sat_chip", 1, 1, 1),
                 e("minecraft:diamond", 5, 9, 1),
                 e("reinhardtshbm:ammo_standard", 1, 3, 1, "nuke_standard"),
+                e("reinhardtshbm:ammo_container", 1, 4, 1),
                 e("reinhardtshbm:grenade_universal", 1, 2, 1, "nuke:nuclear:s7"),
                 e("reinhardtshbm:grenade_universal", 1, 1, 1, "stick:he:impact:triplex"),
                 e("reinhardtshbm:powder_yellowcake", 26, 42, 1),
@@ -841,10 +873,11 @@ public final class HbmStructureLoot {
                 e("reinhardtshbm:circuit_basic", 6, 12, 1)
         );
         pool("POOL_VAULT_UNBREAKABLE",
+                eTaczGun(2),
                 e("reinhardtshbm:ammo_standard", 2, 3, 1, "nuke_demo"),
-                e("reinhardtshbm:ammo_standard", 16, 32, 1, "r762_sp"),
-                e("reinhardtshbm:circuit_advanced", 6, 12, 1),
-                e("reinhardtshbm:ingot_steel", 1, 2, 1)
+                e("reinhardtshbm:ammo_container", 3, 6, 1),
+                e("reinhardtshbm:ammo_standard", 16, 32, 1, "r762_du"),
+                e("reinhardtshbm:circuit_advanced", 6, 12, 1)
         );
     }
 
@@ -852,25 +885,43 @@ public final class HbmStructureLoot {
         return new Entry(id, min, max, weight, null);
     }
 
+    private static Entry eTaczGun(int weight) {
+        return new Entry(TACZ_RANDOM_GUN, 1, 1, weight, null);
+    }
+
     private static Entry e(String id, int min, int max, int weight, String variant) {
         return new Entry(id, min, max, weight, variant);
+    }
+
+    private static Entry eDamaged(String id, int min, int max, int weight, int damage) {
+        return new Entry(id, min, max, weight, null, damage);
     }
 
     private static void pool(String name, Entry... entries) {
         POOLS.put(name, List.of(entries));
     }
 
-    private record Entry(String id, int min, int max, int weight, String variant) {
+    private record Entry(String id, int min, int max, int weight, String variant, int damage) {
         private Entry(String id, int min, int max, int weight) {
-            this(id, min, max, weight, null);
+            this(id, min, max, weight, null, 0);
         }
 
-        private boolean exists() {
+        private Entry(String id, int min, int max, int weight, String variant) {
+            this(id, min, max, weight, variant, 0);
+        }
+
+        private boolean exists(HolderLookup.Provider registries) {
+            if (TACZ_RANDOM_GUN.equals(id)) {
+                return registries != null && TaczWeaponCrateCompat.hasRandomGuns();
+            }
             ResourceLocation location = ResourceLocation.tryParse(id);
             return location != null && BuiltInRegistries.ITEM.containsKey(location);
         }
 
-        private ItemStack stack(RandomSource random) {
+        private ItemStack stack(RandomSource random, HolderLookup.Provider registries) {
+            if (TACZ_RANDOM_GUN.equals(id)) {
+                return TaczWeaponCrateCompat.randomGunDrop(registries, random);
+            }
             ResourceLocation location = ResourceLocation.tryParse(id);
             Item item = location != null && BuiltInRegistries.ITEM.containsKey(location) ? BuiltInRegistries.ITEM.get(location) : Items.AIR;
             if (item == Items.AIR) {
@@ -883,21 +934,30 @@ public final class HbmStructureLoot {
                 return ItemStack.EMPTY;
             }
             ItemStack stack;
-            if ("reinhardtshbm:blueprint_folder".equals(id) && variant != null) {
+            if ("empty".equals(variant) && item instanceof BlowtorchItem) {
+                stack = BlowtorchItem.emptyStack(item);
+            } else if ("reinhardtshbm:blueprint_folder".equals(id) && variant != null) {
                 BlueprintFolderItem.Variant folderVariant = switch (variant) {
                     case "discover" -> BlueprintFolderItem.Variant.DISCOVER;
                     default -> BlueprintFolderItem.Variant.STANDARD;
                 };
                 stack = BlueprintFolderItem.stackFor(folderVariant);
+            } else if (variant != null && item instanceof LegacyConserveItem) {
+                try {
+                    stack = LegacyConserveItem.stackFor(item,
+                            LegacyConserveItem.Variant.valueOf(variant.toUpperCase(java.util.Locale.ROOT)));
+                } catch (IllegalArgumentException ignored) {
+                    stack = new ItemStack(item, count);
+                }
             } else if (variant != null && item instanceof HbmFluidContainerItem fluidItem && fluidItem.isFilledContainer()) {
                 // 1.7.10 stored the fluid as the old metadata value.  The
                 // modern container keeps that value in its fluid component;
                 // do not silently turn a full canister into the default fluid.
                 var fluid = HbmFluids.byName(variant);
                 stack = fluid.isPresent() ? fluidItem.filledStack(fluid.get()) : ItemStack.EMPTY;
-            } else if (variant != null && item instanceof LegacyBombCallerItem) {
+            } else if (variant != null && item instanceof BombCallerItem) {
                 try {
-                    stack = LegacyBombCallerItem.stackFor(LegacyBombCallerItem.Type.valueOf(variant.toUpperCase(java.util.Locale.ROOT)));
+                    stack = BombCallerItem.stackFor(BombCallerItem.Type.valueOf(variant.toUpperCase(java.util.Locale.ROOT)));
                 } catch (IllegalArgumentException ignored) {
                     stack = new ItemStack(item, count);
                 }
@@ -932,6 +992,9 @@ public final class HbmStructureLoot {
                 stack = new ItemStack(item, count);
             }
             stack.setCount(count);
+            if (damage > 0) {
+                stack.setDamageValue(damage);
+            }
             return stack;
         }
     }

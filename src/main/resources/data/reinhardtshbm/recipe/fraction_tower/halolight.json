@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:fraction_tower",
+  "group": "fraction.halolight",
+  "input": { "fluid": "halolight", "amount": 100 },
+  "output1": { "fluid": "phosgene", "amount": 35 },
+  "output2": { "fluid": "chloroethane", "amount": 75 }
+}

@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.entity;
 
-import com.reinhardt.hbm.explosion.LegacyMukeExplosion;
+import com.reinhardt.hbm.explosion.MukeExplosion;
 import com.reinhardt.hbm.item.TurretAmmoItem;
 import com.reinhardt.hbm.registry.HbmDamageTypes;
 import com.reinhardt.hbm.registry.HbmEntityTypes;
@@ -138,7 +138,7 @@ public class JeremyShellEntity extends Entity {
         }
         Entity target = hit.getEntity();
         if (target instanceof LivingEntity living) {
-            LegacyProjectileUtil.SednaImpact impact = LegacyProjectileUtil.turretShellImpact(
+            ProjectileUtil.SednaImpact impact = ProjectileUtil.turretShellImpact(
                     this,
                     living,
                     hit.getLocation(),
@@ -152,7 +152,7 @@ public class JeremyShellEntity extends Entity {
                 return true;
             }
         } else {
-            LegacyProjectileUtil.hurtNoIFrame(
+            ProjectileUtil.hurtNoIFrame(
                     target,
                     damageSources().source(HbmDamageTypes.SEDNA_PHYSICAL, this, null),
                     this.damageRemaining
@@ -168,11 +168,11 @@ public class JeremyShellEntity extends Entity {
         }
         Vec3 pos = hit.getLocation();
         if (type == TurretAmmoItem.AmmoType.W9 && level() instanceof ServerLevel serverLevel) {
-            LegacyMukeExplosion.detonateW9(serverLevel, this, pos, type.damage());
+            MukeExplosion.detonateW9(serverLevel, this, pos, type.damage());
         } else if (type == TurretAmmoItem.AmmoType.STOCK) {
-            LegacyProjectileUtil.fixedDamageExplosion(this, pos, 10.0F, type.damage(), false);
+            ProjectileUtil.fixedDamageExplosion(this, pos, 10.0F, type.damage(), false);
         } else if (type == TurretAmmoItem.AmmoType.EXPLOSIVE) {
-            LegacyProjectileUtil.fixedDamageExplosion(this, pos, 10.0F, type.damage(), true);
+            ProjectileUtil.fixedDamageExplosion(this, pos, 10.0F, type.damage(), true);
         }
         discard();
         return true;

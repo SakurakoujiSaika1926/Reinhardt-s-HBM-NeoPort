@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Moving 1.7.10 EntityTNTPrimedBase for the Semtex and C-4 blocks. */
 public final class TimedExplosiveEntity extends Entity {
+    private static final double LEGACY_INITIAL_UPWARD_SPEED = 0.2D;
     private static final EntityDataAccessor<Integer> FUSE =
             SynchedEntityData.defineId(TimedExplosiveEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND =
@@ -36,7 +37,8 @@ public final class TimedExplosiveEntity extends Entity {
         setFuse(fuse);
         setKind(kind);
         float angle = (float) (random.nextDouble() * Math.PI * 2.0D);
-        setDeltaMovement(-Math.sin(angle) * 0.02D, 0.2D, -Math.cos(angle) * 0.02D);
+        setDeltaMovement(-Math.sin(angle) * 0.02D, LEGACY_INITIAL_UPWARD_SPEED,
+                -Math.cos(angle) * 0.02D);
     }
 
     @Override
@@ -72,9 +74,22 @@ public final class TimedExplosiveEntity extends Entity {
         yo = getY();
         zo = getZ();
 
-        Vec3 motion = getDeltaMovement().add(0.0D, -0.04D, 0.0D);
-        move(MoverType.SELF, motion);
-        motion = getDeltaMovement().scale(0.98D);
+        Vec3 currentMotion = getDeltaMovement();
+        if (currentMotion.y > LEGACY_INITIAL_UPWARD_SPEED) {
+            // A blast or another mod can inject a large velocity after the
+            // normal Explosion#ignoreExplosion check. Legacy primed TNT only
+            // starts with +0.2 vertical motion, so don't let it rocket upward.
+            currentMotion = new Vec3(currentMotion.x, LEGACY_INITIAL_UPWARD_SPEED, currentMotion.z);
+            setDeltaMovement(currentMotion);
+        }
+        // Match PrimedTnt's gravity integration: gravity must be written back
+        // to the entity velocity before moving. Applying it only to the local
+        // movement vector leaves the stored +0.2 launch velocity almost intact
+        // for the whole fuse, making the charge slowly but continuously rise.
+        currentMotion = currentMotion.add(0.0D, -0.04D, 0.0D);
+        setDeltaMovement(currentMotion);
+        move(MoverType.SELF, currentMotion);
+        Vec3 motion = getDeltaMovement().scale(0.98D);
         if (onGround()) {
             motion = new Vec3(motion.x * 0.7D, motion.y * -0.5D, motion.z * 0.7D);
         }
@@ -125,6 +140,12 @@ public final class TimedExplosiveEntity extends Entity {
     /** Direct modern equivalent of EntityTNTPrimedBase#canTriggerWalking() == false. */
     @Override
     public boolean isIgnoringBlockTriggers() {
+        return true;
+    }
+
+    /** Primed explosives must not be launched by the blast that chain-primes them. */
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) {
         return true;
     }
 

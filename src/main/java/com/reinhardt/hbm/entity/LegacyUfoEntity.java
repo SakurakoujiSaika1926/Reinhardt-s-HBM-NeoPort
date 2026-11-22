@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.entity;
 
 import com.reinhardt.hbm.advancement.HbmAdvancements;
-import com.reinhardt.hbm.explosion.LegacyMukeExplosion;
+import com.reinhardt.hbm.explosion.MukeExplosion;
 import com.reinhardt.hbm.radiation.HbmLivingRadiation;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
@@ -352,8 +352,8 @@ public final class LegacyUfoEntity extends Monster {
         if (deathTime == 19 && !crashResolved && level() instanceof ServerLevel serverLevel) {
             crashResolved = true;
             level().playSound(null, blockPosition(), HbmSoundEvents.ENTITY_UFO_BLAST.get(), SoundSource.HOSTILE, 10.0F, 1.0F);
-            LegacyProjectileUtil.standardExplosion(this, position(), 10.0F, 1.0F, true, true);
-            LegacyMukeExplosion.detonateMediumMiniNuke(serverLevel, this, position());
+            ProjectileUtil.standardExplosion(this, position(), 10.0F, 1.0F, true, true);
+            MukeExplosion.detonateMediumMiniNuke(serverLevel, this, position());
             for (Player player : serverLevel.players()) {
                 if (player.distanceToSqr(this) <= 40_000.0D) {
                     HbmAdvancements.award(player, "boss_ufo");

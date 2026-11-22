@@ -38,6 +38,10 @@ public class ElectrolyzerBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos clickedPos = placeContext.getClickedPos();
         BlockPos corePos = ElectrolyzerBlock.legacyCorePos(clickedPos, facing);
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, ElectrolyzerBlock.occupiedPositions(corePos, facing));
+        clickedPos = corePos.relative(facing, 5);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!ElectrolyzerBlock.canPlaceLegacyAt(level, clickedPos, facing, placeContext)) {
             return InteractionResult.FAIL;

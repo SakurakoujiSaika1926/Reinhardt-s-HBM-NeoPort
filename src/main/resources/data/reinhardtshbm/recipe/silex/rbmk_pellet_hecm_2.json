@@ -1,0 +1,52 @@
+{
+  "type": "reinhardtshbm:silex",
+  "group": "silex.rbmk_pellet_hecm_2",
+  "ingredient": {
+    "items": [
+      "reinhardtshbm:rbmk_pellet_hecm"
+    ],
+    "components": {
+      "minecraft:custom_model_data": 2
+    },
+    "type": "neoforge:components"
+  },
+  "fluid_produced": 600,
+  "fluid_consumed": 100,
+  "wavelength": "uv",
+  "outputs": [
+    {
+      "item": {
+        "id": "reinhardtshbm:nugget_cm245"
+      },
+      "weight": 60
+    },
+    {
+      "item": {
+        "id": "reinhardtshbm:nugget_cm247"
+      },
+      "weight": 3
+    },
+    {
+      "item": {
+        "id": "reinhardtshbm:nuclear_waste_short_tiny",
+        "components": {
+          "minecraft:custom_data": {
+            "waste_class": 10
+          }
+        }
+      },
+      "weight": 20
+    },
+    {
+      "item": {
+        "id": "reinhardtshbm:nuclear_waste_short_tiny",
+        "components": {
+          "minecraft:custom_data": {
+            "waste_class": 11
+          }
+        }
+      },
+      "weight": 23
+    }
+  ]
+}

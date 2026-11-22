@@ -73,7 +73,8 @@ public final class GlyphidHiveGenerator {
                                     int variant, boolean loot) {
         int choice = random.nextInt(3);
         if (choice == 0) {
-            BlockState skull = Blocks.SKELETON_SKULL.defaultBlockState()
+            // Legacy Blocks.skull metadata 1 was the wither-skeleton skull.
+            BlockState skull = Blocks.WITHER_SKELETON_SKULL.defaultBlockState()
                     .setValue(SkullBlock.ROTATION, random.nextInt(16));
             level.setBlock(pos, skull, 3);
         } else if (choice == 1) {

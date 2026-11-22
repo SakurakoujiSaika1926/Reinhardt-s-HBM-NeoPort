@@ -1699,9 +1699,11 @@ public class HbmHeavyDoorBlock extends Block implements EntityBlock {
         HbmHeavyDoorPartBlock.runWithoutCoreDestroy(() -> {
             for (BlockPos partPos : worldOffsets(doorBlock.decl(), facing, corePos).keySet()) {
                 if (!partPos.equals(corePos)
-                        && level.getBlockState(partPos).is(HbmBlocks.HEAVY_DOOR_PART.get())
-                        && level.getBlockEntity(partPos) instanceof HbmHeavyDoorPartBlockEntity part
-                        && part.corePos().equals(corePos)) {
+                        && level.getBlockState(partPos).is(HbmBlocks.HEAVY_DOOR_PART.get())) {
+                    // The old topology defines ownership by the core's
+                    // declared footprint. Clear a leftover part even if its
+                    // saved BE link is stale; requiring that link here is
+                    // what used to leave invisible collision remnants behind.
                     level.removeBlock(partPos, false);
                 }
             }

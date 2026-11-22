@@ -2,6 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.IcfControllerBlock;
 import com.reinhardt.hbm.block.IcfLaserComponentBlock;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
@@ -104,8 +105,8 @@ public final class IcfControllerBlockEntity extends BlockEntity implements Power
     }
 
     public long maxPower() {
-        return (long) (Math.sqrt(capacitorCount) * CAPACITOR_POWER
-                + Math.sqrt(Math.min(turbochargerCount, capacitorCount)) * TURBO_POWER);
+        return (long) (Math.sqrt(capacitorCount) * HbmConfig.ICF_LASER_CAPACITOR_POWER.get()
+                + Math.sqrt(Math.min(turbochargerCount, capacitorCount)) * HbmConfig.ICF_LASER_TURBO_POWER.get());
     }
 
     public void assemble(Player player) {
@@ -138,12 +139,13 @@ public final class IcfControllerBlockEntity extends BlockEntity implements Power
         for (Map.Entry<BlockPos, Integer> entry : found.entrySet()) {
             BlockPos pos = entry.getKey();
             int variant = entry.getValue();
+            Block originalBlock = this.level.getBlockState(pos).getBlock();
             BlockState assembledState = HbmBlocks.ICF_BLOCK.get().defaultBlockState()
                     .setValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT,
                             variant == IcfLaserComponentBlock.Part.PORT.ordinal() ? 1 : 0);
             this.level.setBlock(pos, assembledState, Block.UPDATE_ALL);
             if (this.level.getBlockEntity(pos) instanceof IcfAssembledLaserBlockEntity assembledPart) {
-                assembledPart.configure(HbmBlocks.ICF_LASER_COMPONENT.get(), variant, this.worldPosition);
+                assembledPart.configure(originalBlock, variant, this.worldPosition);
             }
         }
 
@@ -174,10 +176,10 @@ public final class IcfControllerBlockEntity extends BlockEntity implements Power
                 return "Max size exceeded";
             }
             BlockState state = level.getBlockState(pos);
-            if (!state.is(HbmBlocks.ICF_LASER_COMPONENT.get())) {
+            int variant = laserPartOrdinal(state);
+            if (variant < 0) {
                 return "Non-laser block";
             }
-            int variant = state.getValue(com.reinhardt.hbm.block.LegacyVariantBlock.VARIANT);
             IcfLaserComponentBlock.Part part = IcfLaserComponentBlock.Part.byVariant(variant);
             found.put(pos.immutable(), variant);
             switch (part) {
@@ -202,6 +204,16 @@ public final class IcfControllerBlockEntity extends BlockEntity implements Power
             }
         }
         return null;
+    }
+
+    private static int laserPartOrdinal(BlockState state) {
+        Block block = state.getBlock();
+        for (int ordinal = 0; ordinal < IcfLaserComponentBlock.Part.values().length; ordinal++) {
+            if (block == HbmBlocks.icfLaserPart(ordinal).get()) {
+                return ordinal;
+            }
+        }
+        return -1;
     }
 
     private void setup(Set<BlockPos> foundPorts, Set<BlockPos> cells, Set<BlockPos> emitters,

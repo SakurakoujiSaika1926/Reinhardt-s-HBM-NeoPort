@@ -130,6 +130,11 @@ public class BatterySocketBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     @Override
+    public boolean isPowerBuffer() {
+        return relevantMode() == MODE_BUFFER;
+    }
+
+    @Override
     public PowerEndpoint.ConnectionPriority getPowerPriority() {
         return this.priority;
     }

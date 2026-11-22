@@ -1,0 +1,10 @@
+{
+  "loader": "neoforge:obj",
+  "model": "reinhardtshbm:models/obj/machines/spaceship_computer.obj",
+  "mtl_override": "reinhardtshbm:models/obj/machines/spaceship_computer.mtl",
+  "visibility": { "base": false, "drive": true },
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "textures": { "particle": "reinhardtshbm:models/machines/spaceship_computer" }
+}

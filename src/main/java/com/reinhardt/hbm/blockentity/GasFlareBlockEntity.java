@@ -651,7 +651,7 @@ public class GasFlareBlockEntity extends BlockEntity implements PowerEndpoint, M
     }
 
     private boolean canDrainContainer(ItemStack stack) {
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack,
                 this.tank,
                 this::acceptsConfiguredFluid,

@@ -68,7 +68,7 @@ public final class MineRubbleEntity extends Entity {
         EntityHitResult entityHit = findEntityHit(start, entityEnd);
         HitResult hit = entityHit != null ? entityHit : blockHit;
         if (!level().isClientSide && entityHit != null) {
-            LegacyProjectileUtil.hurtNoIFrame(entityHit.getEntity(),
+            ProjectileUtil.hurtNoIFrame(entityHit.getEntity(),
                     damageSources().source(HbmDamageTypes.RUBBLE, this, null), 15.0F);
         }
         if (!level().isClientSide && hit.getType() != HitResult.Type.MISS && this.tickCount > 2) {

@@ -26,6 +26,8 @@ public final class LegacyMachineItemRenderer extends BlockEntityWithoutLevelRend
             renderForcefieldItem(context, poseStack, bufferSource, packedLight, packedOverlay);
         } else if (stack.is(HbmBlocks.MACHINE_MISSILE_ASSEMBLY.get().asItem())) {
             renderMissileAssemblyItem(context, poseStack, bufferSource, packedLight, packedOverlay);
+        } else if (stack.is(HbmBlocks.MACHINE_ROCKET_ASSEMBLY.get().asItem())) {
+            renderRocketAssemblyItem(context, poseStack, bufferSource, packedLight, packedOverlay);
         } else if (stack.is(HbmBlocks.MACHINE_ORBUS.get().asItem())) {
             renderOrbusItem(context, poseStack, bufferSource, packedLight, packedOverlay);
         } else if (stack.is(HbmBlocks.MACHINE_PRECASS.get().asItem())) {
@@ -131,6 +133,29 @@ public final class LegacyMachineItemRenderer extends BlockEntityWithoutLevelRend
             poseStack.scale(0.25F, 0.25F, 0.25F);
             if (context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
         }
+    }
+
+    /** Exact ItemRenderBase hooks from RenderRocketAssembly's item renderer. */
+    private static void renderRocketAssemblyItem(ItemDisplayContext context, PoseStack poseStack,
+                                                  MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        poseStack.pushPose();
+        if (context == ItemDisplayContext.GUI) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(30.0F));
+            poseStack.mulPose(Axis.YP.rotationDegrees(225.0F));
+            poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
+            poseStack.translate(0.0F, 11.3F, -11.3F);
+            poseStack.translate(0.0F, -1.0F, 0.0F);
+            poseStack.scale(2.0F, 2.0F, 2.0F);
+        } else {
+            poseStack.translate(0.5F, 0.25F, 0.0F);
+            poseStack.scale(0.25F, 0.25F, 0.25F);
+            if (context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
+                poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            }
+        }
+        poseStack.scale(0.55F, 0.55F, 0.55F);
+        LegacyMachineBlockEntityRenderer.renderItemRocketAssembly(poseStack, bufferSource, packedLight, packedOverlay);
+        poseStack.popPose();
     }
 
     private static void renderOrbusItem(ItemDisplayContext context, PoseStack poseStack,

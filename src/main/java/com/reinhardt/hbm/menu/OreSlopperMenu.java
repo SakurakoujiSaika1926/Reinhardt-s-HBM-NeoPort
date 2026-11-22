@@ -114,8 +114,8 @@ public class OreSlopperMenu extends AbstractContainerMenu {
         return (int) OreSlopperBlockEntity.MAX_POWER;
     }
 
-    public int progress() {
-        return this.data.get(2);
+    public float progress() {
+        return Float.intBitsToFloat(this.data.get(2));
     }
 
     public int processTime() {
@@ -151,7 +151,7 @@ public class OreSlopperMenu extends AbstractContainerMenu {
     }
 
     public int progressScaled(int pixels) {
-        return Math.min(pixels, this.progress() * pixels / this.processTime());
+        return Math.min(pixels, (int) (this.progress() * pixels));
     }
 
     public int powerScaled(int pixels) {

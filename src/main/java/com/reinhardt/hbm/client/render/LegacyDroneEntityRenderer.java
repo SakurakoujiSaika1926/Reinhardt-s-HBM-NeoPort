@@ -23,7 +23,7 @@ public final class LegacyDroneEntityRenderer<T extends LegacyDeliveryDroneEntity
     private static final ModelResourceLocation CRATE = MachineModelRenderer.standalone("entity/drone_crate");
     private static final ModelResourceLocation BARREL = MachineModelRenderer.standalone("entity/drone_barrel");
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/drone.obj"));
     private static final AABB DRONE_BOUNDS = buildLocalVisualBounds("Drone");
     private static final AABB DRONE_CRATE_BOUNDS = buildLocalVisualBounds("Drone", "Crate");

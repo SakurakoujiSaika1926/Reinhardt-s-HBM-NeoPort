@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Stores the exact raw ICF part and controller position while it is assembled. */
 public final class IcfAssembledLaserBlockEntity extends BlockEntity implements PowerGraphNode {
-    private Block originalBlock = HbmBlocks.ICF_LASER_COMPONENT.get();
+    private Block originalBlock = HbmBlocks.ICF_LASER_CASING.get();
     private int originalVariant;
     private BlockPos controllerPos = BlockPos.ZERO;
 
@@ -94,9 +94,11 @@ public final class IcfAssembledLaserBlockEntity extends BlockEntity implements P
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        originalBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
-                net.minecraft.resources.ResourceLocation.parse(tag.getString("OriginalBlock"))).orElse(HbmBlocks.ICF_LASER_COMPONENT.get());
         originalVariant = tag.getInt("OriginalVariant");
+        net.minecraft.resources.ResourceLocation originalId =
+                net.minecraft.resources.ResourceLocation.parse(tag.getString("OriginalBlock"));
+        originalBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(originalId)
+                .orElse(HbmBlocks.ICF_LASER_CASING.get());
         controllerPos = new BlockPos(tag.getInt("ControllerX"), tag.getInt("ControllerY"), tag.getInt("ControllerZ"));
     }
 }

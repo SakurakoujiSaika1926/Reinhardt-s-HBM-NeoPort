@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:block/stone",
+    "layer1": "reinhardtshbm:block/celestial_overlay/ore_redstone"
+  }
+}

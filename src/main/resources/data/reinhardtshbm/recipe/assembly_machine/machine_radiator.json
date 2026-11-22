@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.radiator",
+  "duration": 400,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:plates/cast_aluminium" }, "count": 6 },
+    { "ingredient": { "tag": "c:plates/stainless_steel" }, "count": 6 },
+    { "ingredient": { "tag": "c:pipes/copper" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:thermo_element" }, "count": 3 }
+  ],
+  "result": { "id": "reinhardtshbm:machine_radiator" }
+}

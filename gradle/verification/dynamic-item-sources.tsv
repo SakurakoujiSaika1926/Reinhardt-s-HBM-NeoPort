@@ -9,6 +9,7 @@ reinhardtshbm:bathwater	HbmStructureLoot exploration loot
 reinhardtshbm:bedrock_ore_base	ExcavatorBlockEntity harvests a generated bedrock ore deposit
 reinhardtshbm:bedrock_ore_new	OreSlopperBlockEntity separates excavated bedrock ore base material
 reinhardtshbm:combine_scrap	LegacyChopperEntity damage and destruction drops
+reinhardtshbm:duna_sands	CelestialChunkGenerator Duna surface and subsurface terrain blocks drop as themselves
 reinhardtshbm:billet_yharonite	StorageCrateBlockEntity tungsten-crate pulse conversion
 reinhardtshbm:cap_fritz	LegacyEnergyDrinkItem container return and world loot
 reinhardtshbm:cap_korl	LegacyEnergyDrinkItem container return and world loot
@@ -43,12 +44,14 @@ reinhardtshbm:ff_fluid_duct	EXCEPTION	Legacy migration-only duct accepted solely
 reinhardtshbm:fluid_barrel_full	HbmFluidContainerItem fills an empty fluid barrel
 reinhardtshbm:fluid_duct	FluidDuctRetypeRecipe output
 reinhardtshbm:fluid_tank_full	HbmFluidContainerItem fills an empty fluid tank
+reinhardtshbm:wand_time	EXCEPTION	Legacy 1.7.10 exposes this creative-only time-control wand; it has no survival manufacturing route
 reinhardtshbm:fluid_tank_lead_full	HbmFluidContainerItem fills an empty lead-lined tank
 reinhardtshbm:gas_full	HbmFluidContainerItem fills an empty gas tank
 reinhardtshbm:gem_volcanic	OreBasaltBlock volcanic variant drop
 reinhardtshbm:glyphid_gland_empty	HbmFluidContainerItem drained glyphid gland container
 reinhardtshbm:heart_piece	HbmStructureLoot exploration loot
 reinhardtshbm:holotape_image	EXCEPTION	Upstream hidden holotape variants have no initial 1.7.10 survival source; recipes only restore/convert an existing tape
+reinhardtshbm:ingot_cn989	EXCEPTION	Space-travel 1.7.10 registers Chinesium-989 as an epic parts-tab material and in OreDictManager, but defines no survival ore or ingot production route; only its plate conversion consumes the ingot
 reinhardtshbm:icf_pellet_depleted	IcfCoreBlockEntity spent pellet output
 reinhardtshbm:ingot_cft	LegacyCraftBookRecipes lemegeton transformation
 reinhardtshbm:ingot_electronium	LegacyCraftBookRecipes magic transformation
@@ -58,7 +61,11 @@ reinhardtshbm:ingot_u238m2	LegacyCraftBookRecipes unstable-ingot transformation
 reinhardtshbm:iv_blood	HbmStructureLoot and blood collection interaction
 reinhardtshbm:launch_code_piece	HbmStructureLoot exploration loot
 reinhardtshbm:lodestone	RadiationEvents iron-smelting reward
+reinhardtshbm:leaf_pet	LegacyCelestialPopulation Tekto vinyl-tree PET leaves drop this leaf item
 reinhardtshbm:morning_glory	HbmStructureLoot exploration loot
+reinhardtshbm:mint_leaves	LegacySurfaceWorldgenFeature plains wild-plant generation and LegacyFoodCropBlock mature-crop/WildCropFlowerBlock drops
+reinhardtshbm:minmus_smooth	CelestialChunkGenerator/LegacyCelestialCarvers terrain and matching self-drop block loot table
+reinhardtshbm:minmus_stone	CelestialChunkGenerator/LegacyCelestialCarvers terrain and matching self-drop block loot table
 reinhardtshbm:missile_doomsday_rusted	LauncherBlockEntity rusted launch-pad recovery path
 reinhardtshbm:nitra_small	LegacyMachineBlockEntity thresher mob-processing drop
 reinhardtshbm:nuclear_waste_long_depleted	StorageDrumBlockEntity and LegacyMachineBlockEntity decay long-lived waste while preserving its waste class
@@ -66,13 +73,16 @@ reinhardtshbm:nuclear_waste_long_depleted_tiny	StorageDrumBlockEntity and Legacy
 reinhardtshbm:nuclear_waste_short_depleted	StorageDrumBlockEntity and LegacyMachineBlockEntity decay short-lived waste while preserving its waste class
 reinhardtshbm:nuclear_waste_short_depleted_tiny	StorageDrumBlockEntity and LegacyMachineBlockEntity decay short-lived tiny waste while preserving its waste class
 reinhardtshbm:ore_meteor	MeteoriteGenerator world generation
+reinhardtshbm:ore_mineral	LegacyCelestialPopulation generates mineral ore veins on Ike and Moho; mined ore drops itself
 reinhardtshbm:ore_bedrock	EXCEPTION	Pre-NTM metadata-stage compatibility item; the active bedrock-ore chain begins at bedrock_ore_base and bedrock_ore_new
+reinhardtshbm:ore_byproduct	EXCEPTION	Pre-NTM metadata-stage compatibility byproduct; the latest 1.7.10 Space Travel world generator begins at bedrock_ore_base/bedrock_ore_new and no longer generates the deprecated ore_nitrated route
 reinhardtshbm:pellet_rtg_depleted	HbmStructureLoot depleted-RTG loot
 reinhardtshbm:plant_foxglove	LegacySurfaceWorldgenFeature foxglove generation and MustardWillowFlowerBlock drop
 reinhardtshbm:plant_tobacco	LegacySurfaceWorldgenFeature tobacco generation and MustardWillowFlowerBlock drop
 reinhardtshbm:plant_nightshade	LegacySurfaceWorldgenFeature nightshade generation and MustardWillowFlowerBlock drop
 reinhardtshbm:plant_hemp	LegacySurfaceWorldgenFeature hemp generation and MustardWillowFlowerBlock/MustardWillowTallBlock drops
 reinhardtshbm:plant_mustard_willow	OilFieldSurfaceEffects mustard-willow generation and MustardWillowFlowerBlock/MustardWillowTallBlock drops
+reinhardtshbm:pvc_log	LegacyCelestialPopulation generates PVC trees in Tekto Polyvinyl Plains, Halogen Hills, and Tekto Forest
 reinhardtshbm:plant_item_mustardwillow	MustardWillowTallBlock mature-plant drop
 reinhardtshbm:pile_rod_pu239	PileMk2CoreBlockEntity transmutes a depleted natural-uranium channel rod
 reinhardtshbm:pile_rod_rgp	PileMk2CoreBlockEntity transmutes a depleted plutonium-239 channel rod
@@ -83,9 +93,14 @@ reinhardtshbm:powder_molysite	OreBasaltBlock molysite variant drop
 reinhardtshbm:rag_damp	RagItem submerged-item conversion
 reinhardtshbm:rag_piss	RagItem use result and LegacyMobEquipment
 reinhardtshbm:rod_zirnox_depleted	ZirnoxReactorBlockEntity spent fuel output
+reinhardtshbm:saltleaf	LaytheKelpBlock, LaytheWaterPlantBlock, and LaytheTallWaterPlantBlock reproduce the 1.7.10 Laythe aquatic-flora nextInt(4) saltleaf drops
+reinhardtshbm:scuttertail	LegacyScutterfishEntity reproduces EntityScutterfish.getDropItem() on death
+reinhardtshbm:stone_resource_conglomerate	LegacyCelestialPopulation reproduces source OreLayer3D deposits on Mun, Ike, and Minmus
 reinhardtshbm:spotlight_fluoro_off	EXCEPTION	Internal unlit block state hidden from JEI/creative; breaking or cloning returns spotlight_fluoro
 reinhardtshbm:spotlight_halogen_off	EXCEPTION	Internal unlit block state hidden from JEI/creative; breaking or cloning returns spotlight_halogen
 reinhardtshbm:spotlight_incandescent_off	EXCEPTION	Internal unlit block state hidden from JEI/creative; breaking or cloning returns spotlight_incandescent
+reinhardtshbm:strawberry	LegacySurfaceWorldgenFeature plains wild-plant generation and LegacyFoodCropBlock mature-crop/WildCropFlowerBlock drops
+reinhardtshbm:tea_leaf	LegacyFoodCropBlock mature TEA crop harvest produces tea_leaf
 reinhardtshbm:rbmk_pellet_balefire	RbmkFuelDisassemblyRecipe dismantles a cool used balefire rod
 reinhardtshbm:rbmk_pellet_balefire_gold	RbmkFuelDisassemblyRecipe dismantles a cool used balefire-gold rod
 reinhardtshbm:rbmk_pellet_drx	RbmkFuelDisassemblyRecipe dismantles a cool used DRX rod
@@ -115,5 +130,11 @@ reinhardtshbm:rbmk_pellet_zfb_am_mix	RbmkFuelDisassemblyRecipe dismantles a cool
 reinhardtshbm:rbmk_pellet_zfb_bismuth	RbmkFuelDisassemblyRecipe dismantles a cool used ZFB bismuth rod
 reinhardtshbm:rbmk_pellet_zfb_pu241	RbmkFuelDisassemblyRecipe dismantles a cool used ZFB Pu-241 rod
 reinhardtshbm:watz_pellet_depleted	WatzBlockEntity spent pellet output
+reinhardtshbm:bean_raw	HbmStructureLoot.POOL_OFFICE_TRASH: source Space Travel ItemPoolsComponent office-trash entry, weight 4, stack size 1-4
 reinhardtshbm:undefined	EXCEPTION	Upstream creative/secret material; 1.7.10 provides no survival acquisition path
 reinhardtshbm:bedrock_ore_fragment_aluminium	EXCEPTION	Pre-NTM flattened compatibility fragment; current bedrock-ore processing uses component-bearing bedrock_ore_new instead
+reinhardtshbm:rbmk_pellet_bk247	EXCEPTION	1.7.10 Space Travel registers this RBMK pellet and defines SILEX recipes consuming it, but no survival recipe or dynamic producer creates it
+reinhardtshbm:rbmk_pellet_hecm	EXCEPTION	1.7.10 Space Travel registers this RBMK pellet and defines SILEX recipes consuming it, but no survival recipe or dynamic producer creates it
+reinhardtshbm:rbmk_pellet_lecm	EXCEPTION	1.7.10 Space Travel registers this RBMK pellet and defines SILEX recipes consuming it, but no survival recipe or dynamic producer creates it
+reinhardtshbm:rbmk_pellet_mecm	EXCEPTION	1.7.10 Space Travel registers this RBMK pellet and defines SILEX recipes consuming it, but no survival recipe or dynamic producer creates it
+reinhardtshbm:nugget_cm244	EXCEPTION	1.7.10 Space Travel registers CM-244 nuggets for billet recipes but defines no survival source that produces them

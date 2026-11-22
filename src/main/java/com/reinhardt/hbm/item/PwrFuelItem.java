@@ -27,8 +27,12 @@ public class PwrFuelItem extends LegacyVariantItem {
             new Fuel("hea242", 10.0D, FunctionType.SQRT_25, 1_000_000_000D),
             new Fuel("hes326", 12.5D, FunctionType.SQRT_27_5, 1_000_000_000D),
             new Fuel("hes327", 12.5D, FunctionType.SQRT_30, 1_000_000_000D),
-            new Fuel("bfb_am_mix", 2.5D, FunctionType.SQRT_15, 250_000_000D),
-            new Fuel("bfb_pu241", 2.5D, FunctionType.SQRT_15, 250_000_000D)
+            // The 1.7.10 EnumPWRFuel constructor accepted a yield argument
+            // for these two entries but never assigned it; their effective
+            // runtime lifetime was therefore the enum field's 1_000_000_000
+            // default, just like the other PWR fuels.
+            new Fuel("bfb_am_mix", 2.5D, FunctionType.SQRT_15, 1_000_000_000D),
+            new Fuel("bfb_pu241", 2.5D, FunctionType.SQRT_15, 1_000_000_000D)
     );
 
     public PwrFuelItem(Properties properties) {
@@ -36,7 +40,12 @@ public class PwrFuelItem extends LegacyVariantItem {
     }
 
     public PwrFuelItem(Properties properties, String baseId) {
-        super(properties.stacksTo(1), baseId, LegacyVariantItem.variants(FUELS.stream().map(Fuel::id).toArray(String[]::new)));
+        // All three legacy PWR fuel-state items (fresh, hot and depleted)
+        // inherited ItemEnumMulti's normal 64-item stack limit.  Restricting
+        // the shared modern implementation to one made the controller output
+        // fill after a single hot rod; its original full-output behavior then
+        // continued consuming loaded fuel without an item result.
+        super(properties, baseId, LegacyVariantItem.variants(FUELS.stream().map(Fuel::id).toArray(String[]::new)));
     }
 
     public Fuel fuel(ItemStack stack) {
@@ -70,6 +79,13 @@ public class PwrFuelItem extends LegacyVariantItem {
         Fuel fuel = fuel(stack);
         tooltip.add(Component.translatable("tooltip.reinhardtshbm.pwr_fuel.heat", fuel.heatEmission()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.reinhardtshbm.pwr_fuel.function", fuel.function().label()).withStyle(ChatFormatting.YELLOW));
+        // ItemPWRFuel in 1.7.10 exposed both the curve and its risk class.
+        // PWR currently only has logarithmic and square-root curves, which
+        // were both marked medium-risk by the legacy implementation.
+        tooltip.add(Component.translatable(
+                "tooltip.reinhardtshbm.pwr_fuel.type",
+                Component.translatable(fuel.function().dangerLabel())
+        ).withStyle(ChatFormatting.YELLOW));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 
@@ -103,64 +119,85 @@ public class PwrFuelItem extends LegacyVariantItem {
     public record Fuel(String id, double heatEmission, FunctionType function, double yield) {
     }
 
+    /**
+     * Exact {@code BobMathUtil.squirt} behavior from the 1.7.10 PWR fuel
+     * functions.  It only materially differs from {@link Math#sqrt(double)}
+     * near zero flux, which is precisely where reactor start-up is balanced.
+     */
+    private static double legacySquirt(double flux) {
+        double x = Math.max(0.0D, flux);
+        return Math.sqrt(x + 1.0D / ((x + 2.0D) * (x + 2.0D))) - 1.0D / (x + 2.0D);
+    }
+
+    /** Exact {@code FunctionLogarithmic(level).withDiv(2500)} behavior. */
+    private static double legacyLogarithmic(double flux, double level) {
+        return Math.log10(Math.max(0.0D, flux) / 2_500.0D + 1.0D) * level;
+    }
+
     public enum FunctionType {
-        LOG_600_DIV_2500("log(600), div 2500") {
+        LOG_600_DIV_2500("log10(1 + x / 2500) * 600", "tooltip.reinhardtshbm.pwr_fuel.type.medium_logarithmic") {
             @Override
             public double output(double flux) {
-                return Math.log1p(Math.max(0.0D, flux)) * 600.0D / 2500.0D;
+                return legacyLogarithmic(flux, 600.0D);
             }
         },
-        LOG_675_DIV_2500("log(675), div 2500") {
+        LOG_675_DIV_2500("log10(1 + x / 2500) * 675", "tooltip.reinhardtshbm.pwr_fuel.type.medium_logarithmic") {
             @Override
             public double output(double flux) {
-                return Math.log1p(Math.max(0.0D, flux)) * 675.0D / 2500.0D;
+                return legacyLogarithmic(flux, 675.0D);
             }
         },
-        LOG_750_DIV_2500("log(750), div 2500") {
+        LOG_750_DIV_2500("log10(1 + x / 2500) * 750", "tooltip.reinhardtshbm.pwr_fuel.type.medium_logarithmic") {
             @Override
             public double output(double flux) {
-                return Math.log1p(Math.max(0.0D, flux)) * 750.0D / 2500.0D;
+                return legacyLogarithmic(flux, 750.0D);
             }
         },
-        SQRT_15("sqrt x15") {
+        SQRT_15("sqrt x15", "tooltip.reinhardtshbm.pwr_fuel.type.medium_square_root") {
             @Override
             public double output(double flux) {
-                return Math.sqrt(Math.max(0.0D, flux)) * 15.0D;
+                return legacySquirt(flux) * 15.0D;
             }
         },
-        SQRT_22_5("sqrt x22.5") {
+        SQRT_22_5("sqrt x22.5", "tooltip.reinhardtshbm.pwr_fuel.type.medium_square_root") {
             @Override
             public double output(double flux) {
-                return Math.sqrt(Math.max(0.0D, flux)) * 22.5D;
+                return legacySquirt(flux) * 22.5D;
             }
         },
-        SQRT_25("sqrt x25") {
+        SQRT_25("sqrt x25", "tooltip.reinhardtshbm.pwr_fuel.type.medium_square_root") {
             @Override
             public double output(double flux) {
-                return Math.sqrt(Math.max(0.0D, flux)) * 25.0D;
+                return legacySquirt(flux) * 25.0D;
             }
         },
-        SQRT_27_5("sqrt x27.5") {
+        SQRT_27_5("sqrt x27.5", "tooltip.reinhardtshbm.pwr_fuel.type.medium_square_root") {
             @Override
             public double output(double flux) {
-                return Math.sqrt(Math.max(0.0D, flux)) * 27.5D;
+                return legacySquirt(flux) * 27.5D;
             }
         },
-        SQRT_30("sqrt x30") {
+        SQRT_30("sqrt x30", "tooltip.reinhardtshbm.pwr_fuel.type.medium_square_root") {
             @Override
             public double output(double flux) {
-                return Math.sqrt(Math.max(0.0D, flux)) * 30.0D;
+                return legacySquirt(flux) * 30.0D;
             }
         };
 
         private final String label;
+        private final String dangerLabel;
 
-        FunctionType(String label) {
+        FunctionType(String label, String dangerLabel) {
             this.label = label;
+            this.dangerLabel = dangerLabel;
         }
 
         public String label() {
             return label;
+        }
+
+        public String dangerLabel() {
+            return dangerLabel;
         }
 
         public abstract double output(double flux);

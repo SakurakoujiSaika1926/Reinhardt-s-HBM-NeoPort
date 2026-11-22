@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.item.ModularJetpackItem;
 import com.reinhardt.hbm.registry.HbmItems;
+import com.reinhardt.hbm.util.ArmorModHandler;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
@@ -35,7 +38,7 @@ import java.util.Map;
  */
 public final class LegacyFsbArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>>
         extends RenderLayer<T, M> {
-    private static final Map<String, LegacyEntityObjMesh> MESHES = Map.ofEntries(
+    private static final Map<String, EntityObjMesh> MESHES = Map.ofEntries(
             Map.entry("ajr", mesh("ajr")),
             Map.entry("bismuth", mesh("bismuth")),
             Map.entry("bj", mesh("bj")),
@@ -51,8 +54,14 @@ public final class LegacyFsbArmorLayer<T extends LivingEntity, M extends Humanoi
             Map.entry("remnant", mesh("remnant")),
             Map.entry("steamsuit", mesh("steamsuit")),
             Map.entry("taurun", mesh("taurun")),
-            Map.entry("trenchmaster", mesh("trenchmaster"))
+            Map.entry("trenchmaster", mesh("trenchmaster")),
+            Map.entry("jetpack_modular", mesh("jetpack_modular"))
     );
+
+    private static final ResourceLocation JETPACK_BASE = jetpackTexture("jetpack_base");
+    private static final ResourceLocation JETPACK_TANK = jetpackTexture("jetpack_tank");
+    private static final ResourceLocation JETPACK_THRUSTER = jetpackTexture("jetpack_thruster");
+    private static final ResourceLocation JETPACK_WINGS = jetpackTexture("jetpack_wings");
 
     private static final List<Part> PARTS = createParts();
 
@@ -104,14 +113,54 @@ public final class LegacyFsbArmorLayer<T extends LivingEntity, M extends Humanoi
             );
             poseStack.popPose();
         }
+
+        renderModularJetpack(livingEntity, parentModel, poseStack, bufferSource, packedLight);
     }
 
-    private static LegacyEntityObjMesh mesh(String name) {
-        return LegacyEntityObjMesh.load(ReinhardtsHBM.id("models/obj/armor/" + name + ".obj"));
+    private static void renderModularJetpack(LivingEntity livingEntity, HumanoidModel<?> parentModel,
+                                             PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        if (!(livingEntity instanceof Player)) {
+            return;
+        }
+
+        ItemStack chest = livingEntity.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack module = chest.getItem() instanceof ModularJetpackItem
+                ? chest : ArmorModHandler.pryMods(chest, livingEntity.registryAccess())[ArmorModHandler.PLATE_ONLY];
+        if (!(module.getItem() instanceof ModularJetpackItem)) {
+            return;
+        }
+
+        ModelPart body = parentModel.body;
+        poseStack.pushPose();
+        body.translateAndRotate(poseStack);
+        poseStack.translate(-body.x / 16.0F, -body.y / 16.0F, -body.z / 16.0F);
+        poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
+
+        EntityObjMesh jetpack = MESHES.get("jetpack_modular");
+        renderJetpackGroup(jetpack, "Base", JETPACK_BASE, poseStack, bufferSource, packedLight);
+        renderJetpackGroup(jetpack, "Tank", JETPACK_TANK, poseStack, bufferSource, packedLight);
+        renderJetpackGroup(jetpack, "Thrusters", JETPACK_THRUSTER, poseStack, bufferSource, packedLight);
+        renderJetpackGroup(jetpack, "WingLeft", JETPACK_WINGS, poseStack, bufferSource, packedLight);
+        renderJetpackGroup(jetpack, "WingRight", JETPACK_WINGS, poseStack, bufferSource, packedLight);
+        poseStack.popPose();
+    }
+
+    private static void renderJetpackGroup(EntityObjMesh mesh, String group, ResourceLocation texture,
+                                           PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        mesh.renderGroup(group, poseStack, bufferSource.getBuffer(RenderType.entityCutoutNoCull(texture)),
+                packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+    }
+
+    private static EntityObjMesh mesh(String name) {
+        return EntityObjMesh.load(ReinhardtsHBM.id("models/obj/armor/" + name + ".obj"));
     }
 
     private static ResourceLocation texture(String name) {
         return ReinhardtsHBM.id("textures/armor/" + name + ".png");
+    }
+
+    private static ResourceLocation jetpackTexture(String name) {
+        return ReinhardtsHBM.id("textures/models/jetpack/" + name + ".png");
     }
 
     private static List<Part> createParts() {

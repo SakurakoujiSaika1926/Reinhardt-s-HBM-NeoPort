@@ -154,7 +154,7 @@ public class ExcavatorBlock extends LargeMachineBlock implements EntityBlock {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }

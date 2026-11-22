@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:electrolyzer_fluid",
+  "input": { "fluid": "hcl", "amount": 1000 },
+  "output1": { "fluid": "hydrogen", "amount": 500 },
+  "output2": { "fluid": "chlorine", "amount": 500 },
+  "duration": 40,
+  "byproducts": []
+}

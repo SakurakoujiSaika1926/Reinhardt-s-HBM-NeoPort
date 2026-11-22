@@ -18,7 +18,7 @@ public final class IcfToolingRecipeCategory implements IRecipeCategory<IcfToolin
 
     public IcfToolingRecipeCategory(IGuiHelper helper) {
         this.canvas = LegacyNeiPanel.background(helper);
-        this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.ICF_COMPONENT.get()));
+        this.icon = helper.createDrawableItemStack(new ItemStack(HbmBlocks.ICF_COMPONENT_VESSEL.get()));
     }
 
     @Override

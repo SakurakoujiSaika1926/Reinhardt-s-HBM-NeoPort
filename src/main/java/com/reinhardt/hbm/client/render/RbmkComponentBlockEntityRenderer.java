@@ -262,7 +262,14 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
         if (!(snapshot.geometryToken() instanceof GeometryGeneration generation)) {
             return;
         }
-        MachineBuffers buffers = this.machineBuffers.computeIfAbsent(rbmk, ignored -> new MachineBuffers());
+        // Column geometry is intentionally emitted into the level's shared
+        // MultiBufferSource below. This lets Minecraft combine every RBMK
+        // column using the same RenderType into one batch for the frame,
+        // instead of binding and drawing a separate VBO for every channel.
+        // The per-machine VBO cache remains useful for the large crane only.
+        MachineBuffers buffers = snapshot.kind() == RbmkComponentBlock.Kind.CRANE_CONSOLE
+                ? this.machineBuffers.computeIfAbsent(rbmk, ignored -> new MachineBuffers())
+                : null;
         renderScene(rbmk, snapshot, generation, partialTick, poseStack, bufferSource,
                 packedLight, packedOverlay, buffers);
     }
@@ -346,13 +353,10 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
         }
 
         int height = snapshot.columnHeight();
-        if (buffers == null) {
-            renderColumnDirect(generation, snapshot, poseStack, bufferSource, packedLight, packedOverlay);
-        } else {
-            buffers.prepareColumn(generation, snapshot, packedLight, packedOverlay);
-            drawLayers(buffers.columnLayers(), poseStack);
-            drawLayers(buffers.fuelLayers(), poseStack);
-        }
+        // Do not use one GPU buffer per column. The supplied BufferSource is
+        // shared by the entire block-entity pass, so direct emission batches
+        // all equivalent RBMK shell/fuel layers before they reach the GPU.
+        renderColumnDirect(generation, snapshot, poseStack, bufferSource, packedLight, packedOverlay);
         if (kind.acceptsFuel() && snapshot.hasFuelRod()) {
             renderCherenkov(snapshot, height, poseStack, bufferSource, packedOverlay);
         }
@@ -367,7 +371,7 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
                                             PoseStack poseStack, MultiBufferSource bufferSource,
                                             BlockState state, int packedLight, int packedOverlay) {
         poseStack.pushPose();
-        applyMiniPanelBaseTransform(poseStack, snapshot.kind(), snapshot.facing());
+        applyMiniPanelBaseTransform(poseStack, snapshot.facing());
         renderCaptured(generation, MINI_PANEL_BASE, state, poseStack, bufferSource,
                 packedLight, packedOverlay);
         poseStack.popPose();
@@ -596,7 +600,13 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
     private static EnumSet<Direction> hiddenColumnFaces(RbmkComponentBlockEntity.RenderSnapshot snapshot,
                                                          int yOffset, int segments, boolean hasTopModel) {
         EnumSet<Direction> hidden = EnumSet.noneOf(Direction.class);
-        if (yOffset > 0) {
+        // RenderRBMKRod in 1.7.10 set RBMKBase.overrideOnlyRenderSides while
+        // drawing the fuel-channel shell.  RBMKBase then omitted both the
+        // UP and DOWN cube faces; the cap/inner OBJ pieces supply the actual
+        // channel ends.  Keeping the outer DOWN quad on the NeoForge port
+        // puts it exactly on top of the OBJ underside and causes z-fighting
+        // when looking up at a fuel channel.
+        if (snapshot.kind().acceptsFuel() || yOffset > 0) {
             hidden.add(Direction.DOWN);
         }
         if (yOffset < segments || hasTopModel) {
@@ -651,7 +661,11 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
         PoseStack.Pose pose = poseStack.last();
-        double max = height;
+        // The legacy renderer's offset was the index of the last occupied
+        // channel segment (0..height-1), not the total segment count. Keeping
+        // the final sheet below the top cap avoids a coplanar translucent
+        // quad that z-fights with the channel's top texture.
+        double max = height - 1.0D;
         for (double y = 0.75D; y <= max; y += 0.25D) {
             cherenkovVertex(consumer, pose, -0.5D, y, -0.5D, packedOverlay);
             cherenkovVertex(consumer, pose, -0.5D, y, 0.5D, packedOverlay);
@@ -906,6 +920,15 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
         renderScene(rbmk, provisional, generation, 1.0F, new PoseStack(), capture,
                 0, OverlayTexture.NO_OVERLAY, null);
         AABB bounds = capture.bounds(rbmk.getBlockPos());
+        if (inputs.kind().isControl()) {
+            // A control lid only translates within the top block of its
+            // column. Reserve that whole travel range once so control-level
+            // packets do not force two geometry-capture passes every tick.
+            net.minecraft.core.BlockPos pos = rbmk.getBlockPos();
+            bounds = bounds.minmax(new AABB(pos.getX(), pos.getY(), pos.getZ(),
+                    pos.getX() + 1.0D, pos.getY() + inputs.columnHeight() + 1.0D,
+                    pos.getZ() + 1.0D));
+        }
         if (inputs.kind() == RbmkComponentBlock.Kind.CRANE_CONSOLE) {
             bounds = bounds.minmax(craneConsoleRotationEnvelope(
                     generation, inputs.blockState(), inputs.facing(), rbmk.getBlockPos()));
@@ -927,12 +950,7 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
             return previous.hiddenHorizontalFaceMask() == next.hiddenHorizontalFaceMask()
                     && previous.hasLid() == next.hasLid()
                     && previous.lidType() == next.lidType()
-                    && previous.hasFuelRod() == next.hasFuelRod()
-                    && (previous.lastFlux() > 5.0D) == (next.lastFlux() > 5.0D)
-                    && (!kind.isControl()
-                    || previous.previousControlLevel() == next.previousControlLevel()
-                    && previous.controlLevel() == next.controlLevel()
-                    && previous.colorGroup() == next.colorGroup());
+                    && previous.hasFuelRod() == next.hasFuelRod();
         }
         if (kind == RbmkComponentBlock.Kind.AUTOLOADER) {
             return previous.previousAutoloaderPiston() == next.previousAutoloaderPiston()
@@ -1585,21 +1603,31 @@ public class RbmkComponentBlockEntityRenderer implements LongRangeBlockEntityRen
         return facing;
     }
 
-    private static void applyMiniPanelBaseTransform(PoseStack poseStack,
-                                                    RbmkComponentBlock.Kind kind,
-                                                    Direction facing) {
-        switch (kind) {
-            case DISPLAY -> applyDisplayMiniBaseTransform(poseStack, facing);
-            case DISPLAY_BLANK -> applyDisplayBlankMiniBaseTransform(poseStack, facing);
-            case GAUGE -> applyGaugePanelTransform(poseStack, facing);
-            case GRAPH -> applyGraphPanelTransform(poseStack, facing);
-            case LEVER -> applyLeverPanelTransform(poseStack, facing);
-            case INDICATOR -> applyIndicatorPanelTransform(poseStack, facing);
-            case KEY_PAD -> applyKeypadPanelTransform(poseStack, facing);
-            case NUMITRON -> applyNumitronPanelTransform(poseStack, facing);
-            case TERMINAL -> applyTerminalPanelTransform(poseStack, facing);
-            default -> throw new IllegalArgumentException("Not an RBMK mini-panel kind: " + kind);
+    /**
+     * Backplate transform for every RBMK mini panel.
+     *
+     * <p>{@code rbmk_mini_panel_base} is an element model authored in block
+     * space (0..1) with the plate occupying {@code x 0..0.75}, i.e. the EAST
+     * side, exactly like the collision shapes. It therefore has to be rotated
+     * around the block centre, not around the model origin: the {@code -0.5}
+     * counter-translation keeps the plate inside its own block for every
+     * facing.</p>
+     *
+     * <p>The per-kind transforms below stay in place for the centred OBJ
+     * overlays (needle, lever handle, indicator light, numitron, terminal,
+     * keypad buttons), which are authored around the origin and do need the
+     * {@code +0.5} translation.</p>
+     */
+    private static void applyMiniPanelBaseTransform(PoseStack poseStack, Direction facing) {
+        poseStack.translate(0.5D, 0.0D, 0.5D);
+        switch (facing) {
+            case NORTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
+            case WEST -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+            case SOUTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(270.0F));
+            case EAST -> { }
+            case UP, DOWN -> throw new IllegalArgumentException("RBMK mini panel facing must be horizontal: " + facing);
         }
+        poseStack.translate(-0.5D, 0.0D, -0.5D);
     }
 
     /** RenderRBMKDisplay metadata table: 2/4/3/5 -> 90/180/270/0. */

@@ -141,7 +141,11 @@ public class FluidDuctBlock extends Block implements EntityBlock {
             case MK2 -> mk2SelectionShape(state);
             case BOX, EXHAUST -> boxSelectionShape(state, this.boxSizeIndex);
             case GAUGE -> gaugeSelectionShape(state);
-            case PAINTABLE -> paintableSelectionShape(state);
+            // 1.7.10's paintable duct inherited BlockContainer's full-cube
+            // selection bounds.  Keep that interaction volume regardless of
+            // its connected visual arms; using a thin shape only after it
+            // connected made the target volume change unexpectedly in-world.
+            case PAINTABLE -> Shapes.block();
             case PAINTABLE_EXHAUST -> paintableExhaustSelectionShape(state);
             case SOLID -> solidSelectionShape(state);
             case SOLID_SEALED -> solidSealedSelectionShape(state);
@@ -360,7 +364,10 @@ public class FluidDuctBlock extends Block implements EntityBlock {
             case MK2 -> mk2CollisionShape(state);
             case BOX, EXHAUST -> boxCollisionShape(state, this.boxSizeIndex);
             case GAUGE -> gaugeCollisionShape(state);
-            case PAINTABLE -> paintableCollisionShape(state);
+            // Match the legacy full-block collision contract for paintable
+            // universal ducts.  Their renderer is intentionally a narrow
+            // pipe, but the old block itself never exposed a narrow collider.
+            case PAINTABLE -> Shapes.block();
             case PAINTABLE_EXHAUST -> paintableExhaustCollisionShape(state);
             case SOLID -> solidCollisionShape(state);
             case SOLID_SEALED -> solidSealedCollisionShape(state);
@@ -491,7 +498,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
     private static void refreshExhaustConnections(LevelAccessor level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof FluidDuctBlock)) return;
-        HbmFluidDefinition type = FluidPipeBlockEntity.defaultLegacyExhaustFluid();
+        HbmFluidDefinition type = FluidPipeBlockEntity.defaultExhaustFluid();
         BlockState next = state
                 .setValue(NORTH, HbmFluidNetworks.canPipeConnect(level, pos, Direction.NORTH, type))
                 .setValue(SOUTH, HbmFluidNetworks.canPipeConnect(level, pos, Direction.SOUTH, type))
@@ -544,7 +551,7 @@ public class FluidDuctBlock extends Block implements EntityBlock {
     private static void refreshPaintableExhaustConnections(LevelAccessor level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof FluidDuctBlock)) return;
-        HbmFluidDefinition type = FluidPipeBlockEntity.defaultLegacyExhaustFluid();
+        HbmFluidDefinition type = FluidPipeBlockEntity.defaultExhaustFluid();
         BlockState next = state
                 .setValue(NORTH, HbmFluidNetworks.canPipeConnect(level, pos, Direction.NORTH, type))
                 .setValue(SOUTH, HbmFluidNetworks.canPipeConnect(level, pos, Direction.SOUTH, type))

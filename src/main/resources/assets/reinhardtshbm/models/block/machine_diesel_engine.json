@@ -1,0 +1,7 @@
+{
+  "parent": "reinhardtshbm:block/machine_diesel",
+  "visibility": {
+    "Engine": true,
+    "Generator": false
+  }
+}

@@ -755,7 +755,7 @@ public final class LambdaLaunchpadBlockEntity extends BlockEntity
 
     private static boolean canDrainInto(
             ItemStack stack, HbmFluidTank tank, HbmFluidDefinition fluid) {
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack, tank, candidate -> candidate == fluid, output -> true);
     }
 

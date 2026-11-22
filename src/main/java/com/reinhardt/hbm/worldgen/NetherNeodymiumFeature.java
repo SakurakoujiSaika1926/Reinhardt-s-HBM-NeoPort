@@ -14,9 +14,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * The current 1.7.10 reference generates neodymium independently at both
- * Nether bedrock layers. This port keeps that distribution while replacing
- * the retired depth-rock substrate with vanilla netherrack.
+ * Generates neodymium independently at both Nether bedrock layers while
+ * using the modern Nether's native netherrack host and canonical Nether ore.
  */
 public final class NetherNeodymiumFeature extends Feature<NoneFeatureConfiguration> {
     private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;

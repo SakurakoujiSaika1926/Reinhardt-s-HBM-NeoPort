@@ -53,15 +53,18 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
     private final Textures textures;
     private final int sizeIndex;
     private final boolean forBlock;
+    private final boolean fluidTint;
     private final List<BakedQuad>[] blockQuads;
     private final List<BakedQuad> itemQuads;
 
     @SuppressWarnings("unchecked")
-    private FluidDuctBoxBakedModel(BakedModel fallback, Textures textures, int sizeIndex, boolean forBlock) {
+    private FluidDuctBoxBakedModel(BakedModel fallback, Textures textures, int sizeIndex,
+                                   boolean forBlock, boolean fluidTint) {
         this.fallback = fallback;
         this.textures = textures;
         this.sizeIndex = sizeIndex;
         this.forBlock = forBlock;
+        this.fluidTint = fluidTint;
         if (forBlock) {
             this.blockQuads = new List[64];
             for (int mask = 0; mask < this.blockQuads.length; mask++) {
@@ -96,7 +99,8 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
 
             Textures textures = Textures.load(textureGetter, variant.material(), variant.sizeIndex());
             FluidDuctBoxBakedModel blockModel = new FluidDuctBoxBakedModel(
-                    blockFallback, textures, variant.sizeIndex(), true);
+                    blockFallback, textures, variant.sizeIndex(), true,
+                    "white".equals(variant.material()));
             for (ModelResourceLocation location : blockLocations) {
                 models.put(location, blockModel);
             }
@@ -104,7 +108,7 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
             if (models.containsKey(itemLocation)) {
                 BakedModel itemFallback = models.getOrDefault(itemLocation, blockFallback);
                 models.put(itemLocation, new FluidDuctBoxBakedModel(
-                        itemFallback, textures, variant.sizeIndex(), false));
+                        itemFallback, textures, variant.sizeIndex(), false, false));
                 installedItems++;
             }
         }
@@ -363,7 +367,7 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
                                boolean renderBlocksNtFixes) {
         QuadBakingVertexConsumer baker = new QuadBakingVertexConsumer();
         baker.setSprite(sprite);
-        baker.setTintIndex(BlockElementTint.NONE);
+        baker.setTintIndex(this.fluidTint ? BlockElementTint.LIGHTENED_FLUID : BlockElementTint.NONE);
         baker.setShade(true);
         baker.setHasAmbientOcclusion(false);
         baker.setDirection(face);
@@ -665,5 +669,6 @@ public final class FluidDuctBoxBakedModel implements IDynamicBakedModel {
 
     private static final class BlockElementTint {
         private static final int NONE = -1;
+        private static final int LIGHTENED_FLUID = 2;
     }
 }

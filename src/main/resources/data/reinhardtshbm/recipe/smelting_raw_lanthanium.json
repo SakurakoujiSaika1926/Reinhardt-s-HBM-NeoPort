@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:smelting", "category": "misc",
+  "ingredient": { "tag": "c:raw_materials/lanthanium" },
+  "result": { "id": "reinhardtshbm:ingot_lanthanium" }, "experience": 4.0, "cookingtime": 200
+}

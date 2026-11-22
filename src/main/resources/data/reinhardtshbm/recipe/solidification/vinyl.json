@@ -1,0 +1,6 @@
+{
+  "type": "reinhardtshbm:solidification",
+  "group": "solidifier.vinyl",
+  "input": { "fluid": "vinyl", "amount": 1000 },
+  "output": { "id": "reinhardtshbm:ingot_pvc" }
+}

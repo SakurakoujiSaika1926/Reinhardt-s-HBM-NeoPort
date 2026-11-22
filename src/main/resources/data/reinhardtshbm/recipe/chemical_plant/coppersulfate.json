@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.coppersulf",
+  "duration": 50,
+  "power": 100,
+  "input_items": [],
+  "input_fluids": [ { "fluid": "aqueous_copper", "amount": 500 } ],
+  "output_items": [
+    { "id": "reinhardtshbm:powder_nickel", "count": 2 },
+    { "id": "reinhardtshbm:powder_copper", "count": 2 }
+  ],
+  "output_fluids": [ { "fluid": "coppersulfate", "amount": 200 } ]
+}

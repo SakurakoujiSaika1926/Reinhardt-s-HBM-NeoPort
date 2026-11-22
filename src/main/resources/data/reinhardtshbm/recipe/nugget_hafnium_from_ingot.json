@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless", "category": "misc",
+  "ingredients": [ { "tag": "c:ingots/hafnium" } ],
+  "result": { "id": "reinhardtshbm:nugget_hafnium", "count": 9 }
+}

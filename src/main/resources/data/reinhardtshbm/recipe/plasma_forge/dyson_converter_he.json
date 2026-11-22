@@ -1,0 +1,16 @@
+{
+  "type": "reinhardtshbm:plasma_forge",
+  "group": "plsm.dysonconverterhe",
+  "duration": 1200,
+  "power": 10000000,
+  "ignition_temp": 50000000,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:plate_welded_osmiridium" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:plate_welded_combine_steel" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:plate_cast_starmetal" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:wire_dense_bscco" }, "count": 64 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_controller_quantum" }, "count": 4 }
+  ],
+  "input_fluids": [ { "fluid": "stellar_flux", "amount": 8000 } ],
+  "result": { "id": "reinhardtshbm:dyson_converter_he" }
+}

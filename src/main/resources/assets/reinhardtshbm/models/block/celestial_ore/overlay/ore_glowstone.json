@@ -1,0 +1,3 @@
+{"render_type":"cutout","textures": {
+    "particle": "#overlay",
+    "overlay":"reinhardtshbm:block/celestial_overlay/ore_glowstone"},"elements":[{"from":[-0.01,-0.01,-0.01],"to":[16.01,16.01,16.01],"faces":{"down":{"texture":"#overlay","cullface":"down"},"up":{"texture":"#overlay","cullface":"up"},"north":{"texture":"#overlay","cullface":"north"},"south":{"texture":"#overlay","cullface":"south"},"west":{"texture":"#overlay","cullface":"west"},"east":{"texture":"#overlay","cullface":"east"}}}]}

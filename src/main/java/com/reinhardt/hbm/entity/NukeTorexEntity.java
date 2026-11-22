@@ -17,6 +17,8 @@ import java.util.Iterator;
 import java.util.List;
 
 public class NukeTorexEntity extends Entity {
+    /** Hard client simulation ceiling shared by every nuclear Torex effect. */
+    private static final int MAX_CLOUDLETS = 6_000;
     private static final EntityDataAccessor<Float> SCALE =
             SynchedEntityData.defineId(NukeTorexEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> TYPE =
@@ -29,6 +31,13 @@ public class NukeTorexEntity extends Entity {
     public double heat = 1.0D;
     public double lastSpawnY = -1.0D;
     public final List<Cloudlet> cloudlets = new ArrayList<>();
+    private int nextCloudletRenderId;
+
+    /** Legacy nuclear cloudlets were explicitly exempt from the normal distance cutoff. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return true;
+    }
     public boolean didPlaySound;
     public boolean didShake;
 
@@ -83,8 +92,9 @@ public class NukeTorexEntity extends Entity {
             this.lastSpawnY += moveSpeed * Math.signum(spawnTarget - this.lastSpawnY);
         }
 
-        spawnMushClouds(colorScale, maxAge);
-        spawnShockClouds();
+        double lodFactor = cloudletLodFactor();
+        spawnMushClouds(colorScale, maxAge, lodFactor);
+        spawnShockClouds(lodFactor);
         spawnRingClouds(scale, colorScale, maxAge);
         spawnCondensationClouds(scale, colorScale);
 
@@ -105,12 +115,24 @@ public class NukeTorexEntity extends Entity {
         this.heat = Math.max(1.0D, maxHeat - Math.pow((maxHeat * this.tickCount) / (double) maxAge, 1.0D));
     }
 
-    private void spawnMushClouds(double colorScale, int maxAge) {
+    private double cloudletLodFactor() {
+        net.minecraft.world.entity.player.Player player = level().getNearestPlayer(
+                getX(), getY(), getZ(), 512.0D, false);
+        if (player == null) return 0.35D;
+        double distance = Math.sqrt(player.distanceToSqr(this));
+        if (distance < 128.0D) return 1.0D;
+        if (distance < 256.0D) return 0.75D;
+        if (distance < 384.0D) return 0.5D;
+        return 0.35D;
+    }
+
+    private void spawnMushClouds(double colorScale, int maxAge, double lodFactor) {
+        if (this.cloudlets.size() >= MAX_CLOUDLETS) return;
         double range = (this.torusWidth - this.rollerSize) * 0.25D;
         double simSpeed = simulationSpeed();
-        int toSpawn = (int) Math.ceil(10.0D * simSpeed * simSpeed);
+        int toSpawn = (int) Math.ceil(10.0D * simSpeed * simSpeed * lodFactor);
         int lifetime = Math.min(this.tickCount * this.tickCount + 200, maxAge - this.tickCount + 200);
-        for (int i = 0; i < toSpawn; i++) {
+        for (int i = 0; i < toSpawn && this.cloudlets.size() < MAX_CLOUDLETS; i++) {
             double x = getX() + this.random.nextGaussian() * range;
             double z = getZ() + this.random.nextGaussian() * range;
             Cloudlet cloudlet = new Cloudlet(x, this.lastSpawnY, z, (float) (this.random.nextDouble() * 2.0D * Math.PI), lifetime, TorexType.STANDARD);
@@ -119,13 +141,15 @@ public class NukeTorexEntity extends Entity {
         }
     }
 
-    private void spawnShockClouds() {
-        if (this.tickCount >= 150) {
+    private void spawnShockClouds(double lodFactor) {
+        if (this.tickCount >= 150 || this.cloudlets.size() >= MAX_CLOUDLETS) {
             return;
         }
-        int cloudCount = this.tickCount * 5;
+        // The modern 1.20.1 implementation caps the expanding shock front at 180 cloudlets/tick.
+        // Keep a distance LOD as well, otherwise Tsar-scale blasts can swamp client simulation/rendering.
+        int cloudCount = (int) Math.ceil(Math.min(this.tickCount * 5, 180) * lodFactor);
         int shockLife = Math.max(300 - this.tickCount * 20, 50);
-        for (int i = 0; i < cloudCount; i++) {
+        for (int i = 0; i < cloudCount && this.cloudlets.size() < MAX_CLOUDLETS; i++) {
             float angle = (float) (Math.PI * 2.0D * this.random.nextDouble());
             double radius = (this.tickCount * 1.5D + this.random.nextDouble()) * 1.5D;
             double x = getX() + Math.cos(angle) * radius;
@@ -143,7 +167,7 @@ public class NukeTorexEntity extends Entity {
             return;
         }
         int lifetime = (int) (Math.min(this.tickCount * this.tickCount + 200, maxAge - this.tickCount + 200) * scale);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2 && this.cloudlets.size() < MAX_CLOUDLETS; i++) {
             Cloudlet cloudlet = new Cloudlet(getX(), getY() + this.coreHeight, getZ(), (float) (this.random.nextDouble() * 2.0D * Math.PI), lifetime, TorexType.RING);
             cloudlet.setScale(1.0F + this.tickCount * 0.0025F * (float) (colorScale * colorScale), 3.0F * (float) (colorScale * colorScale));
             this.cloudlets.add(cloudlet);
@@ -151,6 +175,7 @@ public class NukeTorexEntity extends Entity {
     }
 
     private void spawnCondensationClouds(double scale, double colorScale) {
+        if (this.cloudlets.size() >= MAX_CLOUDLETS) return;
         if (this.tickCount > 130.0D * scale && this.tickCount < 600.0D * scale) {
             spawnCondensationLayer(this.coreHeight - 5.0D, 5.0D, colorScale);
         }
@@ -160,8 +185,8 @@ public class NukeTorexEntity extends Entity {
     }
 
     private void spawnCondensationLayer(double yBase, double radiusBase, double colorScale) {
-        for (int i = 0; i < 20; i++) {
-            for (int j = 0; j < 4; j++) {
+        for (int i = 0; i < 20 && this.cloudlets.size() < MAX_CLOUDLETS; i++) {
+            for (int j = 0; j < 4 && this.cloudlets.size() < MAX_CLOUDLETS; j++) {
                 float angle = (float) (Math.PI * 2.0D * this.random.nextDouble());
                 double radius = this.torusWidth + this.rollerSize * (radiusBase + this.random.nextDouble());
                 double tilt = Math.PI / 45.0D * j;
@@ -236,11 +261,6 @@ public class NukeTorexEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distance) {
-        return true;
-    }
-
-    @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("ticksExisted", this.tickCount);
         tag.putFloat("scale", this.entityData.get(SCALE));
@@ -255,6 +275,7 @@ public class NukeTorexEntity extends Entity {
     }
 
     public final class Cloudlet {
+        public final int renderIndex = nextCloudletRenderId++;
         public double posX;
         public double posY;
         public double posZ;

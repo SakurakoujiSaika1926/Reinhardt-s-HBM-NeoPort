@@ -1,0 +1,11 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.astroturf",
+  "duration": 100,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "item": "minecraft:dirt" }, "count": 16 },
+    { "ingredient": { "tag": "c:ingots/plastic" }, "count": 1 }
+  ],
+  "result": { "id": "reinhardtshbm:astroturf", "count": 16 }
+}

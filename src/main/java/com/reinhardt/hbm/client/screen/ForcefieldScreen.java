@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.client.screen;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.menu.ForcefieldMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -43,12 +44,68 @@ public final class ForcefieldScreen extends AbstractContainerScreen<ForcefieldMe
         this.renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
+        renderBarTooltips(graphics, mouseX, mouseY);
+    }
+
+    /**
+     * 1.7.10 GUIForceField draws two hover readouts: the power bar
+     * ({@code power/maxPower} with short numbers, suffix "HE") and the shield
+     * bar ({@code health / maxHealth} with suffix "HP"). Neither used a
+     * translation key, so both stay literal here.
+     */
+    private void renderBarTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (inside(mouseX, mouseY, 8, 17, 16, 52)) {
+            long maxPower = Math.max(1L, HbmConfig.FORCEFIELD_MAX_POWER.get());
+            graphics.renderTooltip(this.font, Component.literal(
+                    shortNumber(this.menu.power()) + "/" + shortNumber(maxPower) + "HE"), mouseX, mouseY);
+        } else if (inside(mouseX, mouseY, 62, 17, 16, 52)) {
+            graphics.renderTooltip(this.font, Component.literal(
+                    this.menu.health() + " / " + this.menu.maxHealth() + "HP"), mouseX, mouseY);
+        }
+    }
+
+    /** Byte-for-byte port of 1.7.10 {@code BobMathUtil#getShortNumber}. */
+    private static String shortNumber(long value) {
+        double result;
+        String suffix = "";
+        long abs = Math.abs(value);
+        if (abs >= 1_000_000_000_000_000_000L) {
+            result = value / 1_000_000_000_000_000_000.0D;
+            suffix = "E";
+        } else if (abs >= 1_000_000_000_000_000L) {
+            result = value / 1_000_000_000_000_000.0D;
+            suffix = "P";
+        } else if (abs >= 1_000_000_000_000L) {
+            result = value / 1_000_000_000_000.0D;
+            suffix = "T";
+        } else if (abs >= 1_000_000_000L) {
+            result = value / 1_000_000_000.0D;
+            suffix = "G";
+        } else if (abs >= 1_000_000L) {
+            result = value / 1_000_000.0D;
+            suffix = "M";
+        } else if (abs >= 1_000L) {
+            result = value / 1_000.0D;
+            suffix = "k";
+        } else {
+            return Long.toString(value);
+        }
+        // A negative triple-digit value would be one character too long, so the
+        // old helper keeps only one decimal in that case.
+        if (result <= -100.0D) {
+            result = Math.round(result * 10.0D) / 10.0D;
+        } else {
+            result = Math.round(result * 100.0D) / 100.0D;
+        }
+        return result + suffix;
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
-        int energy = (int) Math.min(52L, this.menu.power() * 52L / Math.max(1L, this.menu.power() == 0L ? 1L : 1_000_000L));
+        // 1.7.10 scale: (power * 52) / maxPower, and maxPower is the config value.
+        long maxPower = Math.max(1L, HbmConfig.FORCEFIELD_MAX_POWER.get());
+        int energy = (int) Math.min(52L, this.menu.power() * 52L / maxPower);
         if (energy > 0) {
             graphics.blit(TEXTURE, this.leftPos + 8, this.topPos + 69 - energy, 176, 52 - energy, 16, energy);
         }

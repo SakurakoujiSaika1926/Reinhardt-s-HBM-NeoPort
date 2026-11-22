@@ -445,7 +445,7 @@ public class RotaryFurnaceBlockEntity extends BlockEntity implements MachineInve
         this.progress += (float) Math.max(this.burnHeat, 1.0D) / recipe.duration();
         int smokeAmount = (int) Math.ceil(HbmPollutionConstants.SOOT_PER_SECOND / 10.0D * 100.0D);
         this.venting = this.smokeTank.amount() + smokeAmount > this.smokeTank.capacity();
-        HbmPollution.bufferedLegacyPollute(level, this.worldPosition, HbmPollutionType.SOOT,
+        HbmPollution.bufferedPolluteIntoTanks(level, this.worldPosition, HbmPollutionType.SOOT,
                 HbmPollutionConstants.SOOT_PER_SECOND / 10.0D, this::smokeTank);
         int steamConsumed = (int) (recipe.steam() * steamUseMultiplier);
         this.steamTank.drain(fluid("steam"), steamConsumed, false);
@@ -576,7 +576,8 @@ public class RotaryFurnaceBlockEntity extends BlockEntity implements MachineInve
         RotaryFurnaceRecipe.Input input = new RotaryFurnaceRecipe.Input(
                 this.items.get(INPUT_A_SLOT),
                 this.items.get(INPUT_B_SLOT),
-                this.items.get(INPUT_C_SLOT)
+                this.items.get(INPUT_C_SLOT),
+                this.additiveTank.type()
         );
         return this.level.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.ROTARY_FURNACE.get())

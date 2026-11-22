@@ -133,8 +133,21 @@ public final class HbmSableAssemblyCompat {
     ) {
         BlockPos sourceCore;
         if (blockEntity instanceof MachineDummyBlockEntity dummy) {
-            sourceCore = sourcePos.offset(dummy.getCoreOffset());
+            // Sable may restore the block entity at its destination position
+            // while retaining CoreX/Y/Z in source-level coordinates.  Resolve
+            // that absolute source link first; getCoreOffset() is relative to
+            // the already-moved worldPosition and therefore mixes spaces.
+            sourceCore = dummy.getCorePos();
             BlockPos destinationCore = movedPositions.get(sourceCore);
+            if (destinationCore == null) {
+                // Some serializers have already rebased the core link relative
+                // to the destination dummy.  Translate that delta back to the
+                // source dummy position before consulting the source->dest map.
+                BlockPos sourceCoreFromDelta = sourcePos.offset(
+                        dummy.getCorePos().subtract(blockEntity.getBlockPos())
+                );
+                destinationCore = movedPositions.get(sourceCoreFromDelta);
+            }
             if (destinationCore != null) {
                 dummy.setCorePos(destinationCore);
                 return true;

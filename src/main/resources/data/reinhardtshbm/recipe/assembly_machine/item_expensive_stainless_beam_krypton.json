@@ -1,0 +1,14 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.exstainlessbeam",
+  "duration": 600,
+  "power": 20000,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:plate_welded_stainless" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:plate_cast_aluminium" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:plate_cast_titanium" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:bolt_steel" }, "count": 32 }
+  ],
+  "input_fluids": [{ "fluid": "krypton", "amount": 1000 }],
+  "result": { "id": "reinhardtshbm:item_expensive_stainless_beam" }
+}

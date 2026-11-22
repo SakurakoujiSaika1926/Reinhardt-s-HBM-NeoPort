@@ -1,6 +1,8 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.LargeMachineBlock;
+import com.reinhardt.hbm.block.PlanetaryFluidReserveBlock;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -14,6 +16,7 @@ import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.registry.HbmChunkTickets;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.util.HbmFluidContainerTransfer;
 import com.reinhardt.hbm.worldgen.OilFieldSurfaceEffects;
@@ -104,6 +107,8 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     private OilFieldSource oilFieldSource = OilFieldSource.UNDETERMINED;
     private boolean createDieselGeneratorsPipeReady;
     private List<ChunkPos> createDieselGeneratorsOilChunks;
+    private boolean chunkTicketStateInitialized;
+    private boolean chunkTicketEnabled;
 
     private final ContainerData menuData = new ContainerData() {
         @Override
@@ -153,6 +158,40 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
             return;
         }
         tower.tickServer(level);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level instanceof ServerLevel serverLevel) {
+            syncChunkTicket(serverLevel);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        releaseChunkTicket();
+        super.setRemoved();
+    }
+
+    /**
+     * Releases the persistent ticket immediately when the controller is broken.
+     * Safe to call more than once: NeoForge treats a second removal as a no-op.
+     */
+    public void releaseChunkTicket() {
+        if (this.chunkTicketStateInitialized && this.level instanceof ServerLevel serverLevel) {
+            ChunkPos chunk = new ChunkPos(this.worldPosition);
+            HbmChunkTickets.FRACKING_TOWERS.forceChunk(
+                    serverLevel,
+                    this.worldPosition,
+                    chunk.x,
+                    chunk.z,
+                    false,
+                    true
+            );
+        }
+        this.chunkTicketStateInitialized = false;
+        this.chunkTicketEnabled = false;
     }
 
     public HbmFluidTank oilTank() {
@@ -318,8 +357,14 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return switch (slot) {
             case BATTERY_SLOT -> ShredderBlockEntity.isBattery(stack);
-            case OIL_INPUT_SLOT -> isFillableContainerFor(stack, oil());
-            case GAS_INPUT_SLOT -> isFillableContainerFor(stack, gas());
+            // The original oil drill changes both output tank types to the
+            // reserve currently being drained.  This is important on the
+            // celestial bodies: Eve exposes petroleum beside natural gas,
+            // while Tekto exposes HGAS beside its crude.  The container slots
+            // must follow the actual tank type instead of being permanently
+            // bound to Earth oil/gas.
+            case OIL_INPUT_SLOT -> isFillableContainerFor(stack, this.oilTank);
+            case GAS_INPUT_SLOT -> isFillableContainerFor(stack, this.gasTank);
             case UPGRADE_START, UPGRADE_START + 1, UPGRADE_START + 2 -> isValidUpgrade(stack);
             default -> false;
         };
@@ -446,6 +491,9 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private void tickServer(Level level) {
+        if (level instanceof ServerLevel serverLevel && level.getGameTime() % 20L == 0L) {
+            syncChunkTicket(serverLevel);
+        }
         ensureTankTypes();
         PowerNetworkManager.tickFromEndpoint(level, this);
         this.power = BatteryPackItem.dischargeIntoMachine(this.items[BATTERY_SLOT], this.power, maxPower());
@@ -460,10 +508,34 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
         }
     }
 
+    /**
+     * Keeps only the controller chunk fully ticking.  The state guard prevents a
+     * per-tick ticket-manager lookup while still applying live common-config
+     * changes within one second.
+     */
+    private void syncChunkTicket(ServerLevel level) {
+        boolean shouldLoad = HbmConfig.FRACKING_TOWER_CHUNK_LOADING.get();
+        if (this.chunkTicketStateInitialized && this.chunkTicketEnabled == shouldLoad) {
+            return;
+        }
+
+        ChunkPos chunk = new ChunkPos(this.worldPosition);
+        HbmChunkTickets.FRACKING_TOWERS.forceChunk(
+                level,
+                this.worldPosition,
+                chunk.x,
+                chunk.z,
+                shouldLoad,
+                true
+        );
+        this.chunkTicketStateInitialized = true;
+        this.chunkTicketEnabled = shouldLoad;
+    }
+
     private void tickContainers() {
         boolean changed = false;
-        changed |= fillContainerFromTank(OIL_INPUT_SLOT, OIL_OUTPUT_SLOT, this.oilTank, oil());
-        changed |= fillContainerFromTank(GAS_INPUT_SLOT, GAS_OUTPUT_SLOT, this.gasTank, gas());
+        changed |= fillContainerFromTank(OIL_INPUT_SLOT, OIL_OUTPUT_SLOT, this.oilTank, this.oilTank.type());
+        changed |= fillContainerFromTank(GAS_INPUT_SLOT, GAS_OUTPUT_SLOT, this.gasTank, this.gasTank.type());
         if (changed) {
             sync();
         }
@@ -495,10 +567,11 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     private void tickAfterburner() {
         int afterburnLevel = Math.min(upgradeLevel(MachineUpgradeItem.UpgradeType.AFTERBURN), 3);
         int toBurn = Math.min(this.gasTank.amount(), afterburnLevel * 10);
-        if (toBurn <= 0) {
+        HbmFluidDefinition secondary = this.gasTank.type();
+        if (toBurn <= 0 || secondary.isNone()) {
             return;
         }
-        this.gasTank.drain(gas(), toBurn, false);
+        this.gasTank.drain(secondary, toBurn, false);
         this.power = Math.min(maxPower(), this.power + toBurn * 5L);
     }
 
@@ -982,15 +1055,26 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
 
     private void doSuck(Level level, BlockPos pos, BlockState state) {
         if (state.is(HbmBlocks.ORE_BEDROCK_OIL.get())) {
-            this.oilTank.fill(oil(), OIL_PER_BEDROCK_DEPOSIT, false);
-            int gasAmount = GAS_PER_BEDROCK_DEPOSIT_MIN + level.random.nextInt(GAS_PER_BEDROCK_DEPOSIT_MAX - GAS_PER_BEDROCK_DEPOSIT_MIN + 1);
-            this.gasTank.fill(gas(), gasAmount, false);
+            boolean tekto = isTekto(level);
+            HbmFluidDefinition primary = tekto ? tcrude() : oil();
+            HbmFluidDefinition secondary = tekto ? hgas() : gas();
+            setOutputTypes(primary, secondary);
+            int oilAmount = tekto ? HbmConfig.TEKTO_BEDROCK_OIL_PER_DEPOSIT.get() : OIL_PER_BEDROCK_DEPOSIT;
+            int gasMin = tekto ? HbmConfig.TEKTO_BEDROCK_GAS_PER_DEPOSIT_MIN.get() : GAS_PER_BEDROCK_DEPOSIT_MIN;
+            int gasMax = tekto ? HbmConfig.TEKTO_BEDROCK_GAS_PER_DEPOSIT_MAX.get() : GAS_PER_BEDROCK_DEPOSIT_MAX;
+            this.oilTank.fill(primary, oilAmount, false);
+            this.gasTank.fill(secondary, randomInclusive(level, gasMin, gasMax), false);
+        } else if (state.getBlock() instanceof PlanetaryFluidReserveBlock reserve) {
+            extractPlanetaryReserve(level, pos, state, reserve);
         } else {
-            this.oilTank.fill(oil(), OIL_PER_DEPOSIT, false);
-            int gasAmount = GAS_PER_DEPOSIT_MIN + level.random.nextInt(GAS_PER_DEPOSIT_MAX - GAS_PER_DEPOSIT_MIN + 1);
-            this.gasTank.fill(gas(), gasAmount, false);
+            ReserveYield yield = earthOrCelestialOilYield(level);
+            setOutputTypes(yield.primary(), yield.secondary());
+            this.oilTank.fill(yield.primary(), yield.primaryAmount(), false);
+            if (!yield.secondary().isNone()) {
+                this.gasTank.fill(yield.secondary(), yield.secondaryAmount(), false);
+            }
 
-            if (level.random.nextDouble() < DRAIN_CHANCE) {
+            if (level.random.nextDouble() < yield.drainChance()) {
                 BlockState empty = state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get())
                         ? HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get().defaultBlockState()
                         : HbmBlocks.ORE_OIL_EMPTY.get().defaultBlockState();
@@ -999,9 +1083,112 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
         }
 
         this.fracksolTank.drain(fracksol(), SOLUTION_REQUIRED, false);
-        OilFieldSurfaceEffects.generateRuntimeOilSpot(level, level.random, this.worldPosition.getX(), this.worldPosition.getZ(), DESTRUCTION_RANGE, 10, false);
+        if (isTekto(level)) {
+            OilFieldSurfaceEffects.generateTektoOilCrack(level, level.random, this.worldPosition.getX(),
+                    this.worldPosition.getZ(), DESTRUCTION_RANGE, 10);
+        } else {
+            OilFieldSurfaceEffects.generateRuntimeOilSpot(level, level.random, this.worldPosition.getX(),
+                    this.worldPosition.getZ(), DESTRUCTION_RANGE, 10, false);
+        }
         level.playSound(null, this.worldPosition, SoundEvents.GENERIC_SWIM, SoundSource.BLOCKS, 2.0F, 0.5F);
         sync();
+    }
+
+    /**
+     * Direct port of {@code BlockOreFluid#getPrimary/SecondaryFluidAmount}
+     * for the three source-only celestial reserve blocks.  The old metadata
+     * is now the {@link com.reinhardt.hbm.block.CelestialOreBlock.HostRock}
+     * state on the reserve; all currently valid source hosts have the same
+     * amount inside a given reserve kind.
+     */
+    private void extractPlanetaryReserve(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            PlanetaryFluidReserveBlock reserve
+    ) {
+        ReserveYield yield = switch (reserve.reserveKind()) {
+            // Eve: GAS 500 mB + PETROLEUM [20, 100], 5% depletion.
+            case GAS -> new ReserveYield(gas(), petroleum(), 500, randomInclusive(level, 20, 100), 0.05D);
+            // Mun, Minmus and Ike: BRINE 300 mB, no secondary tank, 5% depletion.
+            case BRINE -> new ReserveYield(brine(), HbmFluids.none(), 300, 0, 0.05D);
+            // Tekto's values had separate WorldConfig entries in 1.7.10.
+            case TEKTO_CRUDE -> new ReserveYield(
+                    tcrude(), hgas(),
+                    HbmConfig.TEKTO_OIL_PER_DEPOSIT.get(),
+                    randomInclusive(level, HbmConfig.TEKTO_GAS_PER_DEPOSIT_MIN.get(), HbmConfig.TEKTO_GAS_PER_DEPOSIT_MAX.get()),
+                    HbmConfig.TEKTO_OIL_DRAIN_CHANCE.get()
+            );
+        };
+        setOutputTypes(yield.primary(), yield.secondary());
+        this.oilTank.fill(yield.primary(), yield.primaryAmount(), false);
+        if (!yield.secondary().isNone()) {
+            this.gasTank.fill(yield.secondary(), yield.secondaryAmount(), false);
+        }
+
+        if (level.random.nextDouble() < yield.drainChance()) {
+            BlockState empty = switch (reserve.reserveKind()) {
+                case GAS -> HbmBlocks.ORE_GAS_EMPTY.get().defaultBlockState();
+                case BRINE -> HbmBlocks.ORE_BRINE_EMPTY.get().defaultBlockState();
+                case TEKTO_CRUDE -> HbmBlocks.ORE_TEKTO_EMPTY.get().defaultBlockState();
+            };
+            level.setBlock(pos, copyHostRock(empty, state), Block.UPDATE_ALL);
+        }
+    }
+
+    /**
+     * Source {@code ore_oil} is shared by Earth, Duna and Laythe and used its
+     * metadata to choose a body-specific yield.  The existing modern id stays
+     * stable; the containing dimension supplies that metadata during drilling.
+     */
+    private ReserveYield earthOrCelestialOilYield(Level level) {
+        String dimension = level.dimension().location().toString();
+        if ("reinhardtshbm:duna".equals(dimension)) {
+            return new ReserveYield(oil(), gas(), 200, randomInclusive(level, 100, 500), 0.10D);
+        }
+        if ("reinhardtshbm:laythe".equals(dimension)) {
+            return new ReserveYield(oilDs(), gas(), 500, randomInclusive(level, 100, 500), 0.05D);
+        }
+        return new ReserveYield(oil(), gas(), OIL_PER_DEPOSIT,
+                randomInclusive(level, GAS_PER_DEPOSIT_MIN, GAS_PER_DEPOSIT_MAX), DRAIN_CHANCE);
+    }
+
+    private void setOutputTypes(HbmFluidDefinition primary, HbmFluidDefinition secondary) {
+        // setType intentionally clears a mismatched existing output.  This is
+        // the old TileEntityOilDrillBase contract and prevents a mixed-fluid
+        // tank when a tower crosses a boundary between reserve types.
+        this.oilTank.setType(primary);
+        this.gasTank.setType(secondary);
+    }
+
+    private static int randomInclusive(Level level, int min, int max) {
+        int lower = Math.min(min, max);
+        int upper = Math.max(min, max);
+        return lower + level.random.nextInt(upper - lower + 1);
+    }
+
+    private static boolean isTekto(Level level) {
+        return "reinhardtshbm:tekto".equals(level.dimension().location().toString());
+    }
+
+    private static BlockState copyHostRock(BlockState destination, BlockState source) {
+        if (destination.getBlock() instanceof com.reinhardt.hbm.block.CelestialOreBlock
+                && source.hasProperty(com.reinhardt.hbm.block.CelestialOreBlock.HOST_ROCK)) {
+            return com.reinhardt.hbm.block.CelestialOreBlock.withHostRock(
+                    destination,
+                    source.getValue(com.reinhardt.hbm.block.CelestialOreBlock.HOST_ROCK)
+            );
+        }
+        return destination;
+    }
+
+    private record ReserveYield(
+            HbmFluidDefinition primary,
+            HbmFluidDefinition secondary,
+            int primaryAmount,
+            int secondaryAmount,
+            double drainChance
+    ) {
     }
 
     private boolean isDeepDrillTarget(BlockState state) {
@@ -1013,24 +1200,25 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private boolean isShallowOilDeposit(BlockState state) {
-        return state.is(HbmBlocks.ORE_OIL.get()) || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get());
+        return state.is(HbmBlocks.ORE_OIL.get())
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get())
+                || state.getBlock() instanceof PlanetaryFluidReserveBlock;
     }
 
     private boolean isShallowEmptyOilDeposit(BlockState state) {
-        return state.is(HbmBlocks.ORE_OIL_EMPTY.get()) || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get());
+        return state.is(HbmBlocks.ORE_OIL_EMPTY.get())
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get())
+                || state.is(HbmBlocks.ORE_GAS_EMPTY.get())
+                || state.is(HbmBlocks.ORE_BRINE_EMPTY.get())
+                || state.is(HbmBlocks.ORE_TEKTO_EMPTY.get());
     }
 
     private boolean isBedrockOilDeposit(BlockState state) {
         return state.is(HbmBlocks.ORE_BEDROCK_OIL.get());
     }
 
-    private boolean isFillableContainerFor(ItemStack stack, HbmFluidDefinition fluid) {
-        if (stack.isEmpty() || fluid == null || fluid.isNone()) {
-            return false;
-        }
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
-                .map(handler -> handler.fill(HbmFluids.toNeoStack(fluid, 1), IFluidHandler.FluidAction.SIMULATE) > 0)
-                .orElse(false);
+    private boolean isFillableContainerFor(ItemStack stack, HbmFluidTank tank) {
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
     }
 
     private boolean isValidUpgrade(ItemStack stack) {
@@ -1066,12 +1254,11 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private void ensureTankTypes() {
-        if (this.oilTank.amount() == 0 && this.oilTank.type() != oil()) {
-            this.oilTank.setType(oil());
-        }
-        if (this.gasTank.amount() == 0 && this.gasTank.type() != gas()) {
-            this.gasTank.setType(gas());
-        }
+        // Output tanks are deliberately dynamic.  The 1.7.10 base drill
+        // calls setTankType() for each deposit; resetting an empty tank every
+        // tick would erase the selected celestial output (especially brine,
+        // whose second tank is intentionally NONE) before pipes or AE2 can
+        // see it.
         if (this.fracksolTank.amount() == 0 && this.fracksolTank.type() != fracksol()) {
             this.fracksolTank.setType(fracksol());
         }
@@ -1140,6 +1327,26 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
 
     private static HbmFluidDefinition gas() {
         return HbmFluids.byName("gas").orElse(HbmFluids.none());
+    }
+
+    private static HbmFluidDefinition petroleum() {
+        return HbmFluids.byName("petroleum").orElse(HbmFluids.none());
+    }
+
+    private static HbmFluidDefinition brine() {
+        return HbmFluids.byName("brine").orElse(HbmFluids.none());
+    }
+
+    private static HbmFluidDefinition oilDs() {
+        return HbmFluids.byName("oil_ds").orElse(HbmFluids.none());
+    }
+
+    private static HbmFluidDefinition tcrude() {
+        return HbmFluids.byName("tcrude").orElse(HbmFluids.none());
+    }
+
+    private static HbmFluidDefinition hgas() {
+        return HbmFluids.byName("hgas").orElse(HbmFluids.none());
     }
 
     private static HbmFluidDefinition fracksol() {
@@ -1214,11 +1421,11 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
                 return FluidStack.EMPTY;
             }
             HbmFluidDefinition fluid = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            if (fluid == oil()) {
-                return drainTank(oilTank, oil(), resource.getAmount(), action);
+            if (fluid == oilTank.type()) {
+                return drainTank(oilTank, oilTank.type(), resource.getAmount(), action);
             }
-            if (fluid == gas()) {
-                return drainTank(gasTank, gas(), resource.getAmount(), action);
+            if (fluid == gasTank.type()) {
+                return drainTank(gasTank, gasTank.type(), resource.getAmount(), action);
             }
             return FluidStack.EMPTY;
         }
@@ -1229,10 +1436,10 @@ public class FrackingTowerBlockEntity extends BlockEntity implements PowerEndpoi
                 return FluidStack.EMPTY;
             }
             if (oilTank.amount() > 0) {
-                return drainTank(oilTank, oil(), maxDrain, action);
+                return drainTank(oilTank, oilTank.type(), maxDrain, action);
             }
             if (gasTank.amount() > 0) {
-                return drainTank(gasTank, gas(), maxDrain, action);
+                return drainTank(gasTank, gasTank.type(), maxDrain, action);
             }
             return FluidStack.EMPTY;
         }

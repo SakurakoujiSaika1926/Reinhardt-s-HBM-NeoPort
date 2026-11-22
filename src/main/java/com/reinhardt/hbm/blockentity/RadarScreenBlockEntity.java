@@ -94,8 +94,7 @@ public final class RadarScreenBlockEntity extends BlockEntity {
             return false;
         }
         BlockPos radarPos = new BlockPos(this.refX, this.refY, this.refZ);
-        if (!(this.level.getBlockEntity(radarPos) instanceof LegacyMachineBlockEntity radar)
-                || (!radar.machineId().equals("machine_radar") && !radar.machineId().equals("machine_radar_large"))) {
+        if (!(this.level.getBlockEntity(radarPos) instanceof RadarMachineBlockEntity radar)) {
             return false;
         }
         player.openMenu(radar, buffer -> buffer.writeBlockPos(radarPos));

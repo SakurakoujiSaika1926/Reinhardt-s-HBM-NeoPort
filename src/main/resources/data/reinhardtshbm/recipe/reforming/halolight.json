@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:reforming",
+  "group": "reforming",
+  "input": { "fluid": "halolight", "amount": 100 },
+  "output1": { "fluid": "unsaturateds", "amount": 50 },
+  "output2": { "fluid": "reformgas", "amount": 35 },
+  "output3": { "fluid": "hcl", "amount": 10 },
+  "power": 20000
+}

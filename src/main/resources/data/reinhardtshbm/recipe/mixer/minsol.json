@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.minsol",
+  "output": { "fluid": "minsol", "amount": 500 },
+  "duration": 50,
+  "input1": { "fluid": "nitric_acid", "amount": 500 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:ore_mineral" }, "count": 1 }
+}

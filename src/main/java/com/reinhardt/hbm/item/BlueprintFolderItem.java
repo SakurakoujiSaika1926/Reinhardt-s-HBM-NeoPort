@@ -69,8 +69,10 @@ public final class BlueprintFolderItem extends Item {
 
     private static String prefix(ItemStack stack) {
         CustomModelData modelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
-        if (modelData != null && modelData.value() == DISCOVER_MODEL_DATA) {
-            return BlueprintItem.POOL_PREFIX_DISCOVER;
+        if (modelData != null) {
+            if (modelData.value() == DISCOVER_MODEL_DATA) {
+                return BlueprintItem.POOL_PREFIX_DISCOVER;
+            }
         }
         return BlueprintItem.POOL_PREFIX_ALT;
     }
@@ -102,4 +104,5 @@ public final class BlueprintFolderItem extends Item {
             this.modelData = modelData;
         }
     }
+
 }

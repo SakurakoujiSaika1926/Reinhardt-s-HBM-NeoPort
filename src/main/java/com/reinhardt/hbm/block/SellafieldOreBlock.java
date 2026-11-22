@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** Sellafield ore keeps the exact 1.7.10 drop identity rather than using a generic ore fallback. */
-public final class SellafieldOreBlock extends Block {
+public final class SellafieldOreBlock extends SellafieldSlakedBlock {
     public enum Drop {
         DIAMOND(() -> Items.DIAMOND),
         EMERALD(() -> Items.EMERALD),

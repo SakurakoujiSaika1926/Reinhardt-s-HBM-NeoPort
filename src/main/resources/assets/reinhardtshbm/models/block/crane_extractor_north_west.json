@@ -1,0 +1,46 @@
+{
+  "textures": {
+    "down": "reinhardtshbm:block/crane_top",
+    "up": "reinhardtshbm:block/crane_out_top_left",
+    "north": "reinhardtshbm:block/crane_side_in",
+    "south": "reinhardtshbm:block/crane_side",
+    "west": "reinhardtshbm:block/crane_side_out",
+    "east": "reinhardtshbm:block/crane_side",
+    "particle": "reinhardtshbm:block/crane_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#down"
+        },
+        "up": {
+          "texture": "#up",
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#north"
+        },
+        "south": {
+          "texture": "#south"
+        },
+        "west": {
+          "texture": "#west"
+        },
+        "east": {
+          "texture": "#east"
+        }
+      }
+    }
+  ]
+}

@@ -144,10 +144,10 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
         return List.of(
                 new Port(corePos.above(5), Direction.UP),
                 new Port(corePos, Direction.DOWN),
-                mappedIcfPort(corePos, facing, new BlockPos(-6, 3, 3), Direction.SOUTH),
-                mappedIcfPort(corePos, facing, new BlockPos(6, 3, 3), Direction.SOUTH),
-                mappedIcfPort(corePos, facing, new BlockPos(-6, 3, -3), Direction.NORTH),
-                mappedIcfPort(corePos, facing, new BlockPos(6, 3, -3), Direction.NORTH)
+                mappedIcfPort(corePos, facing, new BlockPos(-6, 3, 2), Direction.SOUTH),
+                mappedIcfPort(corePos, facing, new BlockPos(6, 3, 2), Direction.SOUTH),
+                mappedIcfPort(corePos, facing, new BlockPos(-6, 3, -2), Direction.NORTH),
+                mappedIcfPort(corePos, facing, new BlockPos(6, 3, -2), Direction.NORTH)
         );
     }
 
@@ -257,8 +257,11 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
     }
 
     public void receiveLaser(long power, long available) {
-        this.laser = Math.max(0L, this.laser + Math.max(0L, power));
-        this.maxLaser = Math.max(this.maxLaser, Math.max(0L, available));
+        this.laser = addHeatSaturated(this.laser, Math.max(0L, power));
+        // TileEntityICFController adds every firing controller's maximum
+        // power to maxLaser; this value is the combined capacity, not the
+        // strongest individual beam.
+        this.maxLaser = addHeatSaturated(this.maxLaser, Math.max(0L, available));
         markDirtyAndSync();
     }
 
@@ -310,15 +313,11 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
         if (!(identifier.getItem() instanceof FluidIdentifierItem)) {
             return;
         }
-        HbmFluidDefinition type = FluidIdentifierItem.primary(identifier);
-        HbmThermalConversions.firstIcfStep(type).ifPresent(step -> {
-            if (sodium.amount() == 0 && sodium.type() != step.input()) {
-                sodium.setType(step.input());
-            }
-            if (hotSodium.amount() == 0 && hotSodium.type() != step.output()) {
-                hotSodium.setType(step.output());
-            }
-        });
+        // The 1.7.10 tank identifier changes the tank's type directly and
+        // clears its contents on a type change. Heating support is checked
+        // separately in convertSodium(), so the identifier must not filter
+        // which fluids the input tank can select or accept.
+        sodium.setType(FluidIdentifierItem.primary(identifier));
     }
 
     private boolean movePellets() {
@@ -348,7 +347,7 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
 
     private void convertSodium() {
         HbmThermalConversions.firstIcfStep(sodium.type()).ifPresent(step -> {
-            if (hotSodium.amount() == 0 && hotSodium.type() != step.output()) {
+            if (hotSodium.type() != step.output()) {
                 hotSodium.setType(step.output());
             }
             int sourceCycles = sodium.amount() / step.amountReq();
@@ -599,8 +598,7 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
             return tank == 0 && HbmFluids.fromNeoFluid(stack.getFluid())
-                    .flatMap(HbmThermalConversions::firstIcfStep)
-                    .map(step -> step.input() == sodium.type())
+                    .map(type -> !type.isNone() && type == sodium.type())
                     .orElse(false);
         }
 
@@ -610,7 +608,7 @@ public final class IcfCoreBlockEntity extends BlockEntity implements WorldlyCont
                 return 0;
             }
             HbmFluidDefinition supplied = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            if (HbmThermalConversions.firstIcfStep(supplied).isEmpty() || supplied != sodium.type()) {
+            if (supplied.isNone() || supplied != sodium.type()) {
                 return 0;
             }
             int filled = sodium.fill(supplied, resource.getAmount(), action.simulate());

@@ -360,13 +360,51 @@ public class ExposureChamberBlockEntity extends BlockEntity implements PowerEndp
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (slot == PARTICLE_SLOT || slot == INGREDIENT_SLOT) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return switch (slot) {
+            case PARTICLE_SLOT -> canPlaceParticle(stack);
+            case INGREDIENT_SLOT -> canPlaceIngredient(stack);
+            case BATTERY_SLOT -> BatteryPackItem.isBattery(stack);
+            case UPGRADE_A_SLOT, UPGRADE_B_SLOT -> true;
+            default -> false;
+        };
+    }
+
+    private boolean canPlaceParticle(ItemStack stack) {
+        if (!items.get(PARTICLE_SLOT).isEmpty()) {
             return true;
         }
-        if (slot == BATTERY_SLOT) {
-            return BatteryPackItem.isBattery(stack);
+        if (!items.get(CACHED_PARTICLE_SLOT).isEmpty() || level == null) {
+            return false;
         }
-        return slot == UPGRADE_A_SLOT || slot == UPGRADE_B_SLOT;
+
+        ItemStack ingredient = items.get(INGREDIENT_SLOT);
+        return ingredient.isEmpty()
+                ? hasRecipeInput(stack, true)
+                : currentRecipe(stack, ingredient).isPresent();
+    }
+
+    private boolean canPlaceIngredient(ItemStack stack) {
+        if (!items.get(INGREDIENT_SLOT).isEmpty()) {
+            return true;
+        }
+
+        ItemStack particle = items.get(CACHED_PARTICLE_SLOT).isEmpty()
+                ? items.get(PARTICLE_SLOT)
+                : items.get(CACHED_PARTICLE_SLOT);
+        return particle.isEmpty()
+                ? hasRecipeInput(stack, false)
+                : currentRecipe(particle, stack).isPresent();
+    }
+
+    private boolean hasRecipeInput(ItemStack stack, boolean particleInput) {
+        if (level == null) {
+            return false;
+        }
+        return level.getRecipeManager().getAllRecipesFor(HbmRecipeTypes.EXPOSURE_CHAMBER.get()).stream()
+                .anyMatch(holder -> (particleInput ? holder.value().particle() : holder.value().ingredient()).test(stack));
     }
 
     @Override

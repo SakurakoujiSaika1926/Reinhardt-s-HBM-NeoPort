@@ -23,6 +23,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -450,11 +451,17 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
             return 0;
         }
         ItemStack satellite = this.items.get(SLOT_SATELLITE);
-        if (satellite.is(HbmItems.SAT_GERALD.get()) || satellite.is(HbmItems.SAT_LUNAR_MINER.get())
-                || satellite.is(HbmItems.SATELLITE_MINER_LUNAR.get())) {
+        if (requiresOrbiter(satellite)) {
             return this.items.get(SLOT_ORBITAL_MODULE).is(HbmItems.MISSILE_SOYUZ_LANDER.get()) ? 2 : 1;
         }
         return 0;
+    }
+
+    /** Same satellite classification used by the 1.7.10 needsOrbiter check. */
+    public static boolean requiresOrbiter(ItemStack satellite) {
+        return !satellite.isEmpty() && (satellite.is(HbmItems.SAT_GERALD.get())
+                || satellite.is(HbmItems.SAT_LUNAR_MINER.get())
+                || satellite.is(HbmItems.SATELLITE_MINER_LUNAR.get()));
     }
 
     private void setTarget(int index, boolean deploy, int duration) {
@@ -949,11 +956,14 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         float[] oldRendered = this.positions.clone();
         float[] previousSync = this.synchronizedPositions.clone();
-        super.handleUpdateTag(tag, registries);
+        loadAdditional(tag, registries);
         for (int i = 0; i < ANIMATION_COUNT; i++) {
             this.synchronizedPositions[i] = tag.getFloat("Position" + i);
             if (previousSync[i] != this.synchronizedPositions[i]) {
-                this.interpolationTicks = 3;
+                // Position updates arrive once per server tick. Blend each
+                // authoritative sample across the next client tick; the BER
+                // then interpolates between client-tick positions per frame.
+                this.interpolationTicks = 1;
                 this.positions[i] = oldRendered[i];
                 this.previousPositions[i] = oldRendered[i];
             }
@@ -964,6 +974,12 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider registries) {
+        handleUpdateTag(packet.getTag(), registries);
     }
 
     private boolean tickContainers() {
@@ -1053,7 +1069,7 @@ public final class SoyuzLaunchpadBlockEntity extends BlockEntity
     }
 
     private static boolean canDrainInto(ItemStack stack, HbmFluidTank tank, HbmFluidDefinition fluid) {
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack, tank, candidate -> candidate == fluid, output -> true);
     }
 

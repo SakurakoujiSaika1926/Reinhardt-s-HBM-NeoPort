@@ -89,5 +89,13 @@ public final class LegacyBedrockOreStageItem extends Item {
             this.id = id;
             this.color = color;
         }
+
+        public int color() {
+            return this.color;
+        }
+
+        public String id() {
+            return this.id;
+        }
     }
 }

@@ -1,0 +1,4 @@
+{
+  "type": "reinhardtshbm:shredder", "ingredient": { "tag": "c:raw_materials/lanthanium" }, "input_count": 2,
+  "result": { "id": "reinhardtshbm:powder_lanthanium", "count": 3 }
+}

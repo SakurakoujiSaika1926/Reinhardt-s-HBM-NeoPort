@@ -76,6 +76,8 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
             "platemetal_cyan", "platemetal_pink", "platemetal_lime", "platemetal_yellow",
             "platemetal_light_blue", "platemetal_magenta", "platemetal_orange"
     };
+    private static final ResourceLocation FLUID_DUCT_SOLID_ID = ReinhardtsHBM.id("fluid_duct_solid");
+    private static final ResourceLocation FLUID_DUCT_COLOR_OVERLAY = ReinhardtsHBM.id("block/fluid_duct_paintable_color");
     private static final List<Entry> ENTRIES = List.of(
             same("block_actinium"),
             same("block_advanced_alloy"),
@@ -146,13 +148,17 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
     private final BakedModel fallbackModel;
     private final Entry entry;
     private final TextureAtlasSprite baseSprite;
+    @Nullable
+    private final TextureAtlasSprite fluidOverlaySprite;
     private final List<BakedQuad>[][] faceQuads;
 
-    private DecorativeCtmBlockModel(BakedModel fallbackModel, Entry entry, TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite) {
+    private DecorativeCtmBlockModel(BakedModel fallbackModel, Entry entry, TextureAtlasSprite baseSprite,
+                                    TextureAtlasSprite ctmSprite, @Nullable TextureAtlasSprite fluidOverlaySprite) {
         this.fallbackModel = fallbackModel;
         this.entry = entry;
         this.baseSprite = baseSprite;
-        this.faceQuads = bakeFaceQuads(baseSprite, ctmSprite);
+        this.fluidOverlaySprite = fluidOverlaySprite;
+        this.faceQuads = bakeFaceQuads(baseSprite, ctmSprite, fluidOverlaySprite);
     }
 
     public static void replaceModels(Map<ModelResourceLocation, BakedModel> models, Function<Material, TextureAtlasSprite> textureGetter) {
@@ -171,7 +177,10 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
                 }
                 TextureAtlasSprite baseSprite = textureGetter.apply(new Material(TextureAtlas.LOCATION_BLOCKS, entry.baseTexture(location)));
                 TextureAtlasSprite ctmSprite = textureGetter.apply(new Material(TextureAtlas.LOCATION_BLOCKS, entry.ctmTexture(location)));
-                models.put(location, new DecorativeCtmBlockModel(fallback, entry, baseSprite, ctmSprite));
+                TextureAtlasSprite fluidOverlay = FLUID_DUCT_SOLID_ID.equals(entry.id())
+                        ? textureGetter.apply(new Material(TextureAtlas.LOCATION_BLOCKS, FLUID_DUCT_COLOR_OVERLAY))
+                        : null;
+                models.put(location, new DecorativeCtmBlockModel(fallback, entry, baseSprite, ctmSprite, fluidOverlay));
             }
         }
     }
@@ -261,13 +270,14 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<BakedQuad>[][] bakeFaceQuads(TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite) {
+    private static List<BakedQuad>[][] bakeFaceQuads(TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite,
+                                                     @Nullable TextureAtlasSprite fluidOverlaySprite) {
         List<BakedQuad>[][] baked = new List[Direction.values().length][256];
         FaceBakery bakery = new FaceBakery();
         for (Direction side : Direction.values()) {
             for (int map = 0; map < 256; map++) {
                 int[] submaps = createSubmapIndices(map);
-                List<BakedQuad> quads = new ArrayList<>(4);
+                List<BakedQuad> quads = new ArrayList<>(fluidOverlaySprite == null ? 4 : 5);
                 for (int quadrant = 0; quadrant < 4; quadrant++) {
                     Submap submap = SUBMAPS[submaps[quadrant]];
                     TextureAtlasSprite sprite = submap.baseTexture() ? baseSprite : ctmSprite;
@@ -277,6 +287,22 @@ public final class DecorativeCtmBlockModel implements IDynamicBakedModel {
                             faceTo(side, bounds),
                             new BlockElementFace(null, BlockElementFace.NO_TINT, "#ctm", new BlockFaceUV(submap.uv(), 0)),
                             sprite,
+                            side,
+                            IDENTITY_MODEL_STATE,
+                            null,
+                            true
+                    ));
+                }
+                if (fluidOverlaySprite != null) {
+                    QuadrantBounds fullFace = new QuadrantBounds(0.0F, 0.0F, 1.0F, 1.0F);
+                    Vector3f offset = new Vector3f(side.getStepX(), side.getStepY(), side.getStepZ()).mul(0.01F);
+                    Vector3f from = faceFrom(side, fullFace).add(offset);
+                    Vector3f to = faceTo(side, fullFace).add(offset);
+                    quads.add(bakery.bakeQuad(
+                            from,
+                            to,
+                            new BlockElementFace(null, 1, "#fluid_overlay", new BlockFaceUV(new float[]{0.0F, 0.0F, 16.0F, 16.0F}, 0)),
+                            fluidOverlaySprite,
                             side,
                             IDENTITY_MODEL_STATE,
                             null,

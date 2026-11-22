@@ -152,7 +152,7 @@ public final class MkuContagionEvents {
     }
 
     private static boolean hasBacterialIsolation(LivingEntity living) {
-        return HbmArmorProtection.hasLegacyHazmatProtection(living)
+        return HbmArmorProtection.hasHazmatProtection(living)
                 && HbmArmorProtection.hasHeadProtection(living, HbmArmorProtection.HazardClass.BACTERIA);
     }
 

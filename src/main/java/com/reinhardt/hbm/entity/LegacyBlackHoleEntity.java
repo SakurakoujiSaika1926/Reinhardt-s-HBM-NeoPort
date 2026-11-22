@@ -27,6 +27,8 @@ import java.util.List;
 
 /** Direct 1.7.10 EntityBlackHole port for missile impact use. */
 public final class LegacyBlackHoleEntity extends Entity {
+    /** Largest size used by the migrated 1.7.10 item and particle paths. */
+    private static final float MAX_LEGACY_SIZE = 5.0F;
     private static final EntityDataAccessor<Float> SIZE =
             SynchedEntityData.defineId(LegacyBlackHoleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> RAGING =
@@ -40,7 +42,7 @@ public final class LegacyBlackHoleEntity extends Entity {
     }
 
     public static void spawn(Level level, Vec3 position, float size, boolean noBreak) {
-        if (level.isClientSide) {
+        if (level.isClientSide || !isSafeSpawn(position, size)) {
             return;
         }
         LegacyBlackHoleEntity hole = new LegacyBlackHoleEntity(HbmEntityTypes.LEGACY_BLACK_HOLE.get(), level);
@@ -52,7 +54,7 @@ public final class LegacyBlackHoleEntity extends Entity {
 
     /** EntityRagingVortex, produced when a singularity spark touches ground. */
     public static void spawnRaging(Level level, Vec3 position, float size) {
-        if (level.isClientSide) {
+        if (level.isClientSide || !isSafeSpawn(position, size)) {
             return;
         }
         LegacyBlackHoleEntity hole = new LegacyBlackHoleEntity(HbmEntityTypes.LEGACY_BLACK_HOLE.get(), level);
@@ -63,7 +65,24 @@ public final class LegacyBlackHoleEntity extends Entity {
     }
 
     public float size() {
-        return entityData.get(SIZE);
+        float value = entityData.get(SIZE);
+        if (!Float.isFinite(value)) {
+            return 0.0F;
+        }
+        return Math.max(0.0F, Math.min(MAX_LEGACY_SIZE, value));
+    }
+
+    private static boolean isSafeSpawn(Vec3 position, float size) {
+        return position != null
+                && isSafePosition(position.x, position.y, position.z)
+                && Float.isFinite(size) && size > 0.0F && size <= MAX_LEGACY_SIZE;
+    }
+
+    private static boolean isSafePosition(double x, double y, double z) {
+        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)
+                && Math.abs(x) <= 30_000_000.0D
+                && Math.abs(y) <= 30_000_000.0D
+                && Math.abs(z) <= 30_000_000.0D;
     }
 
     public LegacyBlackHoleEntity noBreak() {
@@ -80,6 +99,11 @@ public final class LegacyBlackHoleEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        float currentSize = size();
+        if (!isSafePosition(getX(), getY(), getZ()) || currentSize <= 0.0F) {
+            discard();
+            return;
+        }
         if (!level().isClientSide && isRaging()) {
             vortexTimer++;
             if (vortexTimer <= 20) {
@@ -101,8 +125,17 @@ public final class LegacyBlackHoleEntity extends Entity {
             consumeBlocks();
         }
         pullEntities();
-        setPos(getX() + getDeltaMovement().x, getY() + getDeltaMovement().y, getZ() + getDeltaMovement().z);
-        setDeltaMovement(getDeltaMovement().scale(0.99D));
+        Vec3 movement = getDeltaMovement();
+        double nextX = getX() + movement.x;
+        double nextY = getY() + movement.y;
+        double nextZ = getZ() + movement.z;
+        if (!isSafePosition(movement.x, movement.y, movement.z)
+                || !isSafePosition(nextX, nextY, nextZ)) {
+            discard();
+            return;
+        }
+        setPos(nextX, nextY, nextZ);
+        setDeltaMovement(movement.scale(0.99D));
     }
 
     private void consumeBlocks() {
@@ -121,7 +154,13 @@ public final class LegacyBlackHoleEntity extends Entity {
             );
             int length = (int) Math.ceil(size * 15.0F);
             for (int step = 0; step < length; step++) {
-                BlockPos pos = BlockPos.containing(getX() + direction.x * step, getY() + direction.y * step, getZ() + direction.z * step);
+                // 1.7.10 used Java's (int) cast here, which truncates toward
+                // zero. BlockPos.containing floors negative coordinates and
+                // shifts the intake ray by one block on the negative axes.
+                int x = (int) (getX() + direction.x * step);
+                int y = (int) (getY() + direction.y * step);
+                int z = (int) (getZ() + direction.z * step);
+                BlockPos pos = new BlockPos(x, y, z);
                 FluidState fluid = server.getFluidState(pos);
                 if (!fluid.isEmpty()) {
                     server.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -148,9 +187,6 @@ public final class LegacyBlackHoleEntity extends Entity {
             if (target instanceof Player player && player.getAbilities().instabuild) {
                 continue;
             }
-            if (target instanceof LegacyBlackHoleEntity) {
-                continue;
-            }
             if (target instanceof FallingBlockEntity falling && !level().isClientSide && target.tickCount > 1) {
                 BlockPos pos = falling.blockPosition();
                 ((ServerLevel) level()).addFreshEntity(new MineRubbleEntity((ServerLevel) level(),
@@ -162,7 +198,7 @@ public final class LegacyBlackHoleEntity extends Entity {
 
             Vec3 delta = new Vec3(getX() - target.getX(), getY() - target.getY(), getZ() - target.getZ());
             double dist = delta.length();
-            if (dist > range || dist < 1.0E-5D) {
+            if (!Double.isFinite(dist) || dist > range || dist < 1.0E-5D) {
                 continue;
             }
 
@@ -172,6 +208,12 @@ public final class LegacyBlackHoleEntity extends Entity {
             }
             target.setDeltaMovement(target.getDeltaMovement().add(pull.x * 0.1D, pull.y * 0.2D, pull.z * 0.1D));
             target.hurtMarked = true;
+
+            // In 1.7.10 every singularity variant inherited EntityBlackHole:
+            // they pulled one another, then skipped black-hole damage.
+            if (target instanceof LegacyBlackHoleEntity || target instanceof LegacyVortexEntity) {
+                continue;
+            }
 
             if (dist < size * 1.5D) {
                 target.hurt(damageSources().source(HbmDamageTypes.BLACK_HOLE, this, null), 1000.0F);
@@ -183,8 +225,9 @@ public final class LegacyBlackHoleEntity extends Entity {
                     if (stack.isEmpty()) {
                         continue;
                     }
-                    var itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-                    if ("pellet_antimatter".equals(itemId) || "flame_pony".equals(itemId)) {
+                    var itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+                    if (itemId != null && "reinhardtshbm".equals(itemId.getNamespace())
+                            && ("pellet_antimatter".equals(itemId.getPath()) || "flame_pony".equals(itemId.getPath()))) {
                         discard();
                         level().explode(null, getX(), getY(), getZ(), 5.0F, Level.ExplosionInteraction.TNT);
                         return;

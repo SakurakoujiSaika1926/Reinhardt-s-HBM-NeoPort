@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["IGI", "ICI", "IDI"],
+  "key": {
+    "I": { "tag": "c:plates/iron" },
+    "G": { "item": "minecraft:iron_bars" },
+    "C": { "item": "reinhardtshbm:tank_steel" },
+    "D": { "item": "minecraft:dispenser" }
+  },
+  "result": { "id": "reinhardtshbm:air_vent" }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["G", "R", "I"],
+  "key": {
+    "G": { "tag": "c:dusts/glowstone" },
+    "R": { "item": "minecraft:redstone_torch" },
+    "I": { "item": "reinhardtshbm:circuit_basic" }
+  },
+  "result": {
+    "id": "reinhardtshbm:radio_torch_relay",
+    "count": 4
+  }
+}

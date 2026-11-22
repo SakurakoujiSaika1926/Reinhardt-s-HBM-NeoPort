@@ -1,4 +1,4 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "reinhardtshbm:block/template_sellafield_base",
   "textures": { "all": "reinhardtshbm:block/sellafield_slaked_3" }
 }

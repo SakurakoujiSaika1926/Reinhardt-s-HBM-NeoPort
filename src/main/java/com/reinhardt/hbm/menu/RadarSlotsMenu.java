@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.RadarLinkerItem;
 import com.reinhardt.hbm.registry.HbmItems;
@@ -26,20 +26,20 @@ public final class RadarSlotsMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
 
     public RadarSlotsMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(RadarMachineBlockEntity.DATA_COUNT));
     }
 
-    public RadarSlotsMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public RadarSlotsMenu(int containerId, Inventory inventory, RadarMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
-    private RadarSlotsMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine, ContainerData data) {
+    private RadarSlotsMenu(int containerId, Inventory inventory, RadarMachineBlockEntity machine, ContainerData data) {
         super(HbmMenus.RADAR_SLOTS.get(), containerId);
         this.container = machine == null ? new SimpleContainer(MACHINE_SLOTS) : machine;
         this.data = data;
         this.blockPos = machine == null ? BlockPos.ZERO : machine.getBlockPos().immutable();
         checkContainerSize(this.container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, RadarMachineBlockEntity.DATA_COUNT);
         for (int index = 0; index < 8; index++) addSlot(new ValidatedSlot(this.container, index, 26 + index * 18, 17));
         addSlot(new ValidatedSlot(this.container, 8, 26, 44));
         addSlot(new ValidatedSlot(this.container, 9, 152, 44));
@@ -73,7 +73,7 @@ public final class RadarSlotsMenu extends AbstractContainerMenu {
 
     public BlockPos blockPos() { return this.blockPos; }
     public long power() { return Integer.toUnsignedLong(this.data.get(0)); }
-    public long powerCapacity() { return this.container instanceof LegacyMachineBlockEntity machine ? machine.energyCapacity() : 100_000L; }
+    public long powerCapacity() { return this.container instanceof RadarMachineBlockEntity machine ? machine.energyCapacity() : 100_000L; }
 
     private void addPlayerInventory(Inventory inventory) {
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++)
@@ -81,9 +81,9 @@ public final class RadarSlotsMenu extends AbstractContainerMenu {
         for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 8 + column * 18, 161));
     }
 
-    private static LegacyMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
+    private static RadarMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine
+        return entity instanceof RadarMachineBlockEntity machine
                 && (machine.machineId().equals("machine_radar") || machine.machineId().equals("machine_radar_large"))
                 ? machine : null;
     }

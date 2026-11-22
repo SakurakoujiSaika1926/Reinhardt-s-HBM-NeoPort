@@ -1,6 +1,8 @@
 package com.reinhardt.hbm.foundry;
 
 import com.reinhardt.hbm.item.BedrockOreFragments;
+import com.reinhardt.hbm.item.CokeBlockItem;
+import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.item.ScrapsItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
@@ -20,6 +22,11 @@ final class FoundryMaterialLookup {
         }
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+
+        List<FoundryMaterialStack> legacyCarbonMaterials = legacyCarbonMaterials(stack, id);
+        if (!legacyCarbonMaterials.isEmpty()) {
+            return legacyCarbonMaterials;
+        }
 
         List<FoundryMaterialStack> exactVanillaOreMaterials = exactVanillaOreSmeltingMaterials(id);
         if (!exactVanillaOreMaterials.isEmpty()) {
@@ -57,6 +64,42 @@ final class FoundryMaterialLookup {
         int amount = materialStack.amount() * materialStack.material().conversionOut()
                 / Math.max(1, materialStack.material().conversionIn());
         return List.of(new FoundryMaterialStack(target, amount));
+    }
+
+    /** Exact MAT_* to MAT_CARBON ratios used by the legacy crucible's auto-generated inputs. */
+    private static List<FoundryMaterialStack> legacyCarbonMaterials(ItemStack stack, ResourceLocation id) {
+        if (id == null || !id.getNamespace().equals("reinhardtshbm")) {
+            return List.of();
+        }
+
+        FoundryShape cokeShape = null;
+        String path = id.getPath();
+        if (path.equals("coke_coal") || path.equals("coke_lignite") || path.equals("coke_petroleum")) {
+            cokeShape = FoundryShape.INGOT; // legacy OreDict gem
+        } else if (path.equals("powder_coke") && stack.getItem() instanceof LegacyVariantItem) {
+            cokeShape = FoundryShape.DUST;
+        } else if (path.equals("block_coke") && stack.getItem() instanceof CokeBlockItem) {
+            cokeShape = FoundryShape.BLOCK;
+        }
+
+        if (cokeShape != null) {
+            // MAT_COALCOKE, MAT_PETCOKE and MAT_LIGCOKE all use conversion 4:3.
+            return carbon(cokeShape.q(3) / 4);
+        }
+
+        String fragmentMaterial = BedrockOreFragments.materialNameFromIndependentPath(path);
+        if (fragmentMaterial.equals("diamond")) {
+            // MAT_DIAMOND converts 1:1; one legacy fragment contains 8 quanta.
+            return carbon(FoundryShape.QUANTUM.q(8));
+        }
+        return List.of();
+    }
+
+    private static List<FoundryMaterialStack> carbon(int amount) {
+        FoundryMaterial carbon = FoundryMaterial.get("carbon");
+        return carbon == null || amount <= 0
+                ? List.of()
+                : List.of(new FoundryMaterialStack(carbon, amount));
     }
 
     private static List<FoundryMaterialStack> exactVanillaOreSmeltingMaterials(ResourceLocation id) {
@@ -192,7 +235,9 @@ final class FoundryMaterialLookup {
         String materialName = path[1];
         FoundryShape shape = switch (path[0]) {
             case "ingots" -> FoundryShape.INGOT;
+            case "gems" -> FoundryShape.INGOT;
             case "nuggets" -> FoundryShape.NUGGET;
+            case "tiny_dusts" -> FoundryShape.NUGGET;
             case "dusts", "powders" -> FoundryShape.DUST;
             case "plates" -> {
                 if (materialName.startsWith("cast_")) {
@@ -253,7 +298,10 @@ final class FoundryMaterialLookup {
             case "iron_nugget" -> stack("iron", FoundryShape.NUGGET);
             case "gold_nugget" -> stack("gold", FoundryShape.NUGGET);
             case "redstone" -> stack("redstone", FoundryShape.NUGGET);
-            case "coal", "charcoal" -> stack("coal", FoundryShape.INGOT);
+            case "coal" -> stack("coal", FoundryShape.INGOT);
+            // HBM 1.7.10 registers vanilla charcoal as exactly three carbon
+            // nuggets, rather than treating it as a full coal ingot.
+            case "charcoal" -> stack("carbon", FoundryShape.NUGGET, 3);
             default -> Optional.empty();
         };
     }

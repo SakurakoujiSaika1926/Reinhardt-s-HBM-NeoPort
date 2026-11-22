@@ -11,6 +11,8 @@ public final class HbmFluidDefinitions {
             definition(1, 2, "WATER", "water", 0x3333FF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|UNSIPHONABLE", "", ""),
             definition(60, 3, "HEAVYWATER", "heavywater", 0x00a0b0, 1, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
             definition(125, 4, "HEAVYWATER_HOT", "heavywater_hot", 0x4D007B, 1, 0, 0, HbmFluidSymbol.NONE, 600, "LIQUID|VISCOUS", "", ""),
+            // Metadata-only compatibility entry: HbmFluids maps this to minecraft:lava,
+            // preserving legacy HBM temperature/traits without registering another lava.
             definition(7, 5, "LAVA", "lava", 0xFF3300, 4, 0, 0, HbmFluidSymbol.NOWATER, 1200, "LIQUID|VISCOUS", "", ""),
             definition(2, 6, "STEAM", "steam", 0xe5e5e5, 3, 0, 0, HbmFluidSymbol.NONE, 100, "GASEOUS|UNSIPHONABLE", "", ""),
             definition(3, 7, "HOTSTEAM", "hotsteam", 0xE7D6D6, 4, 0, 0, HbmFluidSymbol.NONE, 300, "GASEOUS|UNSIPHONABLE", "", ""),
@@ -46,13 +48,13 @@ public final class HbmFluidDefinitions {
             definition(128, 26, "THORIUM_SALT", "thorium_salt", 0x7A5542, 2, 0, 3, HbmFluidSymbol.NONE, 800, "LIQUID|VISCOUS|CORROSIVE:65", "", ""),
             definition(129, 27, "THORIUM_SALT_HOT", "thorium_salt_hot", 0x3E3627, 2, 0, 3, HbmFluidSymbol.NONE, 1600, "LIQUID|VISCOUS|CORROSIVE:65", "", ""),
             definition(130, 28, "THORIUM_SALT_DEPLETED", "thorium_salt_depleted", 0x302D1C, 2, 0, 3, HbmFluidSymbol.NONE, 800, "LIQUID|VISCOUS|CORROSIVE:65", "", ""),
-            definition(38, 29, "HYDROGEN", "hydrogen", 0x4286f4, 3, 4, 0, HbmFluidSymbol.CROYGENIC, -260, "LIQUID|EVAP|FLAMMABLE:5000|COMBUSTIBLE:HIGH:10000", "", "0x4286f4/0xffffff"),
+            definition(38, 29, "HYDROGEN", "hydrogen", 0x4286f4, 3, 4, 0, HbmFluidSymbol.CROYGENIC, -260, "LIQUID|EVAP|FLAMMABLE:5000|COMBUSTIBLE:HIGH:10000|ROCKET:380:700000", "", "0x4286f4/0xffffff"),
             definition(8, 30, "DEUTERIUM", "deuterium", 0x0000FF, 3, 4, 0, HbmFluidSymbol.NONE, 20, "GASEOUS|FLAMMABLE:5000|COMBUSTIBLE:HIGH:10000", "", "0x0000FF/0xFFFFFF"),
             definition(9, 31, "TRITIUM", "tritium", 0x000099, 3, 4, 0, HbmFluidSymbol.RADIATION, 20, "GASEOUS|FLAMMABLE:5000|COMBUSTIBLE:HIGH:10000|RADIATION:0.001", "", "0x000099/0xE9FFAA"),
             definition(57, 32, "HELIUM3", "helium3", 0xFCF0C4, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0xFD631F/0xffffff"),
             definition(124, 33, "HELIUM4", "helium4", 0xE54B0A, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0xFD631F/0xffff00"),
             definition(39, 34, "OXYGEN", "oxygen", 0x98bdf9, 3, 0, 0, HbmFluidSymbol.CROYGENIC, -100, "LIQUID|EVAP", "", "0x98bdf9/0xffffff"),
-            definition(40, 35, "XENON", "xenon", 0xba45e8, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0x8C21FF/0x303030"),
+            definition(40, 35, "XENON", "xenon", 0xba45e8, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS|ROCKET:4200:80000", "", "0x8C21FF/0x303030"),
             definition(90, 36, "CHLORINE", "chlorine", 0xBAB572, 3, 0, 0, HbmFluidSymbol.OXIDIZER, 20, "GASEOUS|CORROSIVE:25", "", "0xBAB572/0x887B34"),
             definition(42, 37, "MERCURY", "mercury", 0x808080, 2, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|POISON:false:2", "", ""),
             definition(10, 38, "OIL", "oil", 0x020202, 2, 1, 0, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS|FLAMMABLE:10000", "0x424242", ""),
@@ -97,8 +99,8 @@ public final class HbmFluidDefinitions {
             definition(97, 77, "DIESEL_REFORM", "diesel_reform", 0xCDC3C6, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "0xFFC500", ""),
             definition(66, 78, "DIESEL_CRACK", "diesel_crack", 0xf2eed5, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:200000|COMBUSTIBLE:HIGH:450000", "0xFF2C2C", ""),
             definition(98, 79, "DIESEL_CRACK_REFORM", "diesel_crack_reform", 0xCDC3CC, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "0xFFC500", ""),
-            definition(22, 80, "KEROSENE", "kerosene", 0xffa5d2, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:300000|COMBUSTIBLE:AERO:1250000", "0xFF377D", ""),
-            definition(99, 81, "KEROSENE_REFORM", "kerosene_reform", 0xFFA5F3, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "0xFF377D", ""),
+            definition(22, 80, "KEROSENE", "kerosene", 0xffa5d2, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:300000|COMBUSTIBLE:AERO:1250000|ROCKET:308:981000", "0xFF377D", ""),
+            definition(99, 81, "KEROSENE_REFORM", "kerosene_reform", 0xFFA5F3, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|ROCKET:321:1564000", "0xFF377D", ""),
             definition(17, 82, "PETROIL", "petroil", 0x44413d, 1, 3, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:125000|COMBUSTIBLE:MEDIUM:300000", "0x2369F6", ""),
             definition(72, 83, "PETROIL_LEADED", "petroil_leaded", 0x44413d, 1, 3, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:125000|COMBUSTIBLE:MEDIUM:450000", "0x2331F6", ""),
             definition(46, 84, "GASOLINE", "gasoline", 0x445772, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:400000|COMBUSTIBLE:HIGH:1000000", "0x2F7747", ""),
@@ -175,7 +177,99 @@ public final class HbmFluidDefinitions {
             definition(123, 151, "SMOKE_POISON", "smoke_poison", 0x808080, 0, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS|NOCON|NOID", "", ""),
             definition(132, 152, "PHEROMONE", "pheromone", 0x5FA6E8, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
             definition(133, 153, "PHEROMONE_M", "pheromone_m", 0x48C9B0, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
-            definition(89, 154, "HYDRAZINE", "hydrazine", 0x31517D, 2, 3, 2, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:500000|COMBUSTIBLE:HIGH:1250000|CORROSIVE:30|ROCKET:210:277810", "0x31517D", "")
+            definition(89, 154, "HYDRAZINE", "hydrazine", 0x31517D, 2, 3, 2, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:500000|COMBUSTIBLE:HIGH:1250000|CORROSIVE:30|ROCKET:210:600000", "0x31517D", ""),
+
+            // Space-travel atmosphere and sea fluids. Their source meta-order indices
+            // (47, 128 and 139-146) are already occupied by the port's established
+            // storage ids. They are therefore recorded by field/name, while these free
+            // append-only storage ids avoid reinterpreting existing tank NBT or creating
+            // duplicate registry entries at bootstrap.
+            definition(167, 155, "NITROGEN", "nitrogen", 0xB3C6D2, 1, 0, 0, HbmFluidSymbol.CROYGENIC, -90, "LIQUID|EVAP", "", ""),
+            definition(168, 156, "BROMINE", "bromine", 0xAF2214, 2, 0, 1, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS|CORROSIVE:10", "", ""),
+            definition(169, 157, "EARTHAIR", "earthair", 0xD1CEEE, 0, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS", "", "0xC3BEE8/0xFFFFFF"),
+            definition(170, 158, "DUNAAIR", "dunaair", 0xD4704E, 3, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS|POISON:false:1", "", "0xCF5B34/0xFFFFFF"),
+            definition(171, 159, "EVEAIR", "eveair", 0xDCABF8, 4, 0, 0, HbmFluidSymbol.OXIDIZER, 20, "GASEOUS|CORROSIVE:25|POISON:true:1", "", "0x8C21FF/0xFFFFFF"),
+            definition(172, 160, "JOOLGAS", "joolgas", 0x96B596, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0x78B878/0xFF8400"),
+            definition(173, 161, "SARNUSGAS", "sarnusgas", 0xE47D5C, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0xB56847/0xFF8400"),
+            definition(174, 162, "UGAS", "ugas", 0x718C9A, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0x5099BF/0xFF8400"),
+            definition(175, 163, "NGAS", "ngas", 0xA37BA3, 0, 0, 0, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS", "", "0xBE92E0/0xFF8400"),
+            definition(176, 164, "TEKTOAIR", "tektoair", 0x245F46, 4, 2, 0, HbmFluidSymbol.OXIDIZER, 20, "GASEOUS|POISON:true:1|FLAMMABLE:30000", "", "0x388C69/0x303030"),
+            definition(207, 165, "CCL", "ccl", 0x0C3B2F, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|CORROSIVE:10", "", ""),
+
+            // These four liquids/gases are direct dependencies of the source-space
+            // dimensions: Mun/Minmus/Ike brine reserves, Eve's bedrock acid and
+            // Tekto's crude-oil reserve.  Keep them append-only for the same
+            // save-compatibility reason as the atmosphere entries above.
+            definition(208, 166, "BRINE", "brine", 0xD1A73E, 3, 3, 3, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS", "", ""),
+            definition(209, 167, "KMnO4", "kmno4", 0x560046, 4, 0, 0, HbmFluidSymbol.ACID, 20, "LIQUID|CORROSIVE:15|POISON:true:1", "", ""),
+            definition(210, 168, "HGAS", "hgas", 0x999368, 0, 0, 0, HbmFluidSymbol.ACID, 20, "GASEOUS|CORROSIVE:120", "", ""),
+            definition(211, 169, "TCRUDE", "tcrude", 0x051914, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
+
+            // Missing dependencies discovered while restoring Laythe fauna.
+            // They must remain append-only: previous releases have already
+            // written the old-id range 0–211 into tank NBT.
+            definition(212, 170, "HCL", "hcl", 0x00D452, 3, 0, 3, HbmFluidSymbol.ACID, 20, "LIQUID|CORROSIVE:30", "", ""),
+            definition(213, 171, "SCUTTERBLOOD", "scutterblood", 0x6C166C, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS|DELICIOUS", "", ""),
+
+            // Fluids.ARGON and Fluids.KRYPTON are the two source alternatives
+            // for ass.exstainlessbeam.  They were registered in 1.7.10 with
+            // exactly these colours, cryogenic symbol, gaseous trait and gas-tank
+            // palettes.  New save ids are appended rather than reusing the old
+            // numeric positions, which are already occupied in released worlds.
+            definition(214, 172, "ARGON", "argon", 0xFD70D0, 0, 0, 0, HbmFluidSymbol.CROYGENIC, 20, "GASEOUS", "", "0xFD70D0/0x303030"),
+            definition(215, 173, "KRYPTON", "krypton", 0x9AC6E6, 0, 0, 0, HbmFluidSymbol.CROYGENIC, 20, "GASEOUS", "", "0x9AC6E6/0x303030"),
+
+            // Space-travel coffee fluid, appended to preserve all previously saved fluid ids.
+            definition(216, 174, "COFFEE", "coffee", 0x57493D, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+
+            // Dairy reformer outputs from the 1.7.10 space branch. Vanilla milk
+            // remains minecraft:milk_bucket and is consumed directly as an item.
+            definition(217, 175, "EMILK", "emilk", 0xCFCFCF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+            definition(218, 176, "CMILK", "cmilk", 0xCFCFCF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+            definition(219, 177, "CREAM", "cream", 0xCFCFCF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+
+            // Routing metadata for NeoForge's opt-in minecraft:milk fluid.
+            // This is vanilla milk, not a registered HBM fluid or bucket.
+            definition(220, 178, "MILK", "milk", 0xF0F0F0, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|NOCON|NO_FORGE", "", ""),
+
+            // Additional 1.7.10 space-branch fluids. Keep registry/storage IDs
+            // append-only: existing saves already use every ID through 220.
+            definition(221, 179, "AMMONIA", "ammonia", 0x00A0F7, 2, 0, 1, HbmFluidSymbol.ASPHYXIANT, 20, "GASEOUS|POISON:true:4", "", ""),
+            definition(222, 180, "AQUEOUS_COPPER", "aqueous_copper", 0x4CC2A2, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS", "", ""),
+            definition(223, 181, "AQUEOUS_NICKEL", "aqueous_nickel", 0xDACEBA, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
+            definition(224, 182, "BLOODGAS", "bloodgas", 0x591000, 3, 1, 1, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:1000000|COMBUSTIBLE:AERO:2500000", "0x591000", ""),
+            definition(225, 183, "CBENZ", "cbenz", 0x91C6BB, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
+            definition(226, 184, "CHLOROETHANE", "chloroethane", 0xBBA9A0, 2, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS", "", ""),
+            definition(227, 185, "CHLOROMETHANE", "chloromethane", 0xD3CF9E, 2, 4, 0, HbmFluidSymbol.NONE, 20, "GASEOUS|CORROSIVE:15|FLAMMABLE:50000", "", ""),
+            definition(228, 186, "CONGLOMERA", "conglomera", 0x364D47, 0, 0, 2, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS", "", ""),
+            definition(229, 187, "COPPERSULFATE", "coppersulfate", 0x55E5CF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS", "", ""),
+            definition(230, 188, "DICYANOACETYLENE", "dicyanoacetylene", 0x675A9F, 1, 2, 1, HbmFluidSymbol.NONE, 20, "GASEOUS|FLAMMABLE:4000000", "", ""),
+            definition(231, 189, "ELBOWGREASE", "elbowgrease", 0xCBC433, 1, 3, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:600000", "0xCBC433", ""),
+            definition(232, 190, "FLUORINE", "fluorine", 0xC5C539, 4, 4, 4, HbmFluidSymbol.OXIDIZER, 20, "GASEOUS|CORROSIVE:40|POISON:true:1|FLAMMABLE:10000", "", ""),
+            definition(233, 191, "GAS_WATZ", "gas_watz", 0x86653E, 4, 0, 3, HbmFluidSymbol.ACID, 2500, "GASEOUS|NOCON|NOID|ROCKET:1200:700000", "", ""),
+            definition(234, 192, "GASEOUS_PLUTONIUM_BROMIDE", "gaseous_plutonium_bromide", 0x4C4C4C, 0, 0, 0, HbmFluidSymbol.NONE, 2600, "GASEOUS|NOCON|NOID|ROCKET:2000:700000", "", ""),
+            definition(235, 193, "GASEOUS_SCHRABIDIUM_BROMIDE", "gaseous_schrabidium_bromide", 0x006B6B, 0, 0, 0, HbmFluidSymbol.NONE, 3000, "GASEOUS|NOCON|NOID|ROCKET:3000:700000", "", ""),
+            definition(236, 194, "GASEOUS_THORIUM_BROMIDE", "gaseous_thorium_bromide", 0x7A5542, 0, 0, 0, HbmFluidSymbol.NONE, 2300, "GASEOUS|NOCON|NOID|ROCKET:1300:700000", "", ""),
+            definition(237, 195, "GASEOUS_URANIUM_BROMIDE", "gaseous_uranium_bromide", 0xD1CEBE, 0, 0, 0, HbmFluidSymbol.NONE, 2500, "GASEOUS|NOCON|NOID|ROCKET:1500:700000", "", ""),
+            definition(238, 196, "HALOLIGHT", "halolight", 0xB6F9CF, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", ""),
+            definition(239, 197, "HONEY", "honey", 0xD99A02, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+            definition(240, 198, "HTCO4", "htco4", 0x675454, 1, 3, 0, HbmFluidSymbol.RADIATION, 20, "LIQUID|CORROSIVE:10|RADIATION:0.5", "", ""),
+            definition(241, 199, "LITHCARBONATE", "lithcarbonate", 0xD1CEBE, 0, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS", "", ""),
+            definition(242, 200, "LITHYDRO", "lithydro", 0xD1CEBE, 0, 0, 0, HbmFluidSymbol.NONE, 20, "GASEOUS", "", ""),
+            definition(243, 201, "MAGMA", "magma", 0xFF3300, 3, 3, 3, HbmFluidSymbol.NONE, 20, "LIQUID|VISCOUS", "", ""),
+            definition(244, 202, "METHANOL", "methanol", 0x88739F, 3, 4, 0, HbmFluidSymbol.NONE, 20, "GASEOUS|LIQUID|FLAMMABLE:400000|COMBUSTIBLE:HIGH:600000", "", ""),
+            definition(245, 203, "MINSOL", "minsol", 0xFADF6A, 3, 0, 3, HbmFluidSymbol.ACID, 20, "LIQUID|CORROSIVE:10", "", ""),
+            definition(246, 204, "NEON", "neon", 0xF1F600, 0, 0, 0, HbmFluidSymbol.CROYGENIC, 20, "GASEOUS", "", "0xF1F600/0x303030"),
+            definition(247, 205, "NMASS", "nmass", 0x53A9F4, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|CORROSIVE:10|POISON:true:0|RADIATION:0.04", "", ""),
+            definition(248, 206, "NMASSTETRANOL", "nmasstetranol", 0xF1DB0F, 1, 3, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:1000000|CORROSIVE:70|POISON:true:0|RADIATION:0.01", "0xF1DB0F", ""),
+            definition(249, 207, "POLYTHYLENE", "polythylene", 0x35302E, 1, 2, 0, HbmFluidSymbol.NONE, 20, "LIQUID|FLAMMABLE:50000", "", ""),
+            definition(250, 208, "SMILK", "smilk", 0xF5DEE4, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+            definition(251, 209, "SUPERHEATED_HYDROGEN", "superheated_hydrogen", 0xE39393, 0, 0, 0, HbmFluidSymbol.NONE, 2200, "GASEOUS|NOCON|NOID|ROCKET:900:700000", "", ""),
+            definition(252, 210, "TEA", "tea", 0x76523C, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID|DELICIOUS", "", ""),
+            definition(253, 211, "THORIUM_BROMIDE", "thorium_bromide", 0x7A5542, 0, 0, 0, HbmFluidSymbol.NONE, 200, "LIQUID|VISCOUS|CORROSIVE:65|RADIATION:0.1", "", ""),
+            definition(254, 212, "TITANIUM_TETRACHLORIDE", "titanium_tetrachloride", 0xDBF796, 3, 0, 2, HbmFluidSymbol.NOWATER, 20, "LIQUID", "0xE1E549", ""),
+            definition(255, 213, "URANIUM_BROMIDE", "uranium_bromide", 0xD1CEBE, 0, 0, 0, HbmFluidSymbol.NONE, 200, "LIQUID|VISCOUS|CORROSIVE:65|RADIATION:0.1", "", ""),
+            definition(256, 214, "VINYL", "vinyl", 0xA2A2A2, 0, 0, 0, HbmFluidSymbol.NONE, 20, "LIQUID", "", "")
     );
 
     private HbmFluidDefinitions() {

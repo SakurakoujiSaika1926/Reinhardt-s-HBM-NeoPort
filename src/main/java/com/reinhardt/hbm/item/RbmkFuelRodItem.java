@@ -36,6 +36,10 @@ public class RbmkFuelRodItem extends Item {
             "mea",
             "hea241",
             "hea242",
+            "bk247",
+            "lecm",
+            "mecm",
+            "hecm",
             "men",
             "hen",
             "mox",
@@ -226,6 +230,7 @@ public class RbmkFuelRodItem extends Item {
             case SIGMOID -> fuel.reactivity() / (1.0D + Math.pow(Math.E, -(flux - 50.0D) / 10.0D));
             case SQUARE_ROOT -> Math.sqrt(flux) * fuel.reactivity() / 10.0D;
             case LINEAR -> flux / 100.0D * fuel.reactivity();
+            case SLOW_LINEAR -> Math.sqrt(2.0D * flux + 30.0D) / 10.0D * fuel.reactivity() / 2.5D;
             case QUADRATIC -> flux * flux / 10000.0D * fuel.reactivity();
             case EXPERIMENTAL -> flux * (Math.sin(flux) + 1.0D) * fuel.reactivity();
         };
@@ -238,6 +243,7 @@ public class RbmkFuelRodItem extends Item {
             case BOOSTED_SLOPE -> enrichment + Math.sin((enrichment - 1.0D) * (enrichment - 1.0D) * Math.PI);
             case RAISING_SLOPE -> enrichment + (Math.sin(enrichment * Math.PI) / 2.0D);
             case GENTLE_SLOPE -> enrichment + (Math.sin(enrichment * Math.PI) / 3.0D);
+            case CF_SLOPE -> enrichment + Math.sin(enrichment * Math.PI) * 1.4D;
         };
     }
 
@@ -428,6 +434,7 @@ public class RbmkFuelRodItem extends Item {
             case SIGMOID -> "%2$s / (1 + e^(-(%1$s - 50) / 10))";
             case SQUARE_ROOT -> "sqrt(%1$s) * %2$s / 10";
             case LINEAR -> "%1$s / 100 * %2$s";
+            case SLOW_LINEAR -> "sqrt(2 * %1$s + 30) / 10 * %2$s / 2.5";
             case QUADRATIC -> "%1$s² / 10000 * %2$s";
             case EXPERIMENTAL -> "%1$s * (sin(%1$s) + 1) * %2$s";
         };
@@ -455,6 +462,7 @@ public class RbmkFuelRodItem extends Item {
 
     private enum BurnFunction {
         PASSIVE("SAFE / PASSIVE"),
+        SLOW_LINEAR("MEDIUM / SLOW LINEAR"),
         LOG_TEN("MEDIUM / LOGARITHMIC"),
         PLATEU("SAFE / EULER"),
         ARCH("DANGEROUS / NEGATIVE-QUADRATIC"),
@@ -480,6 +488,7 @@ public class RbmkFuelRodItem extends Item {
         RAISING_SLOPE,
         BOOSTED_SLOPE,
         GENTLE_SLOPE,
+        CF_SLOPE,
         STATIC
     }
 
@@ -568,6 +577,10 @@ public class RbmkFuelRodItem extends Item {
             new Fuel("mea", "Medium Enriched Americium", 100_000_000D, 35D, 20D, BurnFunction.ARCH).heat(1.75D).melt(2386D),
             new Fuel("hea241", "Highly Enriched Americium-241", 100_000_000D, 65D, 15D, BurnFunction.SQUARE_ROOT).heat(1.85D).melt(2386D).neutrons(NeutronType.FAST, NeutronType.FAST),
             new Fuel("hea242", "Highly Enriched Americium-242", 100_000_000D, 45D, 0D, BurnFunction.LINEAR).heat(2D).melt(2386D),
+            new Fuel("bk247", "Highly Enriched Berkelium-247", 100_000_000D, 50D, 0D, BurnFunction.LINEAR).heat(2D).melt(2993D),
+            new Fuel("lecm", "Low Enriched Curium-245", 30_000_000D, 20D, 5D, BurnFunction.SLOW_LINEAR).deplete(DepletionFunction.CF_SLOPE).heat(1.25D).melt(1340D).diffusion(0.4D),
+            new Fuel("mecm", "Medium Enriched Curium-245", 27_000_000D, 30D, 10D, BurnFunction.SLOW_LINEAR).deplete(DepletionFunction.CF_SLOPE).heat(1.25D).melt(1720D).diffusion(0.3D),
+            new Fuel("hecm", "Highly Enriched Curium-245", 24_000_000D, 60D, 25D, BurnFunction.SLOW_LINEAR).deplete(DepletionFunction.CF_SLOPE).heat(1.3D).melt(1880D).diffusion(0.3D),
             new Fuel("men", "Medium Enriched Neptunium", 100_000_000D, 30D, 0D, BurnFunction.SQUARE_ROOT).deplete(DepletionFunction.RAISING_SLOPE).heat(0.75D).melt(2800D).neutrons(NeutronType.ANY, NeutronType.FAST),
             new Fuel("hen", "Highly Enriched Neptunium", 100_000_000D, 40D, 0D, BurnFunction.SQUARE_ROOT).melt(2800D).neutrons(NeutronType.FAST, NeutronType.FAST),
             new Fuel("mox", "MOX", 100_000_000D, 40D, 0D, BurnFunction.LOG_TEN).deplete(DepletionFunction.RAISING_SLOPE).melt(2815D),

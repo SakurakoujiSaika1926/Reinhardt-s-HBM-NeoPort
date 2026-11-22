@@ -24,6 +24,8 @@ import com.reinhardt.hbm.registry.HbmParticleTypes;
 import com.reinhardt.hbm.network.HbmNetwork;
 import com.reinhardt.hbm.registry.HbmConditionSerializers;
 import com.reinhardt.hbm.registry.HbmChunkTickets;
+import com.reinhardt.hbm.registry.HbmChunkGenerators;
+import com.reinhardt.hbm.registry.HbmBiomeSources;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import com.reinhardt.hbm.registry.HbmWorldgenFeatures;
@@ -32,12 +34,14 @@ import com.reinhardt.hbm.registry.HbmBiomeModifierSerializers;
 import com.reinhardt.hbm.registry.LegacyHbmContent;
 import com.reinhardt.hbm.registry.PortStatus;
 import com.reinhardt.hbm.worldgen.structure.HbmLegacyScatterStructure;
+import com.reinhardt.hbm.worldgen.structure.HbmLegacyStructureSelection;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,11 +52,15 @@ public class ReinhardtsHBM {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public ReinhardtsHBM(IEventBus modEventBus) {
+        // Reuse NeoForge's optional extension of the vanilla milk bucket so
+        // machines and fluid pipes can exchange minecraft:milk directly.
+        NeoForgeMod.enableMilkFluid();
         modEventBus.addListener(HbmNetwork::register);
         modEventBus.addListener(HbmChunkTickets::register);
         modEventBus.addListener((FMLCommonSetupEvent event) ->
                 event.enqueueWork(() -> {
                     HbmLegacyScatterStructure.validateTemplates();
+                    HbmLegacyStructureSelection.validateTemplates();
                     LegacyDispenserBehaviors.register();
                 }));
         if (ModList.get().isLoaded("create")) {
@@ -77,6 +85,18 @@ public class ReinhardtsHBM {
         if (ModList.get().isLoaded("curios")) {
             PortableCrateCuriosIntegration.register();
         }
+        if (ModList.get().isLoaded("ae2")) {
+            try {
+                Class<?> ae2Integration = Class.forName(
+                        "com.reinhardt.hbm.integration.ae2.Ae2MeAssemblyPatternIntegration",
+                        true,
+                        getClass().getClassLoader()
+                );
+                ae2Integration.getMethod("register", IEventBus.class).invoke(null, modEventBus);
+            } catch (ReflectiveOperationException | LinkageError exception) {
+                LOGGER.warn("AE2 is present, but the optional ME Assembly Pattern Provider integration is unavailable. HBM will continue without it.", exception);
+            }
+        }
         ModLoadingContext.get().getActiveContainer().registerConfig(ModConfig.Type.COMMON, HbmConfig.SPEC);
         ModLoadingContext.get().getActiveContainer().registerConfig(ModConfig.Type.CLIENT, HbmClientConfig.SPEC);
 
@@ -96,6 +116,8 @@ public class ReinhardtsHBM {
         LegacyItemComponents.register(modEventBus);
         HbmConditionSerializers.register(modEventBus);
         HbmSoundEvents.register(modEventBus);
+        HbmBiomeSources.register(modEventBus);
+        HbmChunkGenerators.register(modEventBus);
         HbmWorldgenFeatures.register(modEventBus);
         HbmWorldgenStructures.register(modEventBus);
         HbmBiomeModifierSerializers.register(modEventBus);

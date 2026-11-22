@@ -1,5 +1,7 @@
 package com.reinhardt.hbm.item;
 
+import com.reinhardt.hbm.block.PlanetaryFluidReserveBlock;
+import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.integration.createdieselgenerators.HbmCreateDieselGeneratorsOilCompat;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.ChatFormatting;
@@ -282,7 +284,7 @@ public class OilDetectorItem extends Item {
         queue.offer(start.immutable());
         visited.add(start.immutable());
 
-        long oilBlocks = 0L;
+        long estimatedOil = 0L;
         boolean limited = false;
         while (!queue.isEmpty()) {
             BlockPos current = queue.poll();
@@ -295,7 +297,9 @@ public class OilDetectorItem extends Item {
                 continue;
             }
             if (isShallowOilDeposit(state)) {
-                oilBlocks++;
+                estimatedOil += isTektoOilDeposit(state)
+                        ? HbmConfig.TEKTO_OIL_PER_DEPOSIT.get()
+                        : SHALLOW_OIL_ESTIMATED_MB_PER_DEPOSIT;
             }
 
             if (visited.size() >= SHALLOW_OIL_SCAN_NODE_LIMIT) {
@@ -319,17 +323,25 @@ public class OilDetectorItem extends Item {
                 }
             }
         }
-        return new ShallowOilEstimate(oilBlocks * SHALLOW_OIL_ESTIMATED_MB_PER_DEPOSIT, limited);
+        return new ShallowOilEstimate(estimatedOil, limited);
     }
 
     private static boolean isShallowOilDeposit(BlockState state) {
-        return state.is(HbmBlocks.ORE_OIL.get()) || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get());
+        return state.is(HbmBlocks.ORE_OIL.get())
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL.get())
+                || isTektoOilDeposit(state);
+    }
+
+    private static boolean isTektoOilDeposit(BlockState state) {
+        return state.getBlock() instanceof PlanetaryFluidReserveBlock reserve
+                && reserve.reserveKind() == PlanetaryFluidReserveBlock.ReserveKind.TEKTO_CRUDE;
     }
 
     private static boolean isShallowSearchBlock(BlockState state) {
         return isShallowOilDeposit(state)
                 || state.is(HbmBlocks.ORE_OIL_EMPTY.get())
-                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get());
+                || state.is(HbmBlocks.ORE_DEEPSLATE_OIL_EMPTY.get())
+                || state.is(HbmBlocks.ORE_TEKTO_EMPTY.get());
     }
 
     private static boolean isBedrockOilDeposit(BlockState state) {

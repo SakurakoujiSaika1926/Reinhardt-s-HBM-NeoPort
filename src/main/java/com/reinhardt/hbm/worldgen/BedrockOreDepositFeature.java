@@ -2,10 +2,12 @@ package com.reinhardt.hbm.worldgen;
 
 import com.mojang.serialization.Codec;
 import com.reinhardt.hbm.config.HbmConfig;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.fluid.HbmFluidStack;
 import com.reinhardt.hbm.item.BedrockOreBaseItem;
+import com.reinhardt.hbm.item.CelestialBedrockOres;
 import com.reinhardt.hbm.item.BedrockOreItem;
-import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.item.LegacyBedrockOreStageItem;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmItems;
 import net.minecraft.core.BlockPos;
@@ -22,6 +24,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+import java.util.List;
 
 public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> {
     private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -46,28 +50,65 @@ public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> 
         }
         RandomSource random = context.random();
         int spawnRate = Math.max(1, HbmConfig.BEDROCK_ORE_SPAWN_RATE.get());
+        BlockPos origin = context.origin();
+        CelestialBedrockOres.Body body = level.getLevel() == null
+                ? CelestialBedrockOres.Body.KERBIN
+                : CelestialBedrockOres.bodyFor(level.getLevel());
+
+        if (nether) {
+            if (random.nextInt(spawnRate) != 0) {
+                return false;
+            }
+            ItemStack resource = weightedNetherResource(random);
+            BlockPos center = randomCenter(origin, random);
+            return generateBedrockOre(level, center.getX(), center.getZ(), random, true, resource,
+                    HbmFluidStack.EMPTY, 1, netherResourceColor(resource));
+        }
+
+        if (body == CelestialBedrockOres.Body.KERBIN) {
+            if (HbmConfig.NEW_BEDROCK_ORES.get()) {
+                if (random.nextInt(spawnRate) != 0) {
+                    return false;
+                }
+                BlockPos center = randomCenter(origin, random);
+                double density = BedrockOreBaseItem.getAverageOreLevel(center.getX(), center.getZ());
+                return generateBedrockOre(level, center.getX(), center.getZ(), random, false,
+                        new ItemStack(HbmItems.BEDROCK_ORE_BASE.get()), boreFluid(density), boreTier(density), 0xD78A16);
+            }
+
+            // Legacy 1.7.10 classic mode selected the weighted resource before selecting x/z.
+            if (random.nextInt(3) != 0) {
+                return false;
+            }
+            ClassicOre resource = weightedClassicResource(random);
+            if (resource == null) {
+                return false;
+            }
+            BlockPos center = randomCenter(origin, random);
+            return generateBedrockOre(level, center.getX(), center.getZ(), random, false, resource.stack(),
+                    resource.fluid(), resource.tier(), resource.color());
+        }
+
+        // Keep the space-travel branch's per-body composition separate from the non-space 1.7.10 system.
         if (random.nextInt(spawnRate) != 0) {
             return false;
         }
-
-        BlockPos origin = context.origin();
-        // 1.7.10 places deposits in the central two-by-two area of each generated chunk.
-        int centerX = origin.getX() + random.nextInt(2) + 8;
-        int centerZ = origin.getZ() + random.nextInt(2) + 8;
-        boolean placed = generateBedrockOre(level, centerX, centerZ, random, nether);
-        return placed;
+        BlockPos center = randomCenter(origin, random);
+        double density = CelestialBedrockOres.averageOreLevel(level.getSeed(), body, center.getX(), center.getZ());
+        return generateBedrockOre(level, center.getX(), center.getZ(), random, false,
+                new ItemStack(HbmItems.BEDROCK_ORE_BASE.get()), boreFluid(density), boreTier(density), 0xD78A16);
     }
 
-    private static boolean generateBedrockOre(WorldGenLevel level, int centerX, int centerZ, RandomSource random, boolean nether) {
+    private static BlockPos randomCenter(BlockPos origin, RandomSource random) {
+        // 1.7.10 places deposits in the central two-by-two area of each generated chunk.
+        return new BlockPos(origin.getX() + random.nextInt(2) + 8, origin.getY(),
+                origin.getZ() + random.nextInt(2) + 8);
+    }
+
+    private static boolean generateBedrockOre(WorldGenLevel level, int centerX, int centerZ, RandomSource random,
+                                               boolean nether, ItemStack resource, HbmFluidStack acid, int tier, int color) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean placed = false;
-        double density = BedrockOreBaseItem.getAverageOreLevel(centerX, centerZ);
-        ItemStack resource = nether
-                ? weightedNetherResource(random)
-                : new ItemStack(HbmItems.BEDROCK_ORE_BASE.get());
-        HbmFluidStack acid = nether ? HbmFluidStack.EMPTY : boreFluid(density);
-        int tier = nether ? 1 : boreTier(density);
-        int color = netherResourceColor(resource);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int x = centerX + dx;
@@ -98,7 +139,7 @@ public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     private static void generateHostRock(WorldGenLevel level, int centerX, int centerZ, boolean nether) {
-        Block hostRock = nether ? Blocks.NETHERRACK : Blocks.DEEPSLATE;
+        Block hostRock = nether ? HbmBlocks.STONE_DEPTH_NETHER.get() : Blocks.DEEPSLATE;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minY = level.getMinBuildHeight();
         for (int x = centerX - 3; x <= centerX + 3; x++) {
@@ -110,9 +151,9 @@ public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> 
                     }
                     pos.set(x, y, z);
                     BlockState state = level.getBlockState(pos);
-                    boolean replace = dy < 3 || state.is(Blocks.BEDROCK);
-                    if (replace && (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)
-                            || state.is(Blocks.BEDROCK) || state.is(Blocks.NETHERRACK))) {
+                    boolean legacyStone = state.is(Blocks.STONE)
+                            || (!nether && state.is(Blocks.DEEPSLATE));
+                    if ((dy < 3 && legacyStone) || state.is(Blocks.BEDROCK)) {
                         level.setBlock(pos, hostRock.defaultBlockState(), SET_FLAGS);
                     }
                 }
@@ -136,6 +177,53 @@ public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> 
             return new ItemStack(item("powder_fire"), 4);
         }
         return new ItemStack(Items.QUARTZ, 4);
+    }
+
+    private static ClassicOre weightedClassicResource(RandomSource random) {
+        List<ClassicOre> ores = classicResources();
+        int totalWeight = ores.stream().mapToInt(ore -> HbmConfig.bedrockOreClassicWeight(ore.weightId())).sum();
+        if (totalWeight <= 0) {
+            return null;
+        }
+        int roll = random.nextInt(totalWeight);
+        for (ClassicOre ore : ores) {
+            roll -= HbmConfig.bedrockOreClassicWeight(ore.weightId());
+            if (roll < 0) {
+                return ore;
+            }
+        }
+        return null;
+    }
+
+    private static List<ClassicOre> classicResources() {
+        HbmFluidStack sulfuric = new HbmFluidStack(HbmFluids.byName("sulfuric_acid").orElse(HbmFluids.none()), 500);
+        HbmFluidStack peroxide = new HbmFluidStack(HbmFluids.byName("peroxide").orElse(HbmFluids.none()), 500);
+        return List.of(
+                classicOre("iron", LegacyBedrockOreStageItem.Type.IRON, 1, HbmFluidStack.EMPTY),
+                classicOre("copper", LegacyBedrockOreStageItem.Type.COPPER, 1, HbmFluidStack.EMPTY),
+                classicOre("borax", LegacyBedrockOreStageItem.Type.BORAX, 3, sulfuric),
+                classicOre("chlorocalcite", LegacyBedrockOreStageItem.Type.CHLOROCALCITE, 3, sulfuric),
+                classicOre("asbestos", LegacyBedrockOreStageItem.Type.ASBESTOS, 2, HbmFluidStack.EMPTY),
+                classicOre("niobium", LegacyBedrockOreStageItem.Type.NIOBIUM, 2, peroxide),
+                classicOre("neodymium", LegacyBedrockOreStageItem.Type.NEODYMIUM, 3, peroxide),
+                classicOre("titanium", LegacyBedrockOreStageItem.Type.TITANIUM, 2, sulfuric),
+                classicOre("tungsten", LegacyBedrockOreStageItem.Type.TUNGSTEN, 2, peroxide),
+                classicOre("gold", LegacyBedrockOreStageItem.Type.GOLD, 1, HbmFluidStack.EMPTY),
+                classicOre("uranium", LegacyBedrockOreStageItem.Type.URANIUM, 4, sulfuric),
+                classicOre("thorium", LegacyBedrockOreStageItem.Type.THORIUM232, 4, sulfuric),
+                classicOre("fluorite", LegacyBedrockOreStageItem.Type.FLUORITE, 1, HbmFluidStack.EMPTY),
+                new ClassicOre("coal", new ItemStack(Items.COAL, 8), HbmFluidStack.EMPTY, 0x202020, 1),
+                new ClassicOre("niter", new ItemStack(HbmItems.NITER.get(), 4), peroxide, 0x808080, 2),
+                new ClassicOre("redstone", new ItemStack(Items.REDSTONE, 4), HbmFluidStack.EMPTY, 0xD01010, 1),
+                new ClassicOre("emerald", new ItemStack(Items.EMERALD, 4), HbmFluidStack.EMPTY, 0x3FDD85, 1),
+                new ClassicOre("rare_earth", HbmItems.variantStack(HbmItems.CHUNK_ORE_ITEMS, "rare"), peroxide, 0x8F9999, 2),
+                new ClassicOre("bauxite", new ItemStack(HbmBlocks.STONE_RESOURCE_BAUXITE.get(), 2), HbmFluidStack.EMPTY, 0xEF7213, 1)
+        );
+    }
+
+    private static ClassicOre classicOre(String weightId, LegacyBedrockOreStageItem.Type type, int tier, HbmFluidStack fluid) {
+        return new ClassicOre(weightId,
+                LegacyBedrockOreStageItem.stackFor(HbmItems.ORE_BEDROCK.get(), type), fluid, type.color(), tier);
     }
 
     private static int netherResourceColor(ItemStack resource) {
@@ -179,5 +267,8 @@ public class BedrockOreDepositFeature extends Feature<NoneFeatureConfiguration> 
 
     private static Item item(String path) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("reinhardtshbm", path));
+    }
+
+    private record ClassicOre(String weightId, ItemStack stack, HbmFluidStack fluid, int color, int tier) {
     }
 }

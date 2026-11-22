@@ -3,10 +3,13 @@ package com.reinhardt.hbm.block;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.ClientRenderNeighborSnapshot;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.ReinhardtsHBM;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -24,9 +27,13 @@ import net.minecraft.world.phys.shapes.Shapes;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class LargeMachineBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Blocks already reported once for rejecting the synthetic placement context. */
+    private static final Set<Block> REPORTED_REPLACEMENT_FAILURES =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Footprint footprint;
     private final VoxelShape shape;
     private final OffsetMapper offsetMapper;
@@ -146,6 +153,81 @@ public class LargeMachineBlock extends Block {
         return List.copyOf(positions);
     }
 
+    /**
+     * Moves a machine along its forward axis so its nearest occupied edge is
+     * on the same depth plane as the block targeted by the placer. The
+     * supplied positions must be the machine's actual occupied positions for
+     * {@code corePos}.
+     */
+    public static BlockPos alignCoreEdgeToTarget(BlockPos corePos, Direction facing,
+                                                 BlockPos targetedBlock, Iterable<BlockPos> occupiedPositions) {
+        Direction awayFromPlayer = facing.getOpposite();
+        if (!awayFromPlayer.getAxis().isHorizontal()) {
+            return corePos;
+        }
+
+        int nearestProjection = Integer.MAX_VALUE;
+        for (BlockPos occupied : occupiedPositions) {
+            nearestProjection = Math.min(nearestProjection, projection(occupied, awayFromPlayer));
+        }
+        if (nearestProjection == Integer.MAX_VALUE) {
+            return corePos;
+        }
+
+        int targetProjection = projection(targetedBlock, awayFromPlayer);
+        return corePos.relative(awayFromPlayer, targetProjection - nearestProjection);
+    }
+
+    /**
+     * Aimed-at block is the explicit placement edge anchor. This is the only
+     * occupied cell allowed to replace a non-replaceable block; all other
+     * machine cells must remain clear.
+     */
+    public static boolean canReplaceForMachinePlacement(BlockGetter level, BlockPos pos,
+                                                        BlockPlaceContext context) {
+        if (pos.equals(BlockPos.containing(context.getClickLocation()))) {
+            return true;
+        }
+        BlockState state = level.getBlockState(pos);
+        try {
+            return state.canBeReplaced(context);
+        } catch (RuntimeException exception) {
+            // Another mod's canBeReplaced is not written to expect a synthetic
+            // placement context, and a failure there must not take a server
+            // tick or the client renderer down. Report it once and treat the
+            // cell as occupied so placement simply refuses.
+            reportForeignReplacementFailure(state, exception);
+            return false;
+        }
+    }
+
+    private static void reportForeignReplacementFailure(BlockState state, RuntimeException exception) {
+        Block block = state.getBlock();
+        if (REPORTED_REPLACEMENT_FAILURES.add(block)) {
+            ReinhardtsHBM.LOGGER.warn(
+                    "A {} block rejected HBM's placement context while checking replaceability;"
+                            + " the cell is treated as occupied. This is usually another mod's"
+                            + " canBeReplaced (BlockState, BlockPlaceContext) implementation assuming"
+                            + " a real player placement.",
+                    BuiltInRegistries.BLOCK.getKey(block), exception);
+        }
+    }
+
+    private static int projection(BlockPos pos, Direction direction) {
+        return pos.getX() * direction.getStepX() + pos.getZ() * direction.getStepZ();
+    }
+
+    /**
+     * 1.7.10 {@code BlockDummyable#getHeightOffset()}. The legacy placer raised
+     * the core by this many blocks before the footprint check, which is what
+     * lets the rocket assembly's two-block legs stand in the air gap above the
+     * block that was clicked. Machines without an override keep the core on the
+     * clicked plane.
+     */
+    public int placementHeightOffset() {
+        return 0;
+    }
+
     public boolean canPlaceMachineFootprintAt(Level level, BlockPos corePos, Direction facing,
                                               BlockPlaceContext context) {
         return canPlaceFootprintAt(level, corePos, facing, this.footprint, context, this.offsetMapper);
@@ -169,7 +251,7 @@ public class LargeMachineBlock extends Block {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }
@@ -236,6 +318,11 @@ public class LargeMachineBlock extends Block {
                 footprintBox.inflate(0.001D),
                 entity -> !entity.isSpectator() && entity.getBoundingBox().intersects(footprintBox)
         )) {
+            // Placement is anchored in front of the placer; retain clearance
+            // for mobs, but never forcibly displace a player during placement.
+            if (entity == placer || entity instanceof Player) {
+                continue;
+            }
             Vec3 push = pushVector(entity, placer, fallbackDirection, centerX, centerZ);
             double margin = Math.max(0.75D, entity.getBbWidth() * 0.5D + 0.35D);
             double targetX = entity.getX();

@@ -23,6 +23,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The completed 1.7.10 ICF vessel. SOUTH is the authored model and footprint basis. */
 public final class IcfCoreBlock extends LargeMachineBlock implements EntityBlock {
     @Override
@@ -35,7 +38,17 @@ public final class IcfCoreBlock extends LargeMachineBlock implements EntityBlock
         return state.setValue(FACING, mirror.getRotation(state.getValue(FACING)).rotate(state.getValue(FACING)));
     }
 
-    public static final Footprint FOOTPRINT = Footprint.box(-8, 8, 0, 5, -1, 1);
+    public static final Footprint FOOTPRINT = legacyFootprint();
+
+    private static Footprint legacyFootprint() {
+        // MachineICF had a 17 x 6 x 3 main volume, plus two 17 x 3 x 1
+        // side volumes centered at y+3 (the additional fillSpace calls).
+        // Preserve their full-block collision and placement occupancy.
+        List<BlockPos> offsets = new ArrayList<>(Footprint.box(-8, 8, 0, 5, -1, 1).offsets());
+        offsets.addAll(Footprint.box(-8, 8, 2, 4, -2, -2).offsets());
+        offsets.addAll(Footprint.box(-8, 8, 2, 4, 2, 2).offsets());
+        return new Footprint(List.copyOf(offsets));
+    }
 
     public IcfCoreBlock(Properties properties, VoxelShape shape) {
         super(properties, FOOTPRINT, shape, IcfCoreBlock::mapIcfCoreOffset);

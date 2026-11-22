@@ -2,8 +2,13 @@ package com.reinhardt.hbm.registry;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.AssemblyFactoryBlock;
+import com.reinhardt.hbm.block.AlkylationBlock;
 import com.reinhardt.hbm.block.AssemblyMachineBlock;
+import com.reinhardt.hbm.block.MeAssemblyPatternProviderBlock;
 import com.reinhardt.hbm.block.AirCompressorBlock;
+import com.reinhardt.hbm.block.AirScrubberBlock;
+import com.reinhardt.hbm.block.AirVentBlock;
+import com.reinhardt.hbm.block.AlgaeFilmBlock;
 import com.reinhardt.hbm.block.AmmoPressBlock;
 import com.reinhardt.hbm.block.AmmoCrateBlock;
 import com.reinhardt.hbm.block.ArcWelderBlock;
@@ -50,6 +55,7 @@ import com.reinhardt.hbm.block.PaintableEnergyCableBlock;
 import com.reinhardt.hbm.block.PowerCableBoxBlock;
 import com.reinhardt.hbm.block.PowerGaugeBlock;
 import com.reinhardt.hbm.block.CableDiodeBlock;
+import com.reinhardt.hbm.block.NetworkSeparatorBlock;
 import com.reinhardt.hbm.block.CableDetectorBlock;
 import com.reinhardt.hbm.block.CableSwitchBlock;
 import com.reinhardt.hbm.block.ChargerBlock;
@@ -59,6 +65,7 @@ import com.reinhardt.hbm.block.CompressorBlock;
 import com.reinhardt.hbm.block.ConveyorBlock;
 import com.reinhardt.hbm.block.ConveyorPressBlock;
 import com.reinhardt.hbm.block.CraneMachineBlock;
+import com.reinhardt.hbm.block.CraneExtractorBlock;
 import com.reinhardt.hbm.block.CustomMachineBlock;
 import com.reinhardt.hbm.block.IndustrialGeneratorBlock;
 import com.reinhardt.hbm.block.ConcreteColoredBlock;
@@ -102,10 +109,23 @@ import com.reinhardt.hbm.block.WoodStructureBlock;
 import com.reinhardt.hbm.block.DenseRadonGasBlock;
 import com.reinhardt.hbm.block.DeuteriumExtractorBlock;
 import com.reinhardt.hbm.block.DeuteriumTowerBlock;
+import com.reinhardt.hbm.block.AtmoTowerBlock;
+import com.reinhardt.hbm.block.AtmosphereEditorBlock;
+import com.reinhardt.hbm.block.OrreryBlock;
+import com.reinhardt.hbm.block.AtmosphericCompressorBlock;
+import com.reinhardt.hbm.block.TransporterRocketBlock;
+import com.reinhardt.hbm.block.DysonLauncherBlock;
+import com.reinhardt.hbm.block.DysonReceiverBlock;
+import com.reinhardt.hbm.block.DysonConverterBlock;
+import com.reinhardt.hbm.block.AtmosphericEmitterBlock;
+import com.reinhardt.hbm.block.SolarPanelBlock;
+import com.reinhardt.hbm.block.RadiatorBlock;
+import com.reinhardt.hbm.block.StardarBlock;
 import com.reinhardt.hbm.block.DieselGeneratorBlock;
 import com.reinhardt.hbm.block.DeconBlock;
 import com.reinhardt.hbm.block.DrainBlock;
 import com.reinhardt.hbm.item.DrainBlockItem;
+import com.reinhardt.hbm.item.OrreryBlockItem;
 import com.reinhardt.hbm.block.DroneWaypointBlock;
 import com.reinhardt.hbm.block.DroneNetworkContainerBlock;
 import com.reinhardt.hbm.block.DungeonChainBlock;
@@ -152,6 +172,7 @@ import com.reinhardt.hbm.block.GroundwaterPipeBlock;
 import com.reinhardt.hbm.block.GroundwaterPumpBlock;
 import com.reinhardt.hbm.block.GeothermalHeatExchangerBlock;
 import com.reinhardt.hbm.block.GlyphBlock;
+import com.reinhardt.hbm.block.GreyRtgMachineBlock;
 import com.reinhardt.hbm.block.GlyphidBaseBlock;
 import com.reinhardt.hbm.block.GlyphidSpawnerBlock;
 import com.reinhardt.hbm.block.GuideTerminalBlock;
@@ -169,6 +190,9 @@ import com.reinhardt.hbm.block.LegacyRedstoneBombBlock;
 import com.reinhardt.hbm.block.RadioRecBlock;
 import com.reinhardt.hbm.block.PartEmitterBlock;
 import com.reinhardt.hbm.block.RadioboxBlock;
+import com.reinhardt.hbm.block.RocketLaunchPadBlock;
+import com.reinhardt.hbm.block.RocketLaunchPadPartBlock;
+import com.reinhardt.hbm.block.RocketLaunchPadTowerBlock;
 import com.reinhardt.hbm.block.RefuelerBlock;
 import com.reinhardt.hbm.block.VendingMachineBlock;
 import com.reinhardt.hbm.block.FieldDisturberBlock;
@@ -190,13 +214,28 @@ import com.reinhardt.hbm.block.IcfPressBlock;
 import com.reinhardt.hbm.block.IcfCoreBlock;
 import com.reinhardt.hbm.block.IcfStructBlock;
 import com.reinhardt.hbm.block.IcfControllerBlock;
-import com.reinhardt.hbm.block.IcfLaserComponentBlock;
 import com.reinhardt.hbm.block.IcfAssembledLaserBlock;
 import com.reinhardt.hbm.block.CrucibleBlock;
 import com.reinhardt.hbm.block.IndustrialTurbineBlock;
 import com.reinhardt.hbm.block.LargeTurbineBlock;
 import com.reinhardt.hbm.block.LegacyTurretBlock;
+import com.reinhardt.hbm.block.AutosawMachineBlock;
+import com.reinhardt.hbm.block.RadgenMachineBlock;
+import com.reinhardt.hbm.block.AutocrafterMachineBlock;
+import com.reinhardt.hbm.block.OrbusMachineBlock;
+import com.reinhardt.hbm.block.ForcefieldMachineBlock;
+import com.reinhardt.hbm.block.RadarMachineBlock;
+import com.reinhardt.hbm.block.RadiolysisMachineBlock;
+import com.reinhardt.hbm.block.PyroOvenMachineBlock;
+import com.reinhardt.hbm.block.TurbofanMachineBlock;
+import com.reinhardt.hbm.block.AnnihilatorMachineBlock;
+import com.reinhardt.hbm.block.PrecisionAssemblerMachineBlock;
+import com.reinhardt.hbm.block.MissileAssemblyMachineBlock;
+import com.reinhardt.hbm.block.RocketAssemblyMachineBlock;
+import com.reinhardt.hbm.block.TeleporterMachineBlock;
 import com.reinhardt.hbm.block.LargeMachineBlock;
+import com.reinhardt.hbm.block.Lpw2MachineBlock;
+import com.reinhardt.hbm.block.ThresherMachineBlock;
 import com.reinhardt.hbm.block.LargeFluidTankBlock;
 import com.reinhardt.hbm.block.PipeAnchorBlock;
 import com.reinhardt.hbm.block.PistonInserterBlock;
@@ -240,6 +279,7 @@ import com.reinhardt.hbm.block.TapeDriveBlock;
 import com.reinhardt.hbm.block.MicrowaveBlock;
 import com.reinhardt.hbm.block.MiningLaserBlock;
 import com.reinhardt.hbm.block.MixerBlock;
+import com.reinhardt.hbm.block.MilkReformerBlock;
 import com.reinhardt.hbm.block.MetalFenceBlock;
 import com.reinhardt.hbm.block.MeteorOreBlock;
 import com.reinhardt.hbm.block.MeteorMoltenBlock;
@@ -260,6 +300,10 @@ import com.reinhardt.hbm.block.SoyuzLaunchpadBlock;
 import com.reinhardt.hbm.block.OilSpillBlock;
 import com.reinhardt.hbm.block.OilDepositBlock;
 import com.reinhardt.hbm.block.OilDerrickBlock;
+import com.reinhardt.hbm.block.OrbitalStationPortBlock;
+import com.reinhardt.hbm.block.OrbitalStationLauncherBlock;
+import com.reinhardt.hbm.block.OrbitalStationComputerBlock;
+import com.reinhardt.hbm.block.StationPropulsionCreativeBlock;
 import com.reinhardt.hbm.block.OilPipeBlock;
 import com.reinhardt.hbm.block.OilPumpjackBlock;
 import com.reinhardt.hbm.block.OilSandBlock;
@@ -319,6 +363,7 @@ import com.reinhardt.hbm.block.SuperConcreteBlock;
 import com.reinhardt.hbm.block.SteelWallBlock;
 import com.reinhardt.hbm.block.SellafieldBlock;
 import com.reinhardt.hbm.block.SellafieldOreBlock;
+import com.reinhardt.hbm.block.SellafieldSlakedBlock;
 import com.reinhardt.hbm.block.LegacyGlassBlock;
 import com.reinhardt.hbm.block.LegacyGlassPaneBlock;
 import com.reinhardt.hbm.block.ReinforcedLampBlock;
@@ -440,6 +485,7 @@ import com.reinhardt.hbm.item.StorageDrumBlockItem;
 import com.reinhardt.hbm.item.SellafieldBlockItem;
 import com.reinhardt.hbm.item.LambdaLaunchpadBlockItem;
 import com.reinhardt.hbm.item.SoyuzLaunchpadBlockItem;
+import com.reinhardt.hbm.item.RocketLaunchPadBlockItem;
 import com.reinhardt.hbm.item.SteamEngineBlockItem;
 import com.reinhardt.hbm.item.StirlingGeneratorBlockItem;
 import com.reinhardt.hbm.item.StorageCrateBlockItem;
@@ -450,6 +496,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LadderBlock;
@@ -478,27 +525,75 @@ public final class HbmBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ReinhardtsHBM.MOD_ID);
     private static final Set<String> CORE_BLOCK_IDS = new LinkedHashSet<>();
 
-    public static final DeferredBlock<Block> ORE_URANIUM = ore("ore_uranium", 5.0F, 10.0F);
+    // These retain the 1.7.10 BlockOre host-body metadata as a flattened
+    // block-state.  They must not be rendered as ordinary overworld stone
+    // when a celestial generator places them.
+    public static final DeferredBlock<Block> ORE_IRON = celestialOre("ore_iron", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_GOLD = celestialOre("ore_gold", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DIAMOND = celestialOre("ore_diamond", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_REDSTONE = celestialOre("ore_redstone", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_URANIUM = celestialOre("ore_uranium", 5.0F, 10.0F);
     public static final DeferredBlock<Block> ORE_URANIUM_SCORCHED = ore("ore_uranium_scorched", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_THORIUM = ore("ore_thorium", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_TITANIUM = ore("ore_titanium", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_SULFUR = ore("ore_sulfur", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_NITER = ore("ore_niter", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_TUNGSTEN = ore("ore_tungsten", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_ALUMINIUM = ore("ore_aluminium", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_FLUORITE = ore("ore_fluorite", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_LEAD = ore("ore_lead", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_BERYLLIUM = ore("ore_beryllium", 5.0F, 15.0F);
+    public static final DeferredBlock<Block> ORE_THORIUM = celestialOre("ore_thorium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_TITANIUM = celestialOre("ore_titanium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_SULFUR = celestialOre("ore_sulfur", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_NITER = celestialOre("ore_niter", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_TUNGSTEN = celestialOre("ore_tungsten", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_ALUMINIUM = celestialOre("ore_aluminium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_COPPER = celestialOre("ore_copper", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_LITHIUM = celestialOre("ore_lithium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_QUARTZ = celestialOre("ore_quartz", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_SHALE = celestialOre("ore_shale", 1.5F, 10.0F);
+    // These old BlockOre identities are required by the space dimensions.
+    // They are not aliases of vanilla ore blocks: the host-rock state is used
+    // by the celestial generator and by legacy templates.
+    public static final DeferredBlock<Block> ORE_LAPIS = celestialOre("ore_lapis", 3.0F, 5.0F);
+    public static final DeferredBlock<Block> ORE_EMERALD = celestialOre("ore_emerald", 3.0F, 5.0F);
+    public static final DeferredBlock<Block> ORE_GLOWSTONE = registerBlock("ore_glowstone",
+            () -> new com.reinhardt.hbm.block.CelestialOreBlock(rock()
+                    .strength(5.0F, 10.0F)
+                    .lightLevel(state -> 4)));
+    public static final DeferredBlock<Block> ORE_MINERAL = celestialOre("ore_mineral", 5.0F, 10.0F);
+    /** Space-fork ore identities; the source branch registers these but never generates them naturally. */
+    public static final DeferredBlock<Block> ORE_MORKITE = ore("ore_morkite", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_PLUTONIUM = ore("ore_plutonium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_ARSENIC = ore("ore_arsenic", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_CADMIUM = ore("ore_cadmium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_PALLADIUM = ore("ore_palladium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_SILICON = ore("ore_silicon", 5.0F, 10.0F);
+    /** Space-fork nickel ore; natural generation is restricted to the celestial bodies in the source branch. */
+    public static final DeferredBlock<Block> ORE_NICKEL = celestialOre("ore_nickel", 5.0F, 10.0F);
+    /** Space-fork planetary ores with verified legacy generator entries. */
+    public static final DeferredBlock<Block> ORE_NIOBIUM = celestialOre("ore_niobium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_IODINE = celestialOre("ore_iodine", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_LANTHANIUM = celestialOre("ore_lanthanium", 15.0F, 10.0F);
+    /** Space-fork zinc ore, kept as a separate HBM source while sharing common tags with other mods. */
+    public static final DeferredBlock<Block> ORE_ZINC = celestialOre("ore_zinc", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_FLUORITE = celestialOre("ore_fluorite", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_LEAD = celestialOre("ore_lead", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_BERYLLIUM = celestialOre("ore_beryllium", 5.0F, 15.0F);
     public static final DeferredBlock<Block> ORE_LIGNITE = ore("ore_lignite", 5.0F, 15.0F);
     public static final DeferredBlock<Block> ORE_ASBESTOS = registerBlock("ore_asbestos",
             () -> new AsbestosOutgassingBlock(rock().strength(5.0F, 15.0F), true));
     public static final DeferredBlock<Block> ORE_OIL_EMPTY = ore("ore_oil_empty", 5.0F, 10.0F);
     public static final DeferredBlock<Block> ORE_OIL = oilDeposit("ore_oil");
+    public static final DeferredBlock<Block> ORE_GAS_EMPTY = celestialOre("ore_gas_empty", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_GAS = planetaryReserve("ore_gas", ORE_GAS_EMPTY::get,
+            com.reinhardt.hbm.block.PlanetaryFluidReserveBlock.ReserveKind.GAS);
+    public static final DeferredBlock<Block> ORE_BRINE_EMPTY = celestialOre("ore_brine_empty", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_BRINE = planetaryReserve("ore_brine", ORE_BRINE_EMPTY::get,
+            com.reinhardt.hbm.block.PlanetaryFluidReserveBlock.ReserveKind.BRINE);
+    public static final DeferredBlock<Block> ORE_TEKTO_EMPTY = celestialOre("ore_tekto_empty", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_TEKTO = planetaryReserve("ore_tekto", ORE_TEKTO_EMPTY::get,
+            com.reinhardt.hbm.block.PlanetaryFluidReserveBlock.ReserveKind.TEKTO_CRUDE);
     public static final DeferredBlock<Block> ORE_OIL_SAND = oilSand("ore_oil_sand");
-    public static final DeferredBlock<Block> ORE_BEDROCK_BLOCK = bedrockOre("ore_bedrock_block");
+    public static final DeferredBlock<Block> ORE_BEDROCK_BLOCK = registerBlock("ore_bedrock_block",
+            () -> new BedrockOreBlock(rock().strength(-1.0F, 1_000_000.0F)
+                    .isValidSpawn((state, level, pos, entityType) -> false)));
     /** Legacy 1.7.10 worldgen id. The item with this id is a separate resource item. */
     public static final DeferredBlock<Block> ORE_BEDROCK = registerBlockWithoutItem("ore_bedrock",
-            () -> new BedrockOreBlock(rock().strength(-1.0F, 3_600_000.0F)));
+            () -> new BedrockOreBlock(rock().strength(-1.0F, 1_000_000.0F)
+                    .isValidSpawn((state, level, pos, entityType) -> false)));
     public static final DeferredBlock<Block> ORE_BEDROCK_COLTAN = bedrockOre("ore_bedrock_coltan");
     public static final DeferredBlock<Block> ORE_BEDROCK_OIL = bedrockOil("ore_bedrock_oil");
     public static final DeferredBlock<Block> BOOK_GUIDE = guideTerminal("book_guide");
@@ -506,9 +601,9 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> BOXCAR = registerBlock("boxcar",
             () -> new Block(metal().strength(10.0F, 10.0F)));
     public static final DeferredBlock<Block> HEV_BATTERY_BLOCK = hevBattery("hev_battery_block");
-    public static final DeferredBlock<Block> ORE_RARE = ore("ore_rare", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_COBALT = ore("ore_cobalt", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_CINNABAR = ore("ore_cinnabar", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_RARE = celestialOre("ore_rare", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_COBALT = celestialOre("ore_cobalt", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_CINNABAR = celestialOre("ore_cinnabar", 5.0F, 10.0F);
     public static final DeferredBlock<Block> ORE_BORAX = ore("ore_borax", 5.0F, 10.0F);
     public static final DeferredBlock<Block> ORE_ZIRCONIUM = ore("ore_zirconium", 5.0F, 10.0F);
     /** 1.7.10 BlockDragonProof ore; this is not a legacy placeholder. */
@@ -520,10 +615,16 @@ public final class HbmBlocks {
                     .mapColor(MapColor.SAND)
                     .strength(0.5F, 0.0F)
                     .sound(SoundType.SAND)));
-    public static final DeferredBlock<Block> ORE_ALEXANDRITE = ore("ore_alexandrite", 4.5F, 10.0F);
-    public static final DeferredBlock<Block> ORE_AUSTRALIUM = ore("ore_australium", 5.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_COLTAN = ore("ore_coltan", 15.0F, 10.0F);
-    public static final DeferredBlock<Block> ORE_SCHRABIDIUM = ore("ore_schrabidium", 15.0F, 600.0F);
+    // The source registers Alexandrite as BlockDepthOre rather than a conventional ore.
+    public static final DeferredBlock<Block> ORE_ALEXANDRITE = registerDepthRockBlock("ore_alexandrite",
+            // DepthRockBlock enforces the legacy unbreakable-to-normal-tools rule itself.
+            // Keep a finite destroy time here so modern explosions can still destroy it
+            // (legacy BlockDepth's hardness -1 did not make its resistance-10 ore blastproof).
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(4.5F, 10.0F), "gem_alexandrite", 1, 1, true));
+    public static final DeferredBlock<Block> ORE_AUSTRALIUM = celestialOre("ore_australium", 5.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_COLTAN = celestialOre("ore_coltan", 15.0F, 10.0F);
+    public static final DeferredBlock<Block> ORE_SCHRABIDIUM = celestialOre("ore_schrabidium", 15.0F, 600.0F);
+    public static final DeferredBlock<Block> ORE_FIRE = celestialOre("ore_fire", 0.4F, 10.0F);
     public static final DeferredBlock<Block> ORE_METEOR = meteorOre("ore_meteor");
     public static final DeferredBlock<Block> ORE_BASALT = oreBasalt("ore_basalt");
 
@@ -562,6 +663,11 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> ORE_DEEPSLATE_NITER = ore("ore_deepslate_niter", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_TUNGSTEN = ore("ore_deepslate_tungsten", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_ALUMINIUM = ore("ore_deepslate_aluminium", 4.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DEEPSLATE_NICKEL = ore("ore_deepslate_nickel", 4.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DEEPSLATE_NIOBIUM = ore("ore_deepslate_niobium", 4.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DEEPSLATE_IODINE = ore("ore_deepslate_iodine", 4.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DEEPSLATE_LANTHANIUM = ore("ore_deepslate_lanthanium", 14.5F, 10.0F);
+    public static final DeferredBlock<Block> ORE_DEEPSLATE_ZINC = ore("ore_deepslate_zinc", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_FLUORITE = ore("ore_deepslate_fluorite", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_LEAD = ore("ore_deepslate_lead", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_BERYLLIUM = ore("ore_deepslate_beryllium", 4.5F, 15.0F);
@@ -584,11 +690,11 @@ public final class HbmBlocks {
             ore("ore_deepslate_alexandrite", 4.5F, 10.0F);
     public static final DeferredBlock<Block> ORE_DEEPSLATE_AUSTRALIUM =
             ore("ore_deepslate_australium", 4.5F, 10.0F);
-    public static final DeferredBlock<Block> CLUSTER_IRON = ore("cluster_iron", 5.0F, 35.0F);
-    public static final DeferredBlock<Block> CLUSTER_TITANIUM = ore("cluster_titanium", 5.0F, 35.0F);
-    public static final DeferredBlock<Block> CLUSTER_ALUMINIUM = ore("cluster_aluminium", 5.0F, 35.0F);
+    public static final DeferredBlock<Block> CLUSTER_IRON = celestialOre("cluster_iron", 5.0F, 35.0F);
+    public static final DeferredBlock<Block> CLUSTER_TITANIUM = celestialOre("cluster_titanium", 5.0F, 35.0F);
+    public static final DeferredBlock<Block> CLUSTER_ALUMINIUM = celestialOre("cluster_aluminium", 5.0F, 35.0F);
     /** HBM-specific copper ore cluster; it drops copper crystal rather than raw copper. */
-    public static final DeferredBlock<Block> CLUSTER_COPPER = ore("cluster_copper", 5.0F, 35.0F);
+    public static final DeferredBlock<Block> CLUSTER_COPPER = celestialOre("cluster_copper", 5.0F, 35.0F);
     public static final DeferredBlock<Block> CLUSTER_DEEPSLATE_IRON = ore("cluster_deepslate_iron", 4.5F, 35.0F);
     public static final DeferredBlock<Block> CLUSTER_DEEPSLATE_TITANIUM = ore("cluster_deepslate_titanium", 4.5F, 35.0F);
     public static final DeferredBlock<Block> CLUSTER_DEEPSLATE_ALUMINIUM = ore("cluster_deepslate_aluminium", 4.5F, 35.0F);
@@ -621,6 +727,11 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> STONE_RESOURCE_LIMESTONE = registerBlock("stone_resource_limestone",
             () -> new ResourceStoneBlock(rock().strength(5.0F, 10.0F), ResourceStoneBlock.Kind.NORMAL));
     public static final DeferredBlock<Block> STONE_RESOURCE_BAUXITE = registerBlock("stone_resource_bauxite",
+            () -> new ResourceStoneBlock(rock().strength(5.0F, 10.0F), ResourceStoneBlock.Kind.NORMAL));
+    /** Source enum states 6/7, kept as flattened ids to avoid duplicate legacy registrations. */
+    public static final DeferredBlock<Block> STONE_RESOURCE_CONGLOMERATE = registerBlock("stone_resource_conglomerate",
+            () -> new ResourceStoneBlock(rock().strength(5.0F, 10.0F), ResourceStoneBlock.Kind.NORMAL));
+    public static final DeferredBlock<Block> STONE_RESOURCE_CALCIUM = registerBlock("stone_resource_calcium",
             () -> new ResourceStoneBlock(rock().strength(5.0F, 10.0F), ResourceStoneBlock.Kind.NORMAL));
     public static final DeferredBlock<Block> STONE_BIOME = registerVariantBlock("stone_biome",
             () -> new BiomeStoneBlock(rock().strength(5.0F, 10.0F)), BiomeStoneBlock.VARIANT,
@@ -783,6 +894,15 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> SULFURIC_ACID_BLOCK = registerBlock("sulfuric_acid_block",
             () -> new LegacyHazardLiquidBlock(() -> HbmFluids.source("sulfuric_acid"),
                     legacyFluidProperties(MapColor.COLOR_YELLOW, 0), LegacyHazardLiquidBlock.Kind.SULFURIC_ACID));
+    // These three are the actual legacy terrain-fluid blocks.  GenericFluidBlock
+    // only applied its collision damage path to sulfuric acid, so they deliberately
+    // remain plain LiquidBlocks despite the chemical traits of their tank fluids.
+    public static final DeferredBlock<Block> MERCURY_BLOCK = registerBlockWithoutItem("mercury_block",
+            () -> new LiquidBlock(HbmFluids.source("mercury"), legacyFluidProperties(MapColor.COLOR_GRAY, 0)));
+    public static final DeferredBlock<Block> BROMINE_BLOCK = registerBlockWithoutItem("bromine_block",
+            () -> new LiquidBlock(HbmFluids.source("bromine"), legacyFluidProperties(MapColor.COLOR_RED, 0)));
+    public static final DeferredBlock<Block> CCL_BLOCK = registerBlockWithoutItem("ccl_block",
+            () -> new LiquidBlock(HbmFluids.source("ccl"), legacyFluidProperties(MapColor.COLOR_GREEN, 0)));
     public static final DeferredBlock<Block> BLOCK_CORIUM = registerBlock("block_corium",
             () -> new RadiatingBlock(rock()
                     .mapColor(MapColor.COLOR_ORANGE)
@@ -851,6 +971,20 @@ public final class HbmBlocks {
                     .sound(SoundType.STONE)
                     .lightLevel(state -> 15)
                     .noLootTable(), LegacyEmitterBlock.Kind.GEYSER_NETHER));
+    /** Eve's timed electrical volcano; its damage pulse is implemented by LegacyEmitterBlockEntity. */
+    public static final DeferredBlock<Block> GEYSIR_ELECTRIC = registerBlock("geysir_electric",
+            () -> new LegacyEmitterBlock(rock()
+                    .strength(2.0F)
+                    .sound(SoundType.STONE)
+                    .lightLevel(state -> 15)
+                    .noLootTable(), LegacyEmitterBlock.Kind.GEYSER_ELECTRIC));
+    /** Tekto's 1.7.10 DCM geyser; distinct from the ordinary chlorine geyser. */
+    public static final DeferredBlock<Block> GEYSIR_CHLORIC = registerBlock("geysir_chloric",
+            () -> new LegacyEmitterBlock(rock()
+                    .strength(2.0F)
+                    .sound(SoundType.STONE)
+                    .lightLevel(state -> 15)
+                    .noLootTable(), LegacyEmitterBlock.Kind.GEYSER_CHLORIC));
     public static final DeferredBlock<Block> VENT_CHLORINE = registerBlock("vent_chlorine",
             () -> new LegacyEmitterBlock(metal()
                     .strength(5.0F, 10.0F)
@@ -927,9 +1061,9 @@ public final class HbmBlocks {
                     .strength(0.5F, 2.5F)
                     .sound(SoundType.SAND)));
     public static final DeferredBlock<Block> SELLAFIELD_SLAKED = registerBlock("sellafield_slaked",
-            () -> new Block(rock().strength(5.0F, 10.0F)));
+            () -> new SellafieldSlakedBlock(rock().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> SELLAFIELD_BEDROCK = registerBlock("sellafield_bedrock",
-            () -> new Block(rock().strength(-1.0F, 6_000_000.0F)
+            () -> new SellafieldSlakedBlock(rock().strength(-1.0F, 6_000_000.0F)
                     .isValidSpawn((state, level, pos, entityType) -> false)));
     public static final DeferredBlock<Block> SELLAFIELD = sellafield("sellafield");
     public static final DeferredBlock<Block> ORE_SELLAFIELD_DIAMOND = sellafieldOre("ore_sellafield_diamond", SellafieldOreBlock.Drop.DIAMOND);
@@ -1151,6 +1285,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> BLOCK_BORON = materialBlock("block_boron");
     public static final DeferredBlock<Block> BLOCK_SCHRARANIUM = materialBlock("block_schraranium");
     public static final DeferredBlock<Block> BLOCK_LANTHANIUM = materialBlock("block_lanthanium");
+    public static final DeferredBlock<Block> BLOCK_NICKEL = materialBlock("block_nickel");
     public static final DeferredBlock<Block> BLOCK_RA226 = materialBlock("block_ra226");
     public static final DeferredBlock<Block> BLOCK_ACTINIUM = materialBlock("block_actinium");
     public static final DeferredBlock<Block> BLOCK_SCHRABIDATE = materialBlock("block_schrabidate");
@@ -1302,6 +1437,8 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> RED_WIRE_COATED = coatedEnergyCable("red_wire_coated");
     public static final DeferredBlock<Block> CABLE_DIODE = registerBlock("cable_diode",
             () -> new CableDiodeBlock(metal().strength(5.0F, 10.0F).noOcclusion()));
+    public static final DeferredBlock<Block> NETWORK_SEPARATOR = registerBlock("network_separator",
+            () -> new NetworkSeparatorBlock(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> CABLE_SWITCH = registerBlock("cable_switch",
             () -> new CableSwitchBlock(metal().strength(5.0F, 10.0F).noOcclusion()));
     public static final DeferredBlock<Block> CABLE_DETECTOR = registerBlock("cable_detector",
@@ -1348,6 +1485,10 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> FLUID_COUNTER_VALVE = fluidDuct("fluid_counter_valve", FluidDuctBlock.Kind.COUNTER_VALVE);
     public static final DeferredBlock<Block> PIPE_ANCHOR = registerObjBlock("pipe_anchor", () -> new PipeAnchorBlock(metal()
             .strength(5.0F, 10.0F).noOcclusion()));
+    public static final DeferredBlock<Block> PIPE_ANCHOR_EXHAUST = registerObjBlock("pipe_anchor_exhaust", () -> new PipeAnchorBlock(metal()
+            .strength(5.0F, 10.0F).noOcclusion(), PipeAnchorBlock.Kind.EXHAUST));
+    public static final DeferredBlock<Block> PIPE_ANCHOR_PNEUMATIC = registerObjBlock("pipe_anchor_pneumatic", () -> new PipeAnchorBlock(metal()
+            .strength(5.0F, 10.0F).noOcclusion(), PipeAnchorBlock.Kind.PNEUMATIC));
     public static final DeferredBlock<Block> PISTON_INSERTER = registerObjBlock("piston_inserter", () -> new PistonInserterBlock(metal()
             .strength(5.0F, 10.0F).noOcclusion()));
     public static final DeferredBlock<Block> FLUID_PUMP = fluidPump("fluid_pump");
@@ -1440,30 +1581,32 @@ public final class HbmBlocks {
             () -> new Block(metal().strength(5.0F, 10.0F)));
     // 1.7.10 machine_ devices which were still being exposed through the legacy placeholder registry.
     // Their dimensions are kept in the old {up, down, north, south, west, east} order.
-    public static final DeferredBlock<Block> MACHINE_ANNIHILATOR = legacyMachine("machine_annihilator", annihilatorFootprint(), 4, LegacyMachineBlock.Kind.ANNIHILATOR);
-    public static final DeferredBlock<Block> MACHINE_AUTOCRAFTER = legacyMachine("machine_autocrafter", autocrafterFootprint(), 0, LegacyMachineBlock.Kind.AUTOCRAFTER);
-    public static final DeferredBlock<Block> MACHINE_AUTOSAW = legacyMachine("machine_autosaw", autosawFootprint(), 0, LegacyMachineBlock.Kind.AUTOSAW);
-    public static final DeferredBlock<Block> MACHINE_THRESHER = legacyMachine("machine_thresher", thresherFootprint(), 0, LegacyMachineBlock.Kind.THRESHER);
-    public static final DeferredBlock<Block> MACHINE_LPW2 = legacyMachine("machine_lpw2", lpw2Footprint(), 3, LegacyMachineBlock.Kind.LPW2);
+    public static final DeferredBlock<Block> MACHINE_ANNIHILATOR = legacyMachineOwned("machine_annihilator", annihilatorFootprint(), 4, AnnihilatorMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_AUTOCRAFTER = legacyMachineOwned("machine_autocrafter", autocrafterFootprint(), 0, AutocrafterMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_AUTOSAW = legacyMachineOwned("machine_autosaw", autosawFootprint(), 0, AutosawMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_THRESHER = legacyMachineOwned("machine_thresher", thresherFootprint(), 0, ThresherMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_LPW2 = legacyMachineOwned("machine_lpw2", lpw2Footprint(), 3, Lpw2MachineBlock::new);
     public static final DeferredBlock<Block> MACHINE_CONVEYOR_PRESS = conveyorPress("machine_conveyor_press");
-    public static final DeferredBlock<Block> MACHINE_FORCEFIELD = legacyMachine("machine_forcefield", forcefieldFootprint(), 0, LegacyMachineBlock.Kind.FORCEFIELD);
-    public static final DeferredBlock<Block> MACHINE_MISSILE_ASSEMBLY = legacyMachine("machine_missile_assembly", missileAssemblyFootprint(), 0, LegacyMachineBlock.Kind.MISSILE_ASSEMBLY);
-    public static final DeferredBlock<Block> MACHINE_ORBUS = legacyMachine("machine_orbus", orbusFootprint(), 1, LegacyMachineBlock.Kind.ORBUS);
-    public static final DeferredBlock<Block> MACHINE_PRECASS = legacyMachine("machine_precass", precisionAssemblerFootprint(), 1, LegacyMachineBlock.Kind.PRECASS);
-    public static final DeferredBlock<Block> MACHINE_PYROOVEN = legacyMachine("machine_pyrooven", pyroOvenFootprint(), 3, LegacyMachineBlock.Kind.PYROOVEN);
+    public static final DeferredBlock<Block> MACHINE_FORCEFIELD = legacyMachineOwned("machine_forcefield", forcefieldFootprint(), 0, ForcefieldMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_MISSILE_ASSEMBLY = legacyMachineOwned("machine_missile_assembly", missileAssemblyFootprint(), 0, MissileAssemblyMachineBlock::new);
+    /** 1.7.10 MachineRocketAssembly: a 9x3 vehicle-assembly hall with dynamic rocket platforms. */
+    public static final DeferredBlock<Block> MACHINE_ROCKET_ASSEMBLY = legacyMachineOwned("machine_rocket_assembly", rocketAssemblyFootprint(), 4, RocketAssemblyMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_ORBUS = legacyMachineOwned("machine_orbus", orbusFootprint(), 1, OrbusMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_PRECASS = legacyMachineOwned("machine_precass", precisionAssemblerFootprint(), 1, PrecisionAssemblerMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_PYROOVEN = legacyMachineOwned("machine_pyrooven", pyroOvenFootprint(), 3, PyroOvenMachineBlock::new);
     public static final DeferredBlock<Block> RADAR_SCREEN = radarScreen("radar_screen");
-    public static final DeferredBlock<Block> MACHINE_RADAR = legacyMachine("machine_radar", radarFootprint(), 0, LegacyMachineBlock.Kind.RADAR);
-    public static final DeferredBlock<Block> MACHINE_RADAR_LARGE = legacyMachine("machine_radar_large", largeRadarFootprint(), 1, LegacyMachineBlock.Kind.RADAR_LARGE);
-    public static final DeferredBlock<Block> MACHINE_RADGEN = legacyMachine("machine_radgen", radiationGeneratorFootprint(), 2, LegacyMachineBlock.Kind.RADGEN);
-    public static final DeferredBlock<Block> MACHINE_RADIOLYSIS = legacyMachine("machine_radiolysis", radiolysisFootprint(), 0, LegacyMachineBlock.Kind.RADIOLYSIS);
-    public static final DeferredBlock<Block> MACHINE_RTG_GREY = legacyMachine("machine_rtg_grey", greyRtgFootprint(), 0, LegacyMachineBlock.Kind.RTG_GREY);
+    public static final DeferredBlock<Block> MACHINE_RADAR = legacyMachineOwned("machine_radar", radarFootprint(), 0, (properties, footprint, shape) -> new RadarMachineBlock(properties, footprint, shape, false));
+    public static final DeferredBlock<Block> MACHINE_RADAR_LARGE = legacyMachineOwned("machine_radar_large", largeRadarFootprint(), 1, (properties, footprint, shape) -> new RadarMachineBlock(properties, footprint, shape, true));
+    public static final DeferredBlock<Block> MACHINE_RADGEN = legacyMachineOwned("machine_radgen", radiationGeneratorFootprint(), 2, RadgenMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_RADIOLYSIS = legacyMachineOwned("machine_radiolysis", radiolysisFootprint(), 0, RadiolysisMachineBlock::new);
+    public static final DeferredBlock<Block> MACHINE_RTG_GREY = legacyMachineOwned("machine_rtg_grey", greyRtgFootprint(), 0, GreyRtgMachineBlock::new);
     public static final DeferredBlock<Block> MACHINE_SATLINKER = registerBlock("machine_satlinker",
             () -> new SatelliteLinkerBlock(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> MACHINE_SAWMILL = sawmillMachine("machine_sawmill", sawmillFootprint(), 1);
-    public static final DeferredBlock<Block> MACHINE_TELEPORTER = legacyMachine("machine_teleporter", teleporterFootprint(), 0, LegacyMachineBlock.Kind.TELEPORTER);
+    public static final DeferredBlock<Block> MACHINE_TELEPORTER = legacyMachineOwned("machine_teleporter", teleporterFootprint(), 0, TeleporterMachineBlock::new);
     public static final DeferredBlock<Block> TELEANCHOR = registerBlock("teleanchor",
             () -> new Block(metal().strength(5.0F, 10.0F)));
-    public static final DeferredBlock<Block> MACHINE_TURBOFAN = legacyMachine("machine_turbofan", turbofanFootprint(), 1, LegacyMachineBlock.Kind.TURBOFAN);
+    public static final DeferredBlock<Block> MACHINE_TURBOFAN = legacyMachineOwned("machine_turbofan", turbofanFootprint(), 1, TurbofanMachineBlock::new);
     public static final DeferredBlock<Block> FAN = registerObjBlock("fan",
             () -> new FanBlock(metal().strength(5.0F, 10.0F).noOcclusion()));
     public static final DeferredBlock<Block> FLOODLIGHT = registerObjBlock("floodlight",
@@ -1498,6 +1641,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> RADIO_TORCH_LOGIC = radioTorch("radio_torch_logic", RadioTorchBlock.Kind.LOGIC);
     public static final DeferredBlock<Block> RADIO_TORCH_READER = radioTorch("radio_torch_reader", RadioTorchBlock.Kind.READER);
     public static final DeferredBlock<Block> RADIO_TORCH_CONTROLLER = radioTorch("radio_torch_controller", RadioTorchBlock.Kind.CONTROLLER);
+    public static final DeferredBlock<Block> RADIO_TORCH_RELAY = radioTorch("radio_torch_relay", RadioTorchBlock.Kind.RELAY);
     public static final DeferredBlock<Block> RADIO_TELEX = registerObjBlock("radio_telex",
             () -> new com.reinhardt.hbm.block.RadioTelexBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
@@ -1558,6 +1702,7 @@ public final class HbmBlocks {
             () -> new ArmorTableBlock(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> MACHINE_ASSEMBLY_FACTORY = assemblyFactory("machine_assembly_factory");
     public static final DeferredBlock<Block> MACHINE_ASSEMBLY_MACHINE = assemblyMachine("machine_assembly_machine");
+    public static final DeferredBlock<Block> MACHINE_ME_ASSEMBLY_PATTERN_PROVIDER = meAssemblyPatternProvider("machine_me_assembly_pattern_provider");
     public static final DeferredBlock<Block> MACHINE_TACZ_AMMO_ASSEMBLER = taczAmmoAssembler("machine_tacz_ammo_assembler");
     public static final DeferredBlock<Block> MACHINE_CHEMICAL_FACTORY = chemicalFactory("machine_chemical_factory");
     public static final DeferredBlock<Block> MACHINE_CHEMICAL_PLANT = chemicalPlant("machine_chemical_plant");
@@ -1568,6 +1713,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> MACHINE_COMPRESSOR = compressor("machine_compressor", CompressorBlockEntity.Kind.NORMAL);
     public static final DeferredBlock<Block> MACHINE_COMPRESSOR_COMPACT = compressor("machine_compressor_compact", CompressorBlockEntity.Kind.COMPACT);
     public static final DeferredBlock<Block> MACHINE_MIXER = mixer("machine_mixer");
+    public static final DeferredBlock<Block> MACHINE_MILK_REFORMER = milkReformer("machine_milk_reformer");
     public static final DeferredBlock<Block> MACHINE_FUNNEL = registerBlockWithoutItem("machine_funnel",
             () -> new FunnelBlock(metal().strength(10.0F, 20.0F).noOcclusion()));
     public static final DeferredItem<Item> MACHINE_FUNNEL_ITEM = HbmItems.ITEMS.register("machine_funnel",
@@ -1584,6 +1730,38 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> MACHINE_EXPOSURE_CHAMBER = exposureChamber("machine_exposure_chamber");
     public static final DeferredBlock<Block> MACHINE_DEUTERIUM_EXTRACTOR = deuteriumExtractor("machine_deuterium_extractor");
     public static final DeferredBlock<Block> MACHINE_DEUTERIUM_TOWER = deuteriumTower("machine_deuterium_tower");
+    /** 1.7.10 AtmoTower, kept distinct from the deuterium tower. */
+    public static final DeferredBlock<Block> MACHINE_ATMO_TOWER = registerObjBlock("machine_atmo_tower", () -> new AtmoTowerBlock(
+            metal().strength(10.0F, 20.0F).noOcclusion(), Shapes.block()));
+    /** 1.7.10 BlockAtmosphereEditor: tool-operated global celestial-atmosphere controller. */
+    public static final DeferredBlock<Block> ATMOSPHERE_EDITOR = registerBlock("atmosphere_editor",
+            () -> new AtmosphereEditorBlock(metal().strength(1.0F)));
+    /** 1.7.10 BlockOrrery, a render-only solar-system visualiser. */
+    public static final DeferredBlock<OrreryBlock> ORRERY = orrery("orrery");
+    /** 1.7.10 BlockAtmosphericCompressor, independent of the small machine_intake. */
+    public static final DeferredBlock<Block> MACHINE_ATMO_VENT = registerObjBlock("machine_atmo_vent", () -> new AtmosphericCompressorBlock(
+            metal().strength(10.0F, 20.0F).noOcclusion(), Shapes.block()));
+    /** 1.7.10 MachineAtmosphericEmitter, independent of the sealed-room air vent. */
+    public static final DeferredBlock<Block> MACHINE_ATMO_EMITTER = registerObjBlock("machine_atmo_emitter", () -> new AtmosphericEmitterBlock(
+            metal().strength(10.0F, 20.0F).noOcclusion(), Shapes.block()));
+    /** 1.7.10 BlockTransporterRocket cargo platform. */
+    public static final DeferredBlock<Block> TRANSPORTER_ROCKET = registerObjBlock("transporter_rocket",
+            () -> new TransporterRocketBlock(metal().strength(5.0F, 10.0F).noOcclusion()));
+    /** 1.7.10 Dyson swarm launcher and its irregular 17×15 body. */
+    public static final DeferredBlock<Block> DYSON_LAUNCHER = registerObjBlock("dyson_launcher",
+            () -> new DysonLauncherBlock(metal().strength(10.0F, 20.0F).noOcclusion()));
+    /** 1.7.10 Dyson beam receiver dish. */
+    public static final DeferredBlock<Block> DYSON_RECEIVER = registerObjBlock("dyson_receiver",
+            () -> new DysonReceiverBlock(metal().strength(10.0F, 20.0F).noOcclusion()));
+    public static final DeferredBlock<Block> DYSON_CONVERTER_TU = registerObjBlock("dyson_converter_tu",
+            () -> new DysonConverterBlock(metal().strength(10.0F, 20.0F).noOcclusion(), DysonConverterBlock.Kind.TU));
+    public static final DeferredBlock<Block> DYSON_CONVERTER_HE = registerObjBlock("dyson_converter_he",
+            () -> new DysonConverterBlock(metal().strength(10.0F, 20.0F).noOcclusion(), DysonConverterBlock.Kind.HE));
+    public static final DeferredBlock<Block> DYSON_CONVERTER_ANATMOGENESIS = registerObjBlock("dyson_converter_anatmogenesis",
+            () -> new DysonConverterBlock(metal().strength(10.0F, 20.0F).noOcclusion(), DysonConverterBlock.Kind.ANATMOGENESIS));
+    /** 1.7.10 MachineStardar. */
+    public static final DeferredBlock<Block> MACHINE_STARDAR = registerObjBlock("machine_stardar", () -> new StardarBlock(
+            metal().strength(5.0F, 10.0F).noOcclusion(), Shapes.block()));
     public static final DeferredBlock<Block> PA_SOURCE = particleAccelerator("pa_source", ParticleAcceleratorBlock.Kind.SOURCE);
     public static final DeferredBlock<Block> PA_BEAMLINE = particleAccelerator("pa_beamline", ParticleAcceleratorBlock.Kind.BEAMLINE);
     public static final DeferredBlock<Block> PA_RFC = particleAccelerator("pa_rfc", ParticleAcceleratorBlock.Kind.RFC);
@@ -1607,7 +1785,23 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> MACHINE_FLARE = gasFlare("machine_flare");
     public static final DeferredBlock<Block> MACHINE_STEAM_ENGINE = steamEngine("machine_steam_engine");
     public static final DeferredBlock<Block> MACHINE_SOLAR_BOILER = solarBoiler("machine_solar_boiler");
+    /** 1.7.10 MachineSolar; do not alias this to the later solar boiler. */
+    public static final DeferredBlock<Block> MACHINE_SOLAR = registerObjBlock("machine_solar", () -> new SolarPanelBlock(
+            metal().strength(5.0F, 10.0F), net.minecraft.world.phys.shapes.Shapes.block()));
+    /** 1.7.10 MachineRadiator, distinct from both condenser variants. */
+    public static final DeferredBlock<Block> MACHINE_RADIATOR = registerObjBlock("machine_radiator", () -> new RadiatorBlock(
+            metal().strength(5.0F, 10.0F), net.minecraft.world.phys.shapes.Shapes.block()));
     public static final DeferredBlock<Block> MACHINE_INTAKE = airCompressor("machine_intake");
+    /** 1.7.10 orbital atmosphere scrubber (core plus one dummy above). */
+    public static final DeferredBlock<Block> AIR_SCRUBBER = registerBlock("air_scrubber", () -> new AirScrubberBlock(metal()
+            .strength(5.0F, 10.0F)));
+    /** Legacy orbital-station atmosphere pump (1.7.10 id: air_vent). */
+    public static final DeferredBlock<Block> AIR_VENT = registerBlock("air_vent", () -> new AirVentBlock(metal()
+            .strength(5.0F, 10.0F)));
+    /** 1.7.10 orbital carbon-dioxide-to-oxygen membrane. */
+    public static final DeferredBlock<Block> ALGAE_FILM = registerBlock("algae_film", () -> new AlgaeFilmBlock(metal()
+            .strength(5.0F, 10.0F)
+            .noOcclusion()));
     public static final DeferredBlock<Block> MACHINE_HEPHAESTUS = geothermalHeatExchanger("machine_hephaestus");
     public static final DeferredBlock<Block> SOLAR_MIRROR = solarMirror("solar_mirror");
     /** 1.7.10 MachineHeatBoiler registry id. */
@@ -1639,6 +1833,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> MACHINE_CATALYTIC_CRACKER = catalyticCracker("machine_catalytic_cracker");
     public static final DeferredBlock<Block> MACHINE_CATALYTIC_REFORMER = catalyticReformer("machine_catalytic_reformer");
     public static final DeferredBlock<Block> MACHINE_HYDROTREATER = hydrotreater("machine_hydrotreater");
+    public static final DeferredBlock<Block> MACHINE_ALKYLATION = alkylation("machine_alkylation");
     public static final DeferredBlock<Block> MACHINE_ELECTROLYSER = electrolyzer("machine_electrolyser");
     public static final DeferredBlock<Block> HADRON_COIL_ALLOY = hadronCoil("hadron_coil_alloy", 10);
     public static final DeferredBlock<Block> HADRON_COIL_GOLD = hadronCoil("hadron_coil_gold", 25);
@@ -1765,9 +1960,36 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> LAUNCH_PAD = launchPad("launch_pad", LaunchPadBlock.Kind.SILO);
     public static final DeferredBlock<Block> LAUNCH_PAD_LARGE = launchPad("launch_pad_large", LaunchPadBlock.Kind.LARGE);
     public static final DeferredBlock<Block> LAUNCH_PAD_RUSTED = launchPad("launch_pad_rusted", LaunchPadBlock.Kind.RUSTED);
+    /**
+     * The pre-Soyuz space-rocket pad from the 1.7.10 Space Travel branch.
+     * Unlike the ordinary launch pads, every one of its multiblock cells is
+     * intentionally visible and collidable; {@link #LAUNCH_PAD_ROCKET_PART}
+     * therefore cannot be replaced by the generic invisible machine dummy.
+     */
+    public static final DeferredBlock<Block> LAUNCH_PAD_ROCKET_PART = registerBlockWithoutItem("launch_pad_rocket_part",
+            () -> new RocketLaunchPadPartBlock(metal().strength(5.0F, 10.0F).noLootTable()));
+    /** Temporary support cells are ordinary breakable blocks, never controller-linked proxies. */
+    public static final DeferredBlock<Block> LAUNCH_PAD_ROCKET_TOWER = registerBlockWithoutItem("launch_pad_rocket_tower",
+            () -> new RocketLaunchPadTowerBlock(metal().strength(5.0F, 10.0F).noLootTable().noOcclusion()));
+    public static final DeferredBlock<Block> LAUNCH_PAD_ROCKET = rocketLaunchPad("launch_pad_rocket");
     public static final DeferredBlock<Block> LAUNCHPAD_LAMBDA = lambdaLaunchpad("launchpad_lambda");
     public static final DeferredBlock<Block> LAUNCHPAD_SOYUZ = soyuzLaunchpad("launchpad_soyuz");
     public static final DeferredBlock<Block> SOYUZ_CAPSULE = soyuzCapsule("soyuz_capsule");
+    /** Hidden root placed only by the legacy station-core payload. */
+    public static final DeferredBlock<Block> ORBITAL_STATION = registerBlockWithoutItem("orbital_station",
+            () -> new OrbitalStationPortBlock(metal().strength(-1.0F, Float.MAX_VALUE).noLootTable(),
+                    OrbitalStationPortBlock.Kind.MAIN));
+    /** Craftable legacy docking port. It retains the full 5x2x5 source footprint. */
+    public static final DeferredBlock<Block> ORBITAL_STATION_PORT = registerObjBlock("orbital_station_port",
+            () -> new OrbitalStationPortBlock(metal().strength(1.0F, 10.0F), OrbitalStationPortBlock.Kind.PORT));
+    /** 1.7.10 BlockOrbitalStationLauncher: a station-only 5×2×5 rocket assembly port. */
+    public static final DeferredBlock<Block> ORBITAL_STATION_LAUNCHER = orbitalStationLauncher("orbital_station_launcher");
+    /** Old station navigation console: drive insertion/removal plus binary gravity and station-name controls. */
+    public static final DeferredBlock<Block> ORBITAL_STATION_COMPUTER = registerObjBlock("orbital_station_computer",
+            () -> new OrbitalStationComputerBlock(metal().strength(1.0F, 10.0F).noOcclusion()));
+    /** Exact creative-only IPropulsion implementation from the Space Travel branch. */
+    public static final DeferredBlock<Block> PROPULSION_CREATIVE = registerBlock("propulsion_creative",
+            () -> new StationPropulsionCreativeBlock(metal().strength(1.0F, 10.0F)));
     public static final DeferredBlock<Block> DUMMY_PLATE_COMPACT_LAUNCHER = launcherDummy(
             "dummy_plate_compact_launcher",
             Shapes.box(0.0D, 1.0D, 0.0D, 1.0D, 1.0D, 1.0D),
@@ -1829,9 +2051,20 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> MACHINE_ICF_PRESS = icfPress("machine_icf_press");
     public static final DeferredBlock<Block> STRUCT_ICF_CORE = icfStruct("struct_icf_core");
     public static final DeferredBlock<Block> ICF = icfCore("icf");
-    public static final DeferredBlock<Block> ICF_COMPONENT = icfComponent("icf_component");
+    /** The 1.7.10 ICF construction metadata values are independent blocks in 1.21.1. */
+    public static final DeferredBlock<Block> ICF_COMPONENT_SCAFFOLD = icfConstructionPart("icf_component_scaffold");
+    public static final DeferredBlock<Block> ICF_COMPONENT_VESSEL = icfConstructionPart("icf_component_vessel");
+    public static final DeferredBlock<Block> ICF_COMPONENT_VESSEL_WELDED = icfConstructionPart("icf_component_vessel_welded");
+    public static final DeferredBlock<Block> ICF_COMPONENT_STRUCTURE = icfConstructionPart("icf_component_structure");
+    public static final DeferredBlock<Block> ICF_COMPONENT_STRUCTURE_BOLTED = icfConstructionPart("icf_component_structure_bolted");
     public static final DeferredBlock<Block> ICF_CONTROLLER = icfController("icf_controller");
-    public static final DeferredBlock<Block> ICF_LASER_COMPONENT = icfLaserComponent("icf_laser_component");
+    /** The six legacy ICF laser metadata parts are likewise flattened to distinct IDs. */
+    public static final DeferredBlock<Block> ICF_LASER_CASING = icfLaserPart("icf_laser_casing");
+    public static final DeferredBlock<Block> ICF_LASER_PORT = icfLaserPart("icf_laser_port");
+    public static final DeferredBlock<Block> ICF_LASER_CELL = icfLaserPart("icf_laser_cell");
+    public static final DeferredBlock<Block> ICF_LASER_EMITTER = icfLaserPart("icf_laser_emitter");
+    public static final DeferredBlock<Block> ICF_LASER_CAPACITOR = icfLaserPart("icf_laser_capacitor");
+    public static final DeferredBlock<Block> ICF_LASER_TURBO = icfLaserPart("icf_laser_turbo");
     public static final DeferredBlock<Block> ICF_BLOCK = icfAssembledLaser("icf_block");
     public static final DeferredBlock<Block> ZIRNOX_DESTROYED = zirnoxDestroyed("zirnox_destroyed");
     public static final DeferredBlock<Block> MACHINE_BLAST_FURNACE = machineBlastFurnace("machine_blast_furnace");
@@ -1857,6 +2090,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> DOOR_OFFICE = vanillaDoor("door_office");
     public static final DeferredBlock<Block> DOOR_BUNKER = vanillaDoor("door_bunker");
     public static final DeferredBlock<Block> DOOR_RED = vanillaDoor("door_red");
+    public static final DeferredBlock<Block> FENCE_GATE = fenceGate("fence_gate");
     public static final DeferredBlock<Block> TRAPDOOR_STEEL = vanillaTrapdoor("trapdoor_steel");
     public static final DeferredBlock<Block> BLAST_DOOR = registerBlockWithoutItem("blast_door",
             () -> new BlastDoorBlock(metal()
@@ -1962,6 +2196,11 @@ public final class HbmBlocks {
             () -> new MachineDummyBlock(metal()
                     .strength(5.0F, 10.0F)
                     .noOcclusion()
+                    // Dummy blocks are the collision surface of large
+                    // machines.  They must never become valid natural-mob
+                    // spawn floors merely because the visible model is above
+                    // them or has a partial collision shape.
+                    .isValidSpawn((state, level, pos, entityType) -> false)
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)));
     public static final DeferredBlock<Block> ORE_VOLCANO = registerBlock("ore_volcano",
@@ -2015,6 +2254,7 @@ public final class HbmBlocks {
             RED_CABLE_GAUGE,
             RED_WIRE_COATED,
             CABLE_DIODE,
+            NETWORK_SEPARATOR,
             CABLE_SWITCH,
             CABLE_DETECTOR,
             RED_CONNECTOR,
@@ -2139,15 +2379,18 @@ public final class HbmBlocks {
             () -> new SpotlightBeamBlock(rock().strength(-1.0F, 1_000_000.0F)
                     .noOcclusion().lightLevel(state -> 15)));
     public static final DeferredBlock<Block> SPOTLIGHT_INCANDESCENT = registerObjBlock("spotlight_incandescent",
-            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.INCANDESCENT, true));
+            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion().lightLevel(state -> 15),
+                    SpotlightBlock.Kind.INCANDESCENT, true));
     public static final DeferredBlock<Block> SPOTLIGHT_INCANDESCENT_OFF = registerObjBlock("spotlight_incandescent_off",
             () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.INCANDESCENT, false));
     public static final DeferredBlock<Block> SPOTLIGHT_FLUORO = registerObjBlock("spotlight_fluoro",
-            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.FLUORESCENT, true));
+            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion().lightLevel(state -> 15),
+                    SpotlightBlock.Kind.FLUORESCENT, true));
     public static final DeferredBlock<Block> SPOTLIGHT_FLUORO_OFF = registerObjBlock("spotlight_fluoro_off",
             () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.FLUORESCENT, false));
     public static final DeferredBlock<Block> SPOTLIGHT_HALOGEN = registerObjBlock("spotlight_halogen",
-            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.HALOGEN, true));
+            () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion().lightLevel(state -> 15),
+                    SpotlightBlock.Kind.HALOGEN, true));
     public static final DeferredBlock<Block> SPOTLIGHT_HALOGEN_OFF = registerObjBlock("spotlight_halogen_off",
             () -> new SpotlightBlock(metal().strength(0.5F, 10.0F).noOcclusion(), SpotlightBlock.Kind.HALOGEN, false));
 
@@ -2238,6 +2481,7 @@ public final class HbmBlocks {
             MACHINE_ARMOR_TABLE,
             MACHINE_ASSEMBLY_FACTORY,
             MACHINE_ASSEMBLY_MACHINE,
+            MACHINE_ME_ASSEMBLY_PATTERN_PROVIDER,
             MACHINE_TACZ_AMMO_ASSEMBLER,
             MACHINE_CHEMICAL_FACTORY,
             MACHINE_CHEMICAL_PLANT,
@@ -2247,6 +2491,7 @@ public final class HbmBlocks {
             MACHINE_COMPRESSOR,
             MACHINE_COMPRESSOR_COMPACT,
             MACHINE_MIXER,
+            MACHINE_MILK_REFORMER,
             MACHINE_FUNNEL,
             MACHINE_SIREN,
             MACHINE_AMMO_PRESS,
@@ -2258,6 +2503,12 @@ public final class HbmBlocks {
             MACHINE_EXPOSURE_CHAMBER,
             MACHINE_DEUTERIUM_EXTRACTOR,
             MACHINE_DEUTERIUM_TOWER,
+            // The original Dyson machines were all exposed in the legacy machine tab.
+            DYSON_LAUNCHER,
+            DYSON_RECEIVER,
+            DYSON_CONVERTER_TU,
+            DYSON_CONVERTER_HE,
+            DYSON_CONVERTER_ANATMOGENESIS,
             PA_SOURCE,
             PA_BEAMLINE,
             PA_RFC,
@@ -2265,6 +2516,9 @@ public final class HbmBlocks {
             PA_DIPOLE,
             PA_DETECTOR,
             MACHINE_INTAKE,
+            AIR_SCRUBBER,
+            AIR_VENT,
+            ALGAE_FILM,
             PUMP_STEAM,
             PUMP_ELECTRIC,
             MACHINE_ROTARY_FURNACE,
@@ -2283,6 +2537,8 @@ public final class HbmBlocks {
             MACHINE_ICF_PRESS,
             MACHINE_TRANSFORMER
             , PIPE_ANCHOR
+            , PIPE_ANCHOR_EXHAUST
+            , PIPE_ANCHOR_PNEUMATIC
             , PISTON_INSERTER
             , MACHINE_ANNIHILATOR
             , MACHINE_AUTOCRAFTER
@@ -2320,6 +2576,7 @@ public final class HbmBlocks {
             , RADIO_TORCH_LOGIC
             , RADIO_TORCH_READER
             , RADIO_TORCH_CONTROLLER
+            , RADIO_TORCH_RELAY
             , RADIO_TELEX
     );
 
@@ -2354,7 +2611,8 @@ public final class HbmBlocks {
             FRACTION_SPACER,
             MACHINE_CATALYTIC_CRACKER,
             MACHINE_CATALYTIC_REFORMER,
-            MACHINE_HYDROTREATER
+            MACHINE_HYDROTREATER,
+            MACHINE_ALKYLATION
     );
 
     public static final List<DeferredBlock<Block>> FOUNDRY_BLOCKS = List.of(
@@ -2396,9 +2654,18 @@ public final class HbmBlocks {
             PWR_REFLECTOR,
             STRUCT_ICF_CORE,
             ICF,
-            ICF_COMPONENT,
+            ICF_COMPONENT_SCAFFOLD,
+            ICF_COMPONENT_VESSEL,
+            ICF_COMPONENT_VESSEL_WELDED,
+            ICF_COMPONENT_STRUCTURE,
+            ICF_COMPONENT_STRUCTURE_BOLTED,
             ICF_CONTROLLER,
-            ICF_LASER_COMPONENT,
+            ICF_LASER_CASING,
+            ICF_LASER_PORT,
+            ICF_LASER_CELL,
+            ICF_LASER_EMITTER,
+            ICF_LASER_CAPACITOR,
+            ICF_LASER_TURBO,
             STRUCT_TORUS_CORE,
             FUSION_HATCH,
             FUSION_COMPONENT,
@@ -2436,6 +2703,31 @@ public final class HbmBlocks {
             TURRET_SENTRY,
             TURRET_SENTRY_DAMAGED
     );
+
+    /** Maps the unchanged 1.7.10 ICF construction ordinal to its flat 1.21.1 block. */
+    public static DeferredBlock<Block> icfConstructionPart(int legacyOrdinal) {
+        return switch (legacyOrdinal) {
+            case 0 -> ICF_COMPONENT_SCAFFOLD;
+            case 1 -> ICF_COMPONENT_VESSEL;
+            case 2 -> ICF_COMPONENT_VESSEL_WELDED;
+            case 3 -> ICF_COMPONENT_STRUCTURE;
+            case 4 -> ICF_COMPONENT_STRUCTURE_BOLTED;
+            default -> throw new IllegalArgumentException("Unknown legacy ICF construction part: " + legacyOrdinal);
+        };
+    }
+
+    /** Maps the unchanged 1.7.10 ICF laser-part ordinal to its flat 1.21.1 block. */
+    public static DeferredBlock<Block> icfLaserPart(int legacyOrdinal) {
+        return switch (legacyOrdinal) {
+            case 0 -> ICF_LASER_CASING;
+            case 1 -> ICF_LASER_PORT;
+            case 2 -> ICF_LASER_CELL;
+            case 3 -> ICF_LASER_EMITTER;
+            case 4 -> ICF_LASER_CAPACITOR;
+            case 5 -> ICF_LASER_TURBO;
+            default -> throw new IllegalArgumentException("Unknown legacy ICF laser part: " + legacyOrdinal);
+        };
+    }
 
     public static final List<DeferredBlock<Block>> NUCLEAR_WEAPON_BLOCKS = List.of(
             NUKE_BOY,
@@ -2484,6 +2776,7 @@ public final class HbmBlocks {
             LAUNCH_PAD,
             LAUNCH_PAD_LARGE,
             LAUNCH_PAD_RUSTED,
+            LAUNCH_PAD_ROCKET,
             LAUNCHPAD_LAMBDA,
             LAUNCHPAD_SOYUZ,
             SOYUZ_CAPSULE,
@@ -2491,6 +2784,7 @@ public final class HbmBlocks {
             CRATE_SUPPLY,
             MACHINE_FORCEFIELD,
             MACHINE_MISSILE_ASSEMBLY,
+            MACHINE_ROCKET_ASSEMBLY,
             RADAR_SCREEN,
             MACHINE_RADAR,
             MACHINE_RADAR_LARGE,
@@ -2520,6 +2814,7 @@ public final class HbmBlocks {
             DOOR_OFFICE,
             DOOR_BUNKER,
             DOOR_RED,
+            FENCE_GATE,
             TRAPDOOR_STEEL,
             BLAST_DOOR,
             FIRE_DOOR,
@@ -2563,6 +2858,13 @@ public final class HbmBlocks {
     );
 
     public static final List<DeferredBlock<Block>> OVERWORLD_ORES = List.of(
+            // Retained BlockOre identities from the space branch.  They are
+            // shown in the tab even though their celestial host-rock states
+            // are selected only by celestial world generation.
+            ORE_IRON,
+            ORE_GOLD,
+            ORE_DIAMOND,
+            ORE_REDSTONE,
             ORE_URANIUM,
             ORE_URANIUM_SCORCHED,
             ORE_THORIUM,
@@ -2571,6 +2873,25 @@ public final class HbmBlocks {
             ORE_NITER,
             ORE_TUNGSTEN,
             ORE_ALUMINIUM,
+            ORE_COPPER,
+            ORE_LITHIUM,
+            ORE_QUARTZ,
+            ORE_SHALE,
+            ORE_LAPIS,
+            ORE_EMERALD,
+            ORE_GLOWSTONE,
+            ORE_MINERAL,
+            ORE_MORKITE,
+            ORE_PLUTONIUM,
+            ORE_ARSENIC,
+            ORE_CADMIUM,
+            ORE_PALLADIUM,
+            ORE_SILICON,
+            ORE_NICKEL,
+            ORE_NIOBIUM,
+            ORE_IODINE,
+            ORE_LANTHANIUM,
+            ORE_ZINC,
             ORE_FLUORITE,
             ORE_LEAD,
             ORE_BERYLLIUM,
@@ -2578,6 +2899,12 @@ public final class HbmBlocks {
             ORE_ASBESTOS,
             ORE_OIL,
             ORE_OIL_EMPTY,
+            ORE_GAS,
+            ORE_GAS_EMPTY,
+            ORE_BRINE,
+            ORE_BRINE_EMPTY,
+            ORE_TEKTO,
+            ORE_TEKTO_EMPTY,
             ORE_OIL_SAND,
             ORE_BEDROCK_OIL,
             ORE_BEDROCK_BLOCK,
@@ -2592,6 +2919,7 @@ public final class HbmBlocks {
             ORE_AUSTRALIUM,
             ORE_COLTAN,
             ORE_SCHRABIDIUM,
+            ORE_FIRE,
             ORE_METEOR,
             ORE_BASALT,
             // Special legacy ores which do not belong to the ordinary
@@ -2642,6 +2970,11 @@ public final class HbmBlocks {
             ORE_DEEPSLATE_NITER,
             ORE_DEEPSLATE_TUNGSTEN,
             ORE_DEEPSLATE_ALUMINIUM,
+            ORE_DEEPSLATE_NICKEL,
+            ORE_DEEPSLATE_NIOBIUM,
+            ORE_DEEPSLATE_IODINE,
+            ORE_DEEPSLATE_LANTHANIUM,
+            ORE_DEEPSLATE_ZINC,
             ORE_DEEPSLATE_FLUORITE,
             ORE_DEEPSLATE_LEAD,
             ORE_DEEPSLATE_BERYLLIUM,
@@ -2746,6 +3079,9 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> BRICK_CONCRETE_MARKED = registerBlock("brick_concrete_marked",
             () -> new NuclearSemioticsBlock(concrete().strength(15.0F, 160.0F)));
     public static final DeferredBlock<Block> DECO_STEEL = registerBlock("deco_steel",
+            () -> new Block(metal().strength(5.0F, 10.0F)));
+    /** Space-travel extension connected decorative metal; source texture is legacy deco_stainless. */
+    public static final DeferredBlock<Block> DECO_STAINLESS = registerBlock("deco_stainless",
             () -> new Block(metal().strength(5.0F, 10.0F)));
     public static final DeferredBlock<Block> DECO_TITANIUM = registerBlock("deco_titanium",
             () -> new Block(metal().strength(5.0F, 10.0F)));
@@ -3043,6 +3379,214 @@ public final class HbmBlocks {
                     .mapColor(MapColor.SAND)
                     .strength(0.5F, 1.0F)
                     .sound(SoundType.SAND)));
+    public static final DeferredBlock<Block> CLUSTER_DEPTH_IRON = registerDepthRockBlock("cluster_depth_iron",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "crystal_iron", 1, 1, false));
+    /** Nether bedrock deposits replace nearby bedrock with the original depth rock. */
+    public static final DeferredBlock<Block> STONE_DEPTH_NETHER = registerDepthRockBlock("stone_depth_nether",
+            () -> new com.reinhardt.hbm.block.DepthRockBlock(rock().strength(-1.0F, 10.0F)));
+    public static final DeferredBlock<Block> CLUSTER_DEPTH_TITANIUM = registerDepthRockBlock("cluster_depth_titanium",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "crystal_titanium", 1, 1, false));
+    public static final DeferredBlock<Block> CLUSTER_DEPTH_TUNGSTEN = registerDepthRockBlock("cluster_depth_tungsten",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "crystal_tungsten", 1, 1, false));
+    public static final DeferredBlock<Block> ORE_DEPTH_CINNEBAR = registerDepthRockBlock("ore_depth_cinnebar",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "cinnabar", 2, 3, false));
+    public static final DeferredBlock<Block> ORE_DEPTH_ZIRCONIUM = registerDepthRockBlock("ore_depth_zirconium",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "nugget_zirconium", 2, 2, false));
+    public static final DeferredBlock<Block> ORE_DEPTH_BORAX = registerDepthRockBlock("ore_depth_borax",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "powder_borax", 1, 1, false));
+    /**
+     * Although its legacy ID says "nether", Eve's electric volcano generator
+     * also places this exact BlockDepthOre. Keep it distinct from the ordinary
+     * nether ore so the celestial generator preserves the depth-tool gate and
+     * fragment drop.
+     */
+    public static final DeferredBlock<Block> ORE_DEPTH_NETHER_NEODYMIUM = registerDepthRockBlock("ore_depth_nether_neodymium",
+            () -> new com.reinhardt.hbm.block.DepthOreBlock(rock().strength(-1.0F, 10.0F), "fragment_neodymium", 2, 2, false));
+    /** Legacy depth-ore blocks retain their source-specific drops and tool gate. */
+    public static final List<DeferredBlock<Block>> CELESTIAL_DEPTH_BLOCKS = List.of(
+            CLUSTER_DEPTH_IRON,
+            CLUSTER_DEPTH_TITANIUM,
+            CLUSTER_DEPTH_TUNGSTEN,
+            ORE_DEPTH_CINNEBAR,
+            ORE_DEPTH_ZIRCONIUM,
+            ORE_DEPTH_BORAX,
+            ORE_DEPTH_NETHER_NEODYMIUM,
+            ORE_ALEXANDRITE
+    );
+    // Celestial terrain: source-space branch terrain blocks.  These remain inert until
+    // their owning dimensions and generators are fully registered; they must nevertheless
+    // exist before legacy structure templates or chunk palettes can be decoded safely.
+    public static final DeferredBlock<Block> MOON_ROCK = registerBlock("moon_rock",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> DUNA_SANDS = fallingSoil("duna_sands", MapColor.TERRACOTTA_RED, SoundType.SAND);
+    public static final DeferredBlock<Block> DUNA_COBBLE = registerBlock("duna_cobble",
+            () -> new Block(rock().strength(2.0F, 10.0F)));
+    // Old BlockGenericDrop always produced Duna cobble, including without a silk-touch branch.
+    public static final DeferredBlock<Block> DUNA_ROCK = registerBlock("duna_rock",
+            () -> new DropOreBlock(rock().strength(1.5F, 10.0F), "duna_cobble"));
+    public static final DeferredBlock<Block> DRY_ICE = registerBlock("dry_ice",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.5F)
+                    .sound(SoundType.STONE)));
+    public static final DeferredBlock<Block> FERRIC_CLAY = registerBlock("ferric_clay",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_RED)
+                    .strength(0.6F)
+                    .sound(SoundType.GRAVEL)));
+    public static final DeferredBlock<Block> EVE_SILT = fallingSoil("eve_silt", MapColor.COLOR_PURPLE, SoundType.SAND);
+    public static final DeferredBlock<Block> EVE_ROCK = registerBlock("eve_rock",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> IKE_REGOLITH = registerVariantBlock("ike_regolith",
+            () -> new LegacyVariantBlock(rock().strength(1.5F, 10.0F), 4),
+            LegacyVariantBlock.VARIANT, "block.reinhardtshbm.ike_regolith",
+            "base", "light", "dark", "cracked", "pale");
+    public static final DeferredBlock<Block> IKE_STONE = registerBlock("ike_stone",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> DRES_ROCK = registerBlock("dres_rock",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> MOHO_REGOLITH = registerBlock("moho_regolith",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> MOHO_STONE = registerBlock("moho_stone",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> MINMUS_REGOLITH = registerBlock("minmus_regolith",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> MINMUS_STONE = registerBlock("minmus_stone",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> MINMUS_SMOOTH = registerBlock("minmus_smooth",
+            () -> new Block(rock().strength(1.5F, 10.0F)));
+    public static final DeferredBlock<Block> LAYTHE_SILT = fallingSoil("laythe_silt", MapColor.COLOR_CYAN, SoundType.SAND);
+    // Laythe's aquatic flora is deliberately water-retaining.  The old branch used
+    // water-material blocks, not ordinary plants placed into air.
+    public static final DeferredBlock<Block> LAYTHE_KELP = registerBlock("laythe_kelp",
+            () -> new com.reinhardt.hbm.block.LaytheKelpBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> LAYTHE_SHORT = registerBlock("laythe_short",
+            () -> new com.reinhardt.hbm.block.LaytheWaterPlantBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.LaytheWaterPlantBlock.Drop.SALTLEAF));
+    public static final DeferredBlock<Block> LAYTHE_GLOW = registerBlock("laythe_glow",
+            () -> new com.reinhardt.hbm.block.LaytheWaterPlantBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS).lightLevel(state -> 15),
+                    com.reinhardt.hbm.block.LaytheWaterPlantBlock.Drop.SALTLEAF));
+    public static final DeferredBlock<Block> PLANT_TALL_LAYTHE = registerBlock("plant_tall_laythe",
+            () -> new com.reinhardt.hbm.block.LaytheTallWaterPlantBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> LAYTHE_CORAL = registerBlock("laythe_coral",
+            () -> new com.reinhardt.hbm.block.LaytheCoralBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> LAYTHE_CORAL_BLOCK = registerVariantBlock("laythe_coral_block",
+            () -> new LegacyVariantBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.GRASS), 4),
+            LegacyVariantBlock.VARIANT, "block.reinhardtshbm.laythe_coral_block",
+            "tube", "brain", "bubble", "fire", "horn");
+    /** Laythe root material used by the original ocean-island generator. */
+    public static final DeferredBlock<Block> LAYTHE_ROOT = registerBlock("laythe_root",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0F, 5.0F).sound(SoundType.WOOD)));
+    /** Laythe's random biological terrain block; its four source textures stay as model variants. */
+    public static final DeferredBlock<Block> TUMOR = registerBlock("tumor",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(0.5F, 1.0F).sound(SoundType.SLIME_BLOCK)));
+    // Tekto's ecology is a dependency of its terrain, trees and renewable wax
+    // chain.  These are deliberately separate stateful blocks rather than
+    // visual aliases for vanilla flora: the source branch used CCL-hydrated
+    // farmland and non-damaging cactus variants.
+    public static final DeferredBlock<Block> RUBBER_SILT = registerBlock("rubber_silt",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_GRAY)
+                    .strength(1.0F, 1.0F).sound(SoundType.GRAVEL)));
+    public static final DeferredBlock<Block> RUBBER_GRASS = registerBlock("rubber_grass",
+            () -> new com.reinhardt.hbm.block.TektoGrassBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN).strength(0.5F, 2.5F).sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> RUBBER_FARMLAND = registerBlock("rubber_farmland",
+            () -> new com.reinhardt.hbm.block.TektoFarmlandBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_LIGHT_GRAY).strength(1.0F, 1.0F).sound(SoundType.GRAVEL)));
+    public static final DeferredBlock<Block> VINYL_SAND = fallingSoil("vinyl_sand", MapColor.TERRACOTTA_CYAN, SoundType.SAND);
+    public static final DeferredBlock<Block> RUBBER_PLANT = registerVariantBlock("rubber_plant",
+            () -> new com.reinhardt.hbm.block.TektoPlantBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)),
+            com.reinhardt.hbm.block.TektoPlantBlock.KIND, "block.reinhardtshbm.rubber_plant",
+            "grass", "fern", "shrub");
+    public static final DeferredBlock<Block> SPIKE_CACTI = registerVariantBlock("spike_cacti",
+            () -> new com.reinhardt.hbm.block.TektoShrubBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)),
+            com.reinhardt.hbm.block.TektoShrubBlock.KIND, "block.reinhardtshbm.spike_cacti",
+            "cact", "bush", "flower");
+    public static final DeferredBlock<Block> VINYL_VINES = registerBlock("vinyl_vines",
+            () -> new com.reinhardt.hbm.block.TektoVineBlock(BlockBehaviour.Properties.of()
+                    .replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> VINYL_LOG = registerBlock("vinyl_log",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> PVC_LOG = registerBlock("pvc_log",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> VINYL_PLANKS = registerBlock("vinyl_planks",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.0F, 1.0F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> PVC_PLANKS = registerBlock("pvc_planks",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.0F, 1.0F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> PET_LEAVES = registerBlock("pet_leaves",
+            () -> new com.reinhardt.hbm.block.TektoLeavesBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).strength(0.5F, 2.5F).sound(SoundType.GRASS).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false).randomTicks(),
+                    com.reinhardt.hbm.block.TektoLeavesBlock.Family.PET));
+    public static final DeferredBlock<Block> RUBBER_LEAVES = registerBlock("rubber_leaves",
+            () -> new com.reinhardt.hbm.block.TektoLeavesBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).strength(0.5F, 2.5F).sound(SoundType.GRASS).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false).randomTicks(),
+                    com.reinhardt.hbm.block.TektoLeavesBlock.Family.RUBBER));
+    public static final DeferredBlock<Block> SAPLING_PVC = registerVariantBlock("sapling_pvc",
+            () -> new com.reinhardt.hbm.block.TektoSaplingBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)),
+            com.reinhardt.hbm.block.TektoSaplingBlock.TYPE, "block.reinhardtshbm.sapling_pvc", "vinyl", "pvc");
+    public static final DeferredBlock<Block> CROP_PARAFFIN = registerBlockWithoutItem("crop_paraffin",
+            () -> new com.reinhardt.hbm.block.TektoCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS)));
+    public static final DeferredBlock<Block> CROP_STRAWBERRY = registerBlockWithoutItem("crop_strawberry",
+            () -> new com.reinhardt.hbm.block.LegacyFoodCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.LegacyFoodCropBlock.Kind.STRAWBERRY));
+    public static final DeferredBlock<Block> CROP_MINT = registerBlockWithoutItem("crop_mint",
+            () -> new com.reinhardt.hbm.block.LegacyFoodCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.LegacyFoodCropBlock.Kind.MINT));
+    public static final DeferredBlock<Block> CROP_COFFEE = registerBlockWithoutItem("crop_coffee",
+            () -> new com.reinhardt.hbm.block.LegacyFoodCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.LegacyFoodCropBlock.Kind.COFFEE));
+    public static final DeferredBlock<Block> CROP_TEA = registerBlockWithoutItem("crop_tea",
+            () -> new com.reinhardt.hbm.block.LegacyFoodCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.LegacyFoodCropBlock.Kind.TEA));
+    public static final DeferredBlock<Block> PLANT_STRAWBERRY = registerBlock("plant_strawberry",
+            () -> new com.reinhardt.hbm.block.WildCropFlowerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.WildCropFlowerBlock.Kind.STRAWBERRY));
+    public static final DeferredBlock<Block> PLANT_MINT = registerBlock("plant_mint",
+            () -> new com.reinhardt.hbm.block.WildCropFlowerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS),
+                    com.reinhardt.hbm.block.WildCropFlowerBlock.Kind.MINT));
+    public static final DeferredBlock<Block> ASTROTURF = registerBlock("astroturf",
+            () -> new com.reinhardt.hbm.block.NoSpawnBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN).strength(0.6F).sound(SoundType.GRASS)
+                    .isValidSpawn((state, level, pos, entityType) -> false)));
+    public static final DeferredBlock<Block> BF_LOG = registerBlock("bf_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> EU_LOG = registerBlock("eu_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> LATTICE_LOG = registerBlock("lattice_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
+    public static final DeferredBlock<Block> PRIMED_LOG = registerBlock("primed_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F, 2.5F).sound(SoundType.WOOD)));
     public static final DeferredBlock<Block> FROZEN_DIRT = registerBlock("frozen_dirt",
             () -> new FrozenMaterialBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SNOW)
@@ -3089,6 +3633,7 @@ public final class HbmBlocks {
     public static final DeferredBlock<Block> LADDER_STURDY = ladderBlock("ladder_sturdy", MapColor.WOOD);
     public static final DeferredBlock<Block> LADDER_GOLD = ladderBlock("ladder_gold", MapColor.GOLD);
     public static final DeferredBlock<Block> LADDER_COPPER = ladderBlock("ladder_copper", MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<Block> LADDER_ALUMINIUM = ladderBlock("ladder_aluminium", MapColor.METAL);
     public static final DeferredBlock<Block> LADDER_TITANIUM = ladderBlock("ladder_titanium", MapColor.METAL);
     public static final DeferredBlock<Block> LADDER_STEEL = ladderBlock("ladder_steel", MapColor.METAL);
     public static final DeferredBlock<Block> SANDBAGS = registerBlock("sandbags",
@@ -3108,6 +3653,13 @@ public final class HbmBlocks {
             DECO_TOASTER,
             DECO_EMITTER,
             PART_EMITTER,
+            ASTROTURF,
+            BF_LOG,
+            EU_LOG,
+            LATTICE_LOG,
+            PRIMED_LOG,
+            PLANT_STRAWBERRY,
+            PLANT_MINT,
             BOAT,
             BOBBLEHEAD,
             SNOWGLOBE,
@@ -3116,7 +3668,8 @@ public final class HbmBlocks {
             DECO_CRT,
             FILING_CABINET,
             TAPE_RECORDER,
-            MACHINE_MICROWAVE
+            MACHINE_MICROWAVE,
+            POLE_SATELLITE_RECEIVER
     );
 
     /**
@@ -3147,6 +3700,7 @@ public final class HbmBlocks {
             GRAVEL_DIAMOND,
             GRAVEL_OBSIDIAN,
             MOON_TURF,
+            STONE_DEPTH_NETHER,
             TEKTITE,
             IMPACT_DIRT,
             PINK_LOG,
@@ -3182,6 +3736,7 @@ public final class HbmBlocks {
             BRICK_CONCRETE_BROKEN,
             BRICK_CONCRETE_MARKED,
             DECO_STEEL,
+            DECO_STAINLESS,
             DECO_TITANIUM,
             DECO_RED_COPPER,
             DECO_TUNGSTEN,
@@ -3340,6 +3895,7 @@ public final class HbmBlocks {
             LADDER_STURDY,
             LADDER_GOLD,
             LADDER_COPPER,
+            LADDER_ALUMINIUM,
             LADDER_TITANIUM,
             LADDER_STEEL,
             SANDBAGS,
@@ -3390,6 +3946,7 @@ public final class HbmBlocks {
             BLOCK_BORON,
             BLOCK_SCHRARANIUM,
             BLOCK_LANTHANIUM,
+            BLOCK_NICKEL,
             BLOCK_RA226,
             BLOCK_ACTINIUM,
             BLOCK_SCHRABIDATE,
@@ -3491,7 +4048,17 @@ public final class HbmBlocks {
     }
 
     private static DeferredBlock<Block> ore(String name, float hardness, float resistance) {
-        return registerBlock(name, () -> hazardAwareBlock(name, rock().strength(hardness, resistance)));
+        // A radioactive ore's dropped item can irradiate its carrier, but the
+        // ore block itself is not a continuous chunk-radiation source. Inferring
+        // a RadiatingBlock here makes common underground ore veins contaminate
+        // the entire X/Z chunk, including players standing at the surface.
+        return registerBlock(name, () -> new Block(rock().strength(hardness, resistance)));
+    }
+
+    private static DeferredBlock<Block> celestialOre(String name, float hardness, float resistance) {
+        return registerBlock(name, () -> new com.reinhardt.hbm.block.CelestialOreBlock(rock()
+                .strength(hardness, resistance)
+                .requiresCorrectToolForDrops()));
     }
 
     private static DeferredBlock<Block> gasShale(String name) {
@@ -3504,7 +4071,7 @@ public final class HbmBlocks {
     }
 
     private static DeferredBlock<Block> oreWithLight(String name, float hardness, float resistance, int light) {
-        return registerBlock(name, () -> hazardAwareBlock(name, rock()
+        return registerBlock(name, () -> new Block(rock()
                 .strength(hardness, resistance)
                 .lightLevel(state -> light)));
     }
@@ -3552,6 +4119,15 @@ public final class HbmBlocks {
 
     private static DeferredBlock<Block> oilDeposit(String name) {
         return registerBlock(name, () -> new OilDepositBlock(rock().strength(5.0F, 10.0F), ORE_OIL_EMPTY::get));
+    }
+
+    private static DeferredBlock<Block> planetaryReserve(
+            String name,
+            java.util.function.Supplier<? extends Block> emptyReserve,
+            com.reinhardt.hbm.block.PlanetaryFluidReserveBlock.ReserveKind reserveKind
+    ) {
+        return registerBlock(name, () -> new com.reinhardt.hbm.block.PlanetaryFluidReserveBlock(
+                rock().strength(5.0F, 10.0F), emptyReserve, reserveKind));
     }
 
     private static DeferredBlock<Block> deepslateOilDeposit(String name) {
@@ -4114,6 +4690,12 @@ public final class HbmBlocks {
                 .noOcclusion(), MACHINE_CORE_SHAPE));
     }
 
+    private static DeferredBlock<Block> alkylation(String name) {
+        return registerObjBlock(name, () -> new AlkylationBlock(metal()
+                .strength(5.0F, 100.0F)
+                .noOcclusion(), MACHINE_CORE_SHAPE));
+    }
+
     private static DeferredBlock<Block> breederReactor(String name) {
         DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new BreederReactorBlock(metal()
                 .strength(5.0F, 10.0F)
@@ -4170,26 +4752,16 @@ public final class HbmBlocks {
         return block;
     }
 
-    private static DeferredBlock<Block> icfComponent(String name) {
-        DeferredBlock<Block> block = registerBlockWithoutItem(name,
-                () -> new LegacyVariantBlock(metal().strength(5.0F, 60.0F), 4));
-        HbmItems.ITEMS.register(name, () -> new LegacyVariantBlockItem(block.get(), new Item.Properties(),
-                LegacyVariantBlock.VARIANT, "block.reinhardtshbm.icf_component",
-                "scaffold", "vessel", "vessel_welded", "structure", "structure_bolted"));
-        return block;
+    private static DeferredBlock<Block> icfConstructionPart(String name) {
+        return registerBlock(name, () -> new Block(metal().strength(5.0F, 60.0F)));
     }
 
     private static DeferredBlock<Block> icfController(String name) {
         return registerBlock(name, () -> new IcfControllerBlock(metal().strength(5.0F, 10.0F)));
     }
 
-    private static DeferredBlock<Block> icfLaserComponent(String name) {
-        DeferredBlock<Block> block = registerBlockWithoutItem(name,
-                () -> new IcfLaserComponentBlock(metal().strength(5.0F, 10.0F)));
-        HbmItems.ITEMS.register(name, () -> new LegacyVariantBlockItem(block.get(), new Item.Properties(),
-                LegacyVariantBlock.VARIANT, "block.reinhardtshbm.icf_laser_component",
-                "casing", "port", "cell", "emitter", "capacitor", "turbo"));
-        return block;
+    private static DeferredBlock<Block> icfLaserPart(String name) {
+        return registerBlock(name, () -> new Block(metal().strength(5.0F, 10.0F)));
     }
 
     private static DeferredBlock<Block> icfAssembledLaser(String name) {
@@ -4345,6 +4917,24 @@ public final class HbmBlocks {
         return block;
     }
 
+    private static DeferredBlock<Block> rocketLaunchPad(String name) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new RocketLaunchPadBlock(metal()
+                .strength(5.0F, 10.0F)
+                .noOcclusion()));
+        HbmItems.ITEMS.register(name, () -> new RocketLaunchPadBlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static DeferredBlock<Block> orbitalStationLauncher(String name) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new OrbitalStationLauncherBlock(metal()
+                .strength(1.0F, 10.0F)
+                .noOcclusion()));
+        // BlockOrbitalStationLauncher inherits getOffset() == 2. Its item
+        // preview must use the same legacy core offset as the placed shell.
+        HbmItems.ITEMS.register(name, () -> new ObjMachineLegacyOffsetBlockItem(block.get(), new Item.Properties(), 2, true));
+        return block;
+    }
+
     private static DeferredBlock<Block> lambdaLaunchpad(String name) {
         DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new LambdaLaunchpadBlock(metal()
                 .strength(5.0F, 10.0F)
@@ -4465,6 +5055,15 @@ public final class HbmBlocks {
                 .isViewBlocking((state, level, pos) -> false)));
     }
 
+    private static DeferredBlock<Block> fenceGate(String name) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new com.reinhardt.hbm.block.HbmFenceGateBlock(metal()
+                .strength(5.0F, 1.0F)
+                .noOcclusion()
+                .isViewBlocking((state, level, pos) -> false)));
+        HbmItems.ITEMS.register(name, () -> new net.minecraft.world.item.DoubleHighBlockItem(block.get(), new Item.Properties().stacksTo(1)));
+        return block;
+    }
+
     private static DeferredBlock<Block> vanillaTrapdoor(String name) {
         return registerBlock(name, () -> new HbmLegacyTrapDoorBlock(metal()
                 .strength(5.0F, 10.0F)
@@ -4486,6 +5085,13 @@ public final class HbmBlocks {
         return registerObjBlock(name, () -> new AssemblyMachineBlock(metal()
                 .strength(5.0F, 10.0F)
                 .noOcclusion(), LargeMachineBlock.Footprint.centered(1, 3, 1), MACHINE_CORE_SHAPE));
+    }
+
+    private static DeferredBlock<Block> meAssemblyPatternProvider(String name) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new MeAssemblyPatternProviderBlock(metal()
+                .strength(5.0F, 10.0F)));
+        HbmItems.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
     }
 
     private static DeferredBlock<Block> taczAmmoAssembler(String name) {
@@ -4553,6 +5159,12 @@ public final class HbmBlocks {
         return registerObjBlock(name, () -> new MixerBlock(metal()
                 .strength(5.0F, 10.0F)
                 .noOcclusion(), MACHINE_CORE_SHAPE));
+    }
+
+    private static DeferredBlock<Block> milkReformer(String name) {
+        return registerObjBlock(name, () -> new MilkReformerBlock(metal()
+                .strength(5.0F, 10.0F)
+                .noOcclusion()));
     }
 
     private static DeferredBlock<Block> pressMachine(String name, PressBlockEntity.Kind kind) {
@@ -4763,18 +5375,28 @@ public final class HbmBlocks {
                 .noOcclusion(), kind));
     }
 
-    private static DeferredBlock<Block> legacyMachine(String name, LargeMachineBlock.Footprint footprint, int offset,
-                                                       LegacyMachineBlock.Kind kind) {
-        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new LegacyMachineBlock(
+    @FunctionalInterface
+    private interface OwnedMachineFactory {
+        LegacyMachineBlock create(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties,
+                                 LargeMachineBlock.Footprint footprint,
+                                 net.minecraft.world.phys.shapes.VoxelShape coreShape);
+    }
+
+    /**
+     * Registers a machine whose block class owns its own footprint offset mapper
+     * and orientation methods.
+     */
+    private static DeferredBlock<Block> legacyMachineOwned(String name, LargeMachineBlock.Footprint footprint,
+                                                           int offset, OwnedMachineFactory factory) {
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> factory.create(
                 metal().strength(name.equals("machine_autocrafter") ? 10.0F : 5.0F,
                         name.equals("machine_autocrafter") ? 20.0F : 10.0F).noOcclusion(),
                 footprint,
-                Shapes.block(),
-                kind
+                Shapes.block()
         ));
         // BlockDummyable placed its core at clicked - facing * getOffset().
         HbmItems.ITEMS.register(name, () -> switch (name) {
-            case "machine_annihilator", "machine_autosaw", "machine_thresher", "machine_lpw2", "machine_forcefield", "machine_missile_assembly",
+            case "machine_annihilator", "machine_autosaw", "machine_thresher", "machine_lpw2", "machine_forcefield", "machine_missile_assembly", "machine_rocket_assembly",
                  "machine_orbus", "machine_precass", "machine_pyrooven",
                  "machine_radiolysis", "machine_sawmill" ->
                     new LegacyMachineRendererBlockItem(block.get(), new Item.Properties(), offset);
@@ -4863,6 +5485,42 @@ public final class HbmBlocks {
     /** MachineMissileAssembly was a single BlockContainer in 1.7.10. */
     private static LargeMachineBlock.Footprint missileAssemblyFootprint() {
         return LargeMachineBlock.Footprint.box(0, 0, 0, 0, 0, 0);
+    }
+
+    /**
+     * Exact static dummy layout of 1.7.10 MachineRocketAssembly#fillSpace:
+     * a 9x9 floor at core height and four L-shaped, three-block-deep legs.
+     * The old getDimensions() bounding volume was used only for clearance;
+     * filling that whole volume would incorrectly create a solid 9x3 slab.
+     */
+    private static LargeMachineBlock.Footprint rocketAssemblyFootprint() {
+        LinkedHashSet<BlockPos> offsets = new LinkedHashSet<>();
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                offsets.add(new BlockPos(x, 0, z));
+            }
+        }
+        for (int y = -2; y < 0; y++) {
+            addRocketAssemblyLeg(offsets, y, -4, -4, -4, -3);
+            addRocketAssemblyLeg(offsets, y, -4, -3, -4, -4);
+            addRocketAssemblyLeg(offsets, y, 4, 4, -4, -3);
+            addRocketAssemblyLeg(offsets, y, 3, 4, -4, -4);
+            addRocketAssemblyLeg(offsets, y, 4, 4, 3, 4);
+            addRocketAssemblyLeg(offsets, y, 3, 4, 4, 4);
+            addRocketAssemblyLeg(offsets, y, -4, -4, 3, 4);
+            addRocketAssemblyLeg(offsets, y, -4, -3, 4, 4);
+        }
+        return new LargeMachineBlock.Footprint(List.copyOf(offsets));
+    }
+
+    /** Adds the old fillSpace rectangle in authored local X/Z coordinates. */
+    private static void addRocketAssemblyLeg(Set<BlockPos> offsets, int y,
+                                             int minX, int maxX, int minZ, int maxZ) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                offsets.add(new BlockPos(x, y, z));
+            }
+        }
     }
 
     /** MachineOrbus#getDimensions and its seven effective old makeExtra proxy cells. */
@@ -5101,8 +5759,9 @@ public final class HbmBlocks {
     }
 
     private static DeferredBlock<Block> crane(String name, CraneMachineBlock.Kind kind) {
-        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> new CraneMachineBlock(
-                metal().strength(5.0F, 10.0F), kind));
+        DeferredBlock<Block> block = registerBlockWithoutItem(name, () -> kind == CraneMachineBlock.Kind.EXTRACTOR
+                ? new CraneExtractorBlock(metal().strength(5.0F, 10.0F))
+                : new CraneMachineBlock(metal().strength(5.0F, 10.0F), kind));
         HbmItems.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
     }
@@ -5123,8 +5782,21 @@ public final class HbmBlocks {
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
         DeferredBlock<T> deferredBlock = registerBlockWithoutItem(name, block);
-        HbmItems.ITEMS.register(name, () -> new BlockItem(deferredBlock.get(), new Item.Properties()));
+        HbmItems.ITEMS.register(name, () -> new com.reinhardt.hbm.item.LargeMachineBlockItem(deferredBlock.get(), new Item.Properties()));
         return deferredBlock;
+    }
+
+    private static <T extends Block> DeferredBlock<T> registerDepthRockBlock(String name, Supplier<T> block) {
+        DeferredBlock<T> deferredBlock = registerBlockWithoutItem(name, block);
+        HbmItems.ITEMS.register(name, () -> new com.reinhardt.hbm.item.DepthRockBlockItem(deferredBlock.get(), new Item.Properties()));
+        return deferredBlock;
+    }
+
+    private static DeferredBlock<OrreryBlock> orrery(String name) {
+        DeferredBlock<OrreryBlock> block = registerBlockWithoutItem(name,
+                () -> new OrreryBlock(metal().strength(10.0F, 20.0F).noOcclusion()));
+        HbmItems.ITEMS.register(name, () -> new OrreryBlockItem(block.get(), new Item.Properties()));
+        return block;
     }
 
     private static DeferredBlock<Block> platemetal(String name) {

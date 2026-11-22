@@ -155,6 +155,7 @@ function Assert-FluidPackRecipe([string]$FluidName) {
     $packRelative = "assembly_machine/fluid_pack_$FluidName.json"
     $pack = Read-Recipe $packRelative
     if ($null -ne $pack) {
+        Assert-UnconditionalRecipe $packRelative
         Assert-Equal "$packRelative type" $pack.type 'reinhardtshbm:assembly_machine'
         Assert-Equal "$packRelative group" $pack.group "ass.packagehbmfluid.$FluidName"
         Assert-Equal "$packRelative duration" $pack.duration 40
@@ -168,6 +169,7 @@ function Assert-FluidPackRecipe([string]$FluidName) {
     $unpackRelative = "assembly_machine/fluid_unpack_$FluidName.json"
     $unpack = Read-Recipe $unpackRelative
     if ($null -ne $unpack) {
+        Assert-UnconditionalRecipe $unpackRelative
         Assert-Equal "$unpackRelative type" $unpack.type 'reinhardtshbm:assembly_machine'
         Assert-Equal "$unpackRelative group" $unpack.group "ass.unpackagehbmfluid.$FluidName"
         Assert-Equal "$unpackRelative duration" $unpack.duration 40
@@ -309,7 +311,9 @@ $assemblyRoutes = @(
     @('satellite_relay.json', 'ass.relaysat', 1200, 25000, 'reinhardtshbm:satellite_relayx1'),
     @('satellite_detector.json', 'ass.detectorsat', 1200, 25000, 'reinhardtshbm:satellite_detectorx1'),
     @('satellite_ray_scan.json', 'ass.rayscansat', 1200, 25000, 'reinhardtshbm:satellite_ray_scanx1'),
-    @('machine_satlink.json', 'ass.satlink', 100, 1000, 'reinhardtshbm:machine_satlinkx1')
+    @('machine_satlink.json', 'ass.satlink', 100, 1000, 'reinhardtshbm:machine_satlinkx1'),
+    @('orrery.json', 'ass.orrery', 400, 100, 'reinhardtshbm:orreryx1'),
+    @('circuit_hfchip.json', 'ass.hfChip', 100, 2000, 'reinhardtshbm:circuit_hfchipx1')
 )
 foreach ($route in $assemblyRoutes) {
     Assert-AssemblyRoute $route[0] $route[1] ([int]$route[2]) ([long]$route[3]) $route[4]
@@ -319,6 +323,44 @@ foreach ($route in $assemblyRoutes) {
 Assert-AssemblyRoute 'machine_assembly_machine.json' 'ass.assembler' 200 100 'reinhardtshbm:machine_assembly_machinex1' @(
     'tag:c:ingots/steelx4', 'tag:c:plates/copperx4', 'item:reinhardtshbm:motorx2', 'item:reinhardtshbm:circuit_basicx1'
 )
+Assert-AssemblyRoute 'machine_milk_reformer.json' 'ass.milkreformer' 600 100 'reinhardtshbm:machine_milk_reformerx1' @(
+    'item:reinhardtshbm:plate_cast_steelx14', 'item:reinhardtshbm:ingot_steelx2',
+    'item:reinhardtshbm:motorx2', 'item:reinhardtshbm:pipe_steelx8'
+)
+Assert-AssemblyRoute 'machine_milk_reformer_expensive.json' 'ass.milkreformer' 600 100 'reinhardtshbm:machine_milk_reformerx1' @(
+    'item:reinhardtshbm:item_expensive_steel_platingx4', 'item:reinhardtshbm:motorx4', 'item:reinhardtshbm:pipe_steelx8'
+)
+$dairyRecipe = Read-Recipe 'milk_reformer/milk_bucket.json'
+if ($null -ne $dairyRecipe) {
+    Assert-Equal 'milk_reformer/milk_bucket.json type' $dairyRecipe.type 'reinhardtshbm:milk_reformer'
+    Assert-Equal 'milk_reformer/milk_bucket.json native input fluid' $dairyRecipe.input.fluid 'minecraft:milk'
+    Assert-Equal 'milk_reformer/milk_bucket.json input amount' $dairyRecipe.input.amount 1000
+}
+$milkReformerNormal = Read-Recipe 'assembly_machine/machine_milk_reformer.json'
+if ($null -ne $milkReformerNormal) {
+    $conditions = @($milkReformerNormal.'neoforge:conditions')
+    Assert-Equal 'assembly_machine/machine_milk_reformer.json condition count' $conditions.Count 1
+    Assert-Equal 'assembly_machine/machine_milk_reformer.json condition type' $conditions[0].type 'neoforge:not'
+    Assert-Equal 'assembly_machine/machine_milk_reformer.json condition value' $conditions[0].value.type 'reinhardtshbm:enable_expensive_mode'
+}
+$milkReformerExpensive = Read-Recipe 'assembly_machine/machine_milk_reformer_expensive.json'
+if ($null -ne $milkReformerExpensive) {
+    $conditions = @($milkReformerExpensive.'neoforge:conditions')
+    Assert-Equal 'assembly_machine/machine_milk_reformer_expensive.json condition count' $conditions.Count 1
+    Assert-Equal 'assembly_machine/machine_milk_reformer_expensive.json condition type' $conditions[0].type 'reinhardtshbm:enable_expensive_mode'
+}
+Assert-AssemblyRoute 'orrery.json' 'ass.orrery' 400 100 'reinhardtshbm:orreryx1' @(
+    'tag:c:glass_blocksx16', 'item:reinhardtshbm:circuit_advancedx12'
+)
+$orrery = Read-Recipe 'assembly_machine/orrery.json'
+if ($null -ne $orrery) {
+    Assert-Sequence 'assembly_machine/orrery.json input fluids' (Fluid-Keys $orrery.input_fluids) @('tritiumx2000@p0')
+    Assert-UnconditionalRecipe 'assembly_machine/orrery.json'
+}
+Assert-AssemblyRoute 'circuit_hfchip.json' 'ass.hfChip' 100 2000 'reinhardtshbm:circuit_hfchipx1' @(
+    'item:reinhardtshbm:nugget_hafniumx1', 'item:reinhardtshbm:circuit_gaasx1', 'tag:c:wires/goldx2'
+)
+Assert-UnconditionalRecipe 'assembly_machine/circuit_hfchip.json'
 Assert-AssemblyRoute 'machine_pyrooven.json' 'ass.pyrooven' 300 100 'reinhardtshbm:machine_pyroovenx1' @(
     'item:reinhardtshbm:plate_welded_steelx16', 'tag:c:ingots/hard_plasticx24', 'item:reinhardtshbm:pipe_copperx12',
     'item:reinhardtshbm:motor_deshx1', 'item:reinhardtshbm:circuit_bismoidx1'
@@ -765,6 +807,21 @@ if (-not (Test-Path -LiteralPath $anvilPath -PathType Leaf)) {
 # projection so those recipes cannot silently disappear while the static JSON
 # count remains unchanged.
 $dynamicRecipeContracts = @(
+    @('src/main/java/com/reinhardt/hbm/ReinhardtsHBM.java',
+      'Opt-in to NeoForge native vanilla milk fluid',
+      'NeoForgeMod\.enableMilkFluid\(\)'),
+    @('src/main/java/com/reinhardt/hbm/registry/HbmFluids.java',
+      'Pipe routing maps native milk without a second registered fluid',
+      'fluid\s*==\s*NeoForgeMod\.MILK\.value\(\)[\s\S]*?BY_NAME\.get\("milk"\)[\s\S]*?definition\.name\(\)\.equals\("milk"\)[\s\S]*?NeoForgeMod\.MILK\.value\(\)'),
+    @('src/main/java/com/reinhardt/hbm/blockentity/MilkReformerBlockEntity.java',
+      'Milk Reformer fluid capability accepts native milk on its input tank',
+      'fluid\s*!=\s*milkTank\.type\(\)[\s\S]*?milkTank\.fill\(fluid[\s\S]*?case\s+3\s*->\s*milkTank')
+)
+foreach ($contract in $dynamicRecipeContracts) {
+    Assert-SourceContract $contract[0] $contract[1] $contract[2]
+}
+
+$dynamicRecipeContracts = @(
     @('src/main/java/com/reinhardt/hbm/recipe/ArcFurnaceRecipe.java',
       'Arc furnace dynamic foundry-material projection',
       'dynamicOutputs\(ItemStack stack\)[\s\S]*?FoundryMaterial\.smeltingMaterialsFromItem\(stack\)[\s\S]*?SmeltingBehavior\.SMELTABLE'),
@@ -783,13 +840,13 @@ $dynamicRecipeContracts = @(
     @('src/main/java/com/reinhardt/hbm/blockentity/CrucibleBlockEntity.java',
       'Crucible input validation against flattened foundry materials',
       'isItemSmeltable\(ItemStack stack\)[\s\S]*?FoundryMaterial\.smeltingMaterialsFromItem\(stack\)'),
-    @('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java',
+    @('src/main/java/com/reinhardt/hbm/blockentity/PyroOvenMachineBlockEntity.java',
       'Pyrolysis fallback order for bedrock roasting and generated solid fuel',
       'pyroBedrockOreRecipe\(\)[\s\S]*?bedrockRecipe\.isPresent\(\)\s*\?\s*bedrockRecipe\s*:\s*pyroSolidFuelRecipe\(\)'),
-    @('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java',
+    @('src/main/java/com/reinhardt/hbm/blockentity/PyroOvenMachineBlockEntity.java',
       'Pyrolysis five-grade flattened bedrock roasting table',
       'case BASE\s*->\s*BedrockOreItem\.Grade\.BASE_ROASTED;[\s\S]*?case PRIMARY\s*->\s*BedrockOreItem\.Grade\.PRIMARY_ROASTED;[\s\S]*?case SULFURIC_BYPRODUCT\s*->\s*BedrockOreItem\.Grade\.SULFURIC_ROASTED;[\s\S]*?case SOLVENT_BYPRODUCT\s*->\s*BedrockOreItem\.Grade\.SOLVENT_ROASTED;[\s\S]*?case RAD_BYPRODUCT\s*->\s*BedrockOreItem\.Grade\.RAD_ROASTED;'),
-    @('src/main/java/com/reinhardt/hbm/blockentity/LegacyMachineBlockEntity.java',
+    @('src/main/java/com/reinhardt/hbm/blockentity/PyroOvenMachineBlockEntity.java',
       'Pyrolysis runtime solid-fuel amount derived from flammable heat energy',
       'pyroSolidFuelRecipe\(\)[\s\S]*?flammableHeatEnergy\(\)[\s\S]*?24_000_000L\s*:\s*1_440_000L[\s\S]*?new PyroOvenRecipe\.FluidInput\(fluid, amount\)'),
     @('src/main/java/com/reinhardt/hbm/integration/jei/PyroOvenJeiRecipes.java',
@@ -826,8 +883,55 @@ if (-not (Test-Path -LiteralPath $assemblyDirectory -PathType Container)) {
     $normalExpensiveBranch = 0
     $expensiveOnly = 0
     $normal528Branch = 0
+    $mode528Only = 0
     $unconditional = 0
+    # Space Travel's exact astroturf route is an intentional addition to the
+    # later upstream recipe set. Keep its definition explicit so the count
+    # adjustment below cannot silently bless a different extra recipe.
+    $astroturfRecipe = Read-Recipe 'assembly_machine/astroturf.json'
+    if ($null -ne $astroturfRecipe) {
+        Assert-Equal 'Space Travel astroturf recipe type' $astroturfRecipe.type 'reinhardtshbm:assembly_machine'
+        Assert-Equal 'Space Travel astroturf recipe group' $astroturfRecipe.group 'ass.astroturf'
+        Assert-Equal 'Space Travel astroturf duration' $astroturfRecipe.duration 100
+        Assert-Equal 'Space Travel astroturf power' $astroturfRecipe.power 100
+        Assert-Sequence 'Space Travel astroturf inputs' (Ingredient-Keys $astroturfRecipe.ingredients) @(
+            'item:minecraft:dirtx16', 'tag:c:ingots/plasticx1'
+        )
+        Assert-Equal 'Space Travel astroturf output' (Stack-Key $astroturfRecipe.result) 'reinhardtshbm:astroturfx16'
+    }
+    # HBM's optional AE2-specific assembly provider is a local addition, not a
+    # latest-upstream recipe. Keep it out of the upstream file-count parity,
+    # but assert its conditional dependency and exact manufacturing inputs.
+    $meProviderRelativePath = 'assembly_machine/machine_me_assembly_pattern_provider.json'
+    $meProviderRecipe = Read-Recipe $meProviderRelativePath
+    if ($null -ne $meProviderRecipe) {
+        Assert-Equal 'ME assembly pattern provider recipe type' $meProviderRecipe.type 'reinhardtshbm:assembly_machine'
+        Assert-Equal 'ME assembly pattern provider recipe group' $meProviderRecipe.group 'ass.me_assembly_pattern_provider'
+        Assert-Equal 'ME assembly pattern provider recipe duration' $meProviderRecipe.duration 400
+        Assert-Equal 'ME assembly pattern provider recipe power' $meProviderRecipe.power 100
+        Assert-Sequence 'ME assembly pattern provider recipe inputs' (Ingredient-Keys $meProviderRecipe.ingredients) @(
+            'item:reinhardtshbm:machine_assembly_machinex1',
+            'item:ae2:pattern_providerx1',
+            'tag:c:ingots/steelx4',
+            'tag:c:plates/copperx4',
+            'item:reinhardtshbm:circuit_advancedx1'
+        )
+        $meProviderRaw = Get-Content -LiteralPath (Join-Path $RecipeRoot $meProviderRelativePath) -Raw
+        $script:checks++
+        if ($meProviderRaw -notmatch '"type"\s*:\s*"neoforge:mod_loaded"[\s\S]*?"modid"\s*:\s*"ae2"') {
+            Add-Problem 'ME assembly pattern provider recipe is not gated on optional AE2 presence'
+        }
+    }
+    # ass.exastro selects argon in ordinary mode and xenon in 528 mode in the
+    # latest 1.7.10 source.  It is the deliberate exception to the otherwise
+    # independent inputItemsEx/528 partition.
+    $expected528Only = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+        'item_expensive_astro_xenon.json'
+    ))
     foreach ($file in Get-ChildItem -LiteralPath $assemblyDirectory -Filter '*.json' -File) {
+        if ($file.Name -eq 'machine_me_assembly_pattern_provider.json') {
+            continue
+        }
         $raw = Get-Content -LiteralPath $file.FullName -Raw
         $hasExpensive = $raw -match '"type"\s*:\s*"reinhardtshbm:enable_expensive_mode"'
         $has528 = $raw -match '"type"\s*:\s*"reinhardtshbm:enable_528_mode"'
@@ -840,20 +944,31 @@ if (-not (Test-Path -LiteralPath $assemblyDirectory -PathType Container)) {
         } elseif ($has528 -and $raw -match '"type"\s*:\s*"neoforge:not"[\s\S]*?"type"\s*:\s*"reinhardtshbm:enable_528_mode"') {
             $normal528Branch++
         } elseif ($has528) {
-            Add-Problem "Unexpected 528-only assembly recipe after inputItemsEx separation: $($file.Name)"
+            if ($expected528Only.Contains($file.Name)) {
+                $mode528Only++
+            } else {
+                Add-Problem "Unexpected 528-only assembly recipe after inputItemsEx separation: $($file.Name)"
+            }
         } else {
             $unconditional++
         }
     }
-    Assert-Equal 'assembly not-expensive recipe files' $normalExpensiveBranch 105
-    Assert-Equal 'assembly expensive-only recipe files' $expensiveOnly 92
-    Assert-Equal 'assembly not-528 recipe files' $normal528Branch 10
+    # The source-backed milk-reformer pair contributes one file to each
+    # expensive-mode branch in addition to the verified space-travel parity.
+    Assert-Equal 'assembly not-expensive recipe files' $normalExpensiveBranch 112
+    Assert-Equal 'assembly expensive-only recipe files' $expensiveOnly 99
+    Assert-Equal 'assembly not-528 recipe files' $normal528Branch 11
+    Assert-Equal 'assembly 528-only source-selected recipe files' $mode528Only 1
     # The latest upstream's projection-built struct_soyuz_core route belongs to
     # the explicitly deprecated Soyuz implementation; the direct-place
     # launchpad_soyuz replacement remains covered above.
-    # Low-pressure steam is now intentionally container-compatible, which adds
-    # its unconditional fill and drain pair alongside the other fluid packs.
-    Assert-Equal 'assembly unconditional recipe files' $unconditional 557
+    # Every latest-space fluid without NOCON gets an exact 32,000 mB fill/drain
+    # pair.  This includes the atmospheric fluids and the late HCl, scutterblood,
+    # argon and krypton registrations, not only low-pressure steam.
+    # The additional unconditional files are the explicit Space Travel astroturf
+    # route above, four source-backed coffee/dairy fluid pack/unpack pairs, and
+    # 30 recursively migrated Space Travel fluid pack/unpack pairs.
+    Assert-Equal 'assembly unconditional recipe files' $unconditional 677
 }
 
 $lines = [System.Collections.Generic.List[string]]::new()

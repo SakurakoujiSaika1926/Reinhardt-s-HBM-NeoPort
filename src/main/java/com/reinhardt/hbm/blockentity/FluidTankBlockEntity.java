@@ -65,9 +65,7 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
     public static final int SLOT_COUNT = 6;
     public static final int DATA_COUNT = 5;
     public static final int CAPACITY = 256_000;
-    private static final int[] AUTOMATION_SLOTS = {
-            ID_SLOT,
-            ID_RESULT_SLOT,
+    private static final int[] BARREL_AUTOMATION_SLOTS = {
             INPUT_CONTAINER_SLOT,
             INPUT_CONTAINER_RESULT_SLOT,
             OUTPUT_CONTAINER_SLOT,
@@ -253,7 +251,7 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
         }
         this.hasExploded = true;
         this.onFire = this.tank.type().hasTrait(HbmFluidTrait.FLAMMABLE);
-        if (this.onFire && explosion.getDirectSourceEntity() instanceof com.reinhardt.hbm.entity.LegacyBombletEntity
+        if (this.onFire && explosion.getDirectSourceEntity() instanceof com.reinhardt.hbm.entity.BombletEntity
                 && this.level instanceof ServerLevel level) {
             HbmAdvancements.awardNearby(level, new AABB(this.worldPosition).inflate(100.0D), "inferno");
         }
@@ -375,8 +373,10 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (!usesLegacyBarrelSlots()) {
+            return false;
+        }
         return switch (slot) {
-            case ID_SLOT -> stack.getItem() instanceof FluidIdentifierItem;
             case INPUT_CONTAINER_SLOT -> isDrainableContainer(stack);
             case OUTPUT_CONTAINER_SLOT -> isFillableContainer(stack);
             default -> false;
@@ -385,17 +385,20 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        return AUTOMATION_SLOTS;
+        return usesLegacyBarrelSlots() ? BARREL_AUTOMATION_SLOTS.clone() : new int[0];
     }
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return (slot == ID_SLOT || slot == INPUT_CONTAINER_SLOT || slot == OUTPUT_CONTAINER_SLOT) && canPlaceItem(slot, stack);
+        return usesLegacyBarrelSlots()
+                && (slot == INPUT_CONTAINER_SLOT || slot == OUTPUT_CONTAINER_SLOT)
+                && canPlaceItem(slot, stack);
     }
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return slot == ID_RESULT_SLOT || slot == INPUT_CONTAINER_RESULT_SLOT || slot == OUTPUT_CONTAINER_RESULT_SLOT;
+        return usesLegacyBarrelSlots()
+                && (slot == INPUT_CONTAINER_RESULT_SLOT || slot == OUTPUT_CONTAINER_RESULT_SLOT);
     }
 
     @Override
@@ -448,7 +451,7 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
         }
     }
 
-    private void checkHazardousFluid(Level level) {
+    protected void checkHazardousFluid(Level level) {
         if (tank.amount() <= 0 || tank.type().isNone()) {
             return;
         }
@@ -540,8 +543,17 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
 
     private void tickContainers() {
         boolean changed = false;
-        changed |= applyIdentifier();
-        changed |= drainContainerIntoTank();
+        boolean barrel = usesLegacyBarrelSlots();
+        if (barrel) {
+            // TileEntityBarrel applied the fluid identifier before loading its
+            // filled container. The standard machine tank loaded first, then
+            // changed type; that one-tick distinction is part of the old flow.
+            changed |= applyIdentifier();
+            changed |= drainContainerIntoTank();
+        } else {
+            changed |= drainContainerIntoTank();
+            changed |= applyIdentifier();
+        }
         changed |= fillContainerFromTank();
         if (changed) {
             sync();
@@ -593,20 +605,17 @@ public class FluidTankBlockEntity extends BlockEntity implements MenuProvider, F
     }
 
     private boolean isDrainableContainer(ItemStack stack) {
-        return HbmFluidContainerTransfer.canDrainIntoTank(
-                stack,
-                this.tank,
-                this::canAcceptFluid,
-                output -> canPlaceOutput(INPUT_CONTAINER_RESULT_SLOT, output)
-        );
+        return HbmFluidContainerTransfer.canInsertIntoTankSlot(stack, this.tank, this::canAcceptFluid);
     }
 
     private boolean isFillableContainer(ItemStack stack) {
-        return HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                this.tank,
-                output -> canPlaceOutput(OUTPUT_CONTAINER_RESULT_SLOT, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, this.tank);
+    }
+
+    private boolean usesLegacyBarrelSlots() {
+        return this.getBlockState().getBlock() instanceof FluidBarrelBlock
+                || this instanceof BigAssTankBlockEntity
+                || this instanceof LargeFluidTankBlockEntity;
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

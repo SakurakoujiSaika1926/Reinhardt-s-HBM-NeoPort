@@ -1,0 +1,10 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.menthol",
+  "duration": 50,
+  "power": 100,
+  "input_items": [ { "ingredient": { "item": "reinhardtshbm:mint_leaves" }, "count": 4 } ],
+  "input_fluids": [ { "fluid": "steam", "amount": 350 } ],
+  "output_items": [ { "id": "reinhardtshbm:ingot_menthol", "count": 2 } ],
+  "output_fluids": []
+}

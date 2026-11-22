@@ -1,0 +1,6 @@
+{
+  "type": "reinhardtshbm:shredder",
+  "ingredient": { "tag": "c:raw_materials/nickel" },
+  "input_count": 2,
+  "result": { "id": "reinhardtshbm:powder_nickel", "count": 3 }
+}

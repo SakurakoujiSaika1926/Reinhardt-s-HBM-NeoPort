@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    { "type": "reinhardtshbm:enable_expensive_mode" }
+  ],
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.transporterrocket",
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_steel_plating" }, "count": 2 },
+    { "ingredient": { "tag": "c:plates/welded_titanium" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:crate_iron" }, "count": 2 },
+    { "ingredient": { "item": "reinhardtshbm:thruster_small" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_avionics" }, "count": 1 }
+  ],
+  "result": { "id": "reinhardtshbm:transporter_rocket", "count": 2 }
+}

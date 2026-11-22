@@ -31,7 +31,7 @@ public class RbmkDebrisEntityRenderer extends EntityRenderer<RbmkDebrisEntity> {
     private static final ModelResourceLocation LID = MachineModelRenderer.standalone("entity/rbmk_debris_lid");
     private static final ModelResourceLocation ROD = MachineModelRenderer.standalone("entity/rbmk_debris_rod");
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final Map<RbmkDebrisEntity.DebrisType, LegacyEntityObjMesh> BOUNDS_MODELS =
+    private static final Map<RbmkDebrisEntity.DebrisType, EntityObjMesh> BOUNDS_MODELS =
             boundsModels();
     private static final Map<RbmkDebrisEntity.DebrisType, Double> VISUAL_RADII = visualRadii();
 
@@ -100,8 +100,8 @@ public class RbmkDebrisEntityRenderer extends EntityRenderer<RbmkDebrisEntity> {
         return new Quaternionf(new AxisAngle4f((float) Math.toRadians(degrees), 0.0F, 1.0F, 0.0F));
     }
 
-    private static Map<RbmkDebrisEntity.DebrisType, LegacyEntityObjMesh> boundsModels() {
-        Map<RbmkDebrisEntity.DebrisType, LegacyEntityObjMesh> models =
+    private static Map<RbmkDebrisEntity.DebrisType, EntityObjMesh> boundsModels() {
+        Map<RbmkDebrisEntity.DebrisType, EntityObjMesh> models =
                 new EnumMap<>(RbmkDebrisEntity.DebrisType.class);
         models.put(RbmkDebrisEntity.DebrisType.BLANK, mesh("deb_blank"));
         models.put(RbmkDebrisEntity.DebrisType.ELEMENT, mesh("deb_element"));
@@ -112,8 +112,8 @@ public class RbmkDebrisEntityRenderer extends EntityRenderer<RbmkDebrisEntity> {
         return Map.copyOf(models);
     }
 
-    private static LegacyEntityObjMesh mesh(String name) {
-        return LegacyEntityObjMesh.load(com.reinhardt.hbm.ReinhardtsHBM.id(
+    private static EntityObjMesh mesh(String name) {
+        return EntityObjMesh.load(com.reinhardt.hbm.ReinhardtsHBM.id(
                 "models/obj/projectiles/" + name + ".obj"));
     }
 

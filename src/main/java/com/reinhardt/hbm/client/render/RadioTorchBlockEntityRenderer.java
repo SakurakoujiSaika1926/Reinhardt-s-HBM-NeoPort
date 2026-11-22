@@ -24,6 +24,7 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
     private static final ModelResourceLocation LOGIC_MODEL = model("logic");
     private static final ModelResourceLocation READER_MODEL = model("reader");
     private static final ModelResourceLocation CONTROLLER_MODEL = model("controller");
+    private static final ModelResourceLocation RELAY_MODEL = model("relay");
 
     private static final ResourceLocation SENDER_OFF = texture("rtty_sender_off");
     private static final ResourceLocation SENDER_ON = texture("rtty_sender_on");
@@ -34,6 +35,7 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
     private static final ResourceLocation LOGIC_ON = texture("rtty_logic_on");
     private static final ResourceLocation READER = texture("rtty_reader");
     private static final ResourceLocation CONTROLLER = texture("rtty_controller");
+    private static final ResourceLocation RELAY = texture("rtty_relay");
 
     public RadioTorchBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -45,6 +47,7 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
         event.register(LOGIC_MODEL);
         event.register(READER_MODEL);
         event.register(CONTROLLER_MODEL);
+        event.register(RELAY_MODEL);
     }
 
     @Override
@@ -59,6 +62,7 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
             case LOGIC -> renderLogic(radio, state, facing, poseStack, bufferSource, packedLight, packedOverlay);
             case READER -> renderReader(state, facing, poseStack, bufferSource, packedLight, packedOverlay);
             case CONTROLLER -> renderController(state, facing, poseStack, bufferSource, packedLight, packedOverlay);
+            case RELAY -> renderRelay(state, facing, poseStack, bufferSource, packedLight, packedOverlay);
         }
     }
 
@@ -122,6 +126,15 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
         poseStack.popPose();
     }
 
+    private static void renderRelay(BlockState state, Direction facing, PoseStack poseStack,
+                                    MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        poseStack.pushPose();
+        applyControllerPose(poseStack, facing);
+        MachineModelRenderer.renderUnculledUv(MachineModelRenderer.model(RELAY_MODEL), poseStack,
+                bufferSource, state, packedLight, packedOverlay, RELAY, 0.0F, 0.0F);
+        poseStack.popPose();
+    }
+
     @Override
     public AABB getRenderBoundingBox(RadioTorchBlockEntity radio) {
         Direction facing = radio.getBlockState().getValue(RadioTorchBlock.FACING);
@@ -132,6 +145,7 @@ public final class RadioTorchBlockEntityRenderer implements BlockEntityRenderer<
             case LOGIC -> logicBounds(radio.getBlockPos(), facing);
             case READER -> readerBounds(radio.getBlockPos(), facing);
             case CONTROLLER -> controllerBounds(radio.getBlockPos(), facing);
+            case RELAY -> controllerBounds(radio.getBlockPos(), facing);
         };
     }
 

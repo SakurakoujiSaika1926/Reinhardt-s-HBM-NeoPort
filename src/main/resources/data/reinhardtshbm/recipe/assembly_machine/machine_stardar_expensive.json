@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [{ "type": "reinhardtshbm:enable_expensive_mode" }],
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.stardar",
+  "blueprint_pools": ["528.aluminium"],
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:motor" }, "count": 4 },
+    { "ingredient": { "tag": "c:plates/cast_gold" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:photo_panel" }, "count": 32 },
+    { "ingredient": { "item": "reinhardtshbm:magnetron" }, "count": 32 },
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_heavy_frame" }, "count": 2 },
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_circuit" }, "count": 4 }
+  ],
+  "result": { "id": "reinhardtshbm:machine_stardar" }
+}

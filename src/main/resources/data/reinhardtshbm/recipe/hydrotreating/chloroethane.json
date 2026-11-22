@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:hydrotreating",
+  "group": "hydrotreating.chloroethane",
+  "input": { "fluid": "chloroethane", "amount": 100 },
+  "hydrogen": { "fluid": "hydrogen", "amount": 10, "pressure": 1 },
+  "output1": { "fluid": "vinyl", "amount": 50 },
+  "output2": { "fluid": "chlorine", "amount": 20 },
+  "power": 20000
+}

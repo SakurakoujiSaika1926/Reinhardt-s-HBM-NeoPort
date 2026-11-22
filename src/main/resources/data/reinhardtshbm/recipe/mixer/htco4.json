@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.htco4",
+  "output": { "fluid": "htco4", "amount": 250 },
+  "duration": 50,
+  "input1": { "fluid": "nitric_acid", "amount": 500 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:nugget_technetium" }, "count": 1 }
+}

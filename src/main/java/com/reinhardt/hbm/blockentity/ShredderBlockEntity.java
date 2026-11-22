@@ -7,6 +7,8 @@ import com.reinhardt.hbm.menu.ShredderMenu;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.ShredderRecipe;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.BedrockOreShredderProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import net.minecraft.core.BlockPos;
@@ -514,6 +516,14 @@ public class ShredderBlockEntity extends BlockEntity implements PowerEndpoint, M
     private Optional<RecipeHolder<ShredderRecipe>> getRecipe(ItemStack stack) {
         if (this.level == null || stack.isEmpty()) {
             return java.util.Optional.empty();
+        }
+        Optional<RecipeHolder<ShredderRecipe>> legacy = LegacyBedrockOreProcessing.shredder(stack);
+        if (legacy.isPresent()) {
+            return legacy;
+        }
+        Optional<RecipeHolder<ShredderRecipe>> bedrockOre = BedrockOreShredderProcessing.shredder(stack);
+        if (bedrockOre.isPresent()) {
+            return bedrockOre;
         }
         return this.level.getRecipeManager().getRecipeFor(HbmRecipeTypes.SHREDDER.get(), new SingleRecipeInput(stack), this.level);
     }

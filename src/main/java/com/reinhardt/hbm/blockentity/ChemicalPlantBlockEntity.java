@@ -900,7 +900,7 @@ public class ChemicalPlantBlockEntity extends BlockEntity implements PowerEndpoi
             return false;
         }
         int resultSlot = FLUID_INPUT_CONTAINER_RESULT_START + index;
-        return HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack,
                 tank,
                 fluid -> fluid == tank.type(),
@@ -913,12 +913,7 @@ public class ChemicalPlantBlockEntity extends BlockEntity implements PowerEndpoi
             return false;
         }
         HbmFluidTank tank = this.outputTanks[index];
-        int resultSlot = FLUID_OUTPUT_CONTAINER_RESULT_START + index;
-        return HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                tank,
-                output -> canPlaceOutput(resultSlot, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

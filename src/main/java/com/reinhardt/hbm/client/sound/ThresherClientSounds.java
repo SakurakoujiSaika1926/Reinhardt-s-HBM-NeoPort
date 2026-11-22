@@ -1,6 +1,5 @@
 package com.reinhardt.hbm.client.sound;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -22,13 +21,16 @@ public final class ThresherClientSounds {
     private ThresherClientSounds() {
     }
 
-    public static void tick(LegacyMachineBlockEntity thresher) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null || !thresher.thresherOn() || thresher.thresherSuspended()) {
-            stop(thresher.getBlockPos());
+    public static void tick(BlockEntity blockEntity) {
+        if (!(blockEntity instanceof com.reinhardt.hbm.blockentity.MachineAudioState state)) {
             return;
         }
-        BlockPos pos = thresher.getBlockPos().immutable();
+        Minecraft minecraft = Minecraft.getInstance();
+        BlockPos pos = blockEntity.getBlockPos().immutable();
+        if (minecraft.level == null || minecraft.player == null || !state.audioWorking() || state.audioSuspended()) {
+            stop(pos);
+            return;
+        }
         if (minecraft.player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D)
                 >= START_DISTANCE * START_DISTANCE) {
             stop(pos);
@@ -81,9 +83,8 @@ public final class ThresherClientSounds {
                 return;
             }
             BlockEntity blockEntity = minecraft.level.getBlockEntity(this.pos);
-            if (!(blockEntity instanceof LegacyMachineBlockEntity thresher)
-                    || !thresher.machineId().equals("machine_thresher")
-                    || !thresher.thresherOn() || thresher.thresherSuspended()) {
+            if (!(blockEntity instanceof com.reinhardt.hbm.blockentity.MachineAudioState state)
+                    || !state.audioWorking() || state.audioSuspended()) {
                 requestStop();
                 return;
             }

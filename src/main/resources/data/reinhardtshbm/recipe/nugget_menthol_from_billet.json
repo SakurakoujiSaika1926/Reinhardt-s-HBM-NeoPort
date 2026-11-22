@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "reinhardtshbm:billet_menthol" }
+  ],
+  "result": {
+    "id": "reinhardtshbm:nugget_menthol",
+    "count": 6
+  }
+}

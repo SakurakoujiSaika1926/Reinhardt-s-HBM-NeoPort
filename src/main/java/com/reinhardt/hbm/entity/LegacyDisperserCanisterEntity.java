@@ -92,7 +92,7 @@ public final class LegacyDisperserCanisterEntity extends Entity implements ItemS
     private void detonate(Vec3 impact) {
         HbmFluidDefinition fluid = HbmFluids.byOldId(entityData.get(FLUID_ID)).orElse(HbmFluids.none());
         if (!fluid.isNone()) {
-            level().addFreshEntity(new LegacyMistEntity(
+            level().addFreshEntity(new MistEntity(
                     level(), impact.x, impact.y, impact.z, fluid, 10.0F, 5.0F, 80));
         }
         discard();

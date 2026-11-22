@@ -224,7 +224,7 @@ public class CrucibleMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.container.canPlaceItem(this.index, stack);
+            return this.container.canPlaceItem(this.getContainerSlot(), stack);
         }
     }
 }

@@ -29,7 +29,7 @@ public final class LegacyBlockSpiderEntityRenderer extends EntityRenderer<Legacy
             ReinhardtsHBM.id("entity/blockspider_odd"));
     private static final ModelResourceLocation EVEN_LEGS = ModelResourceLocation.standalone(
             ReinhardtsHBM.id("entity/blockspider_even"));
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/blockspider.obj"));
     private static final double LEG_RADIUS = legRadius();
     private static final Map<BlockState, AABB> BODY_BOUNDS = new ConcurrentHashMap<>();

@@ -120,8 +120,13 @@ public class ZirnoxReactorMenu extends AbstractContainerMenu {
     }
 
     public boolean isRodSlotLoadingEnabled(int slot) {
-        return !(this.container instanceof ZirnoxReactorBlockEntity reactor)
-                || reactor.isRodSlotLoadingEnabled(slot);
+        if (this.container instanceof ZirnoxReactorBlockEntity reactor) {
+            return reactor.isRodSlotLoadingEnabled(slot);
+        }
+        // The menu data slot mirrors the mask so the screen stays correct even
+        // when the client could not bind its block entity (chunk not ready).
+        return slot >= 0 && slot < ZirnoxReactorBlockEntity.ROD_SLOT_COUNT
+                && (this.data.get(13) & (1 << slot)) == 0;
     }
 
     public int rodSlotX(int slot) {
@@ -230,13 +235,19 @@ public class ZirnoxReactorMenu extends AbstractContainerMenu {
     private record MenuContext(Container container, BlockPos blockPos) {
     }
 
-    private static class ValidatedSlot extends Slot {
+    private final class ValidatedSlot extends Slot {
         private ValidatedSlot(Container container, int slot, int x, int y) {
             super(container, slot, x, y);
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
+            // Client-side prediction must not accept a rod into a slot the
+            // player disabled, even when the menu fell back to a plain container.
+            if (this.index >= 0 && this.index < ZirnoxReactorBlockEntity.ROD_SLOT_COUNT
+                    && !ZirnoxReactorMenu.this.isRodSlotLoadingEnabled(this.index)) {
+                return false;
+            }
             return this.container.canPlaceItem(this.index, stack);
         }
     }

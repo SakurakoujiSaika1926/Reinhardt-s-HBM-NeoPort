@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Optional TaCZ loot bridge for the weapon crate.
+ * Optional TaCZ loot bridge for weapon crates and migrated HBM firearm drops.
  *
  * <p>The bridge deliberately reads TaCZ's common runtime indexes instead of
  * hard-coding its built-in namespace. Consequently guns and attachments
@@ -63,6 +63,36 @@ public final class TaczWeaponCrateCompat {
             }
             addRandomEntryDrops(registries, random, taczPool.attachments(), drops);
         }
+    }
+
+    /** Returns whether TaCZ has any indexed firearms available for loot. */
+    public static boolean hasRandomGuns() {
+        return !snapshotPool().guns().isEmpty();
+    }
+
+    /** Builds one uniformly selected TaCZ gun, including guns from installed gun packs. */
+    public static ItemStack randomGunDrop(HolderLookup.Provider registries, RandomSource random) {
+        if (registries == null) {
+            return ItemStack.EMPTY;
+        }
+        List<Entry> guns = snapshotPool().guns();
+        if (guns.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+
+        Api loadedApi = api();
+        if (loadedApi == null) {
+            return ItemStack.EMPTY;
+        }
+        int start = random.nextInt(guns.size());
+        for (int offset = 0; offset < guns.size(); offset++) {
+            Entry entry = guns.get((start + offset) % guns.size());
+            ItemStack stack = loadedApi.build(entry, registries);
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     private static void addRandomEntryDrops(

@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:blast_furnace",
+  "group": "blast.stainless",
+  "input_a": { "tag": "c:ingots/steel" },
+  "input_b": { "tag": "c:ingots/nickel" },
+  "duration": 400,
+  "result": { "id": "reinhardtshbm:ingot_stainless", "count": 2 }
+}

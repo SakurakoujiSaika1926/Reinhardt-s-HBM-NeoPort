@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.PipeAnchorBlockEntity;
+import com.reinhardt.hbm.pneumatic.PneumaticNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,9 +29,20 @@ import java.util.List;
 public final class PipeAnchorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
+    private final Kind kind;
+
     public PipeAnchorBlock(Properties properties) {
+        this(properties, Kind.FLUID);
+    }
+
+    public PipeAnchorBlock(Properties properties, Kind kind) {
         super(properties);
+        this.kind = kind;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN));
+    }
+
+    public Kind kind() {
+        return kind;
     }
 
     @Override
@@ -104,10 +116,22 @@ public final class PipeAnchorBlock extends Block implements EntityBlock {
                 duct.refreshConnections(level, pos.relative(direction));
             }
         }
+        PneumaticNetworkManager.invalidate(level, pos);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    /** The three independently connected pipe systems from the 1.7.10 port. */
+    public enum Kind {
+        FLUID,
+        EXHAUST,
+        PNEUMATIC;
+
+        public boolean carriesFluids() {
+            return this != PNEUMATIC;
+        }
     }
 }

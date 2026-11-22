@@ -20,22 +20,22 @@
       ],
       "faces": {
         "down": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         },
         "up": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         },
         "north": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         },
         "south": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         },
         "west": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         },
         "east": {
-          "texture": "#base"
+          "texture": "#base", "tintindex": 0
         }
       }
     },

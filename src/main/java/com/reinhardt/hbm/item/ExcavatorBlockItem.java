@@ -38,11 +38,15 @@ public class ExcavatorBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos clickedPos = placeContext.getClickedPos();
         BlockPos corePos = ExcavatorBlock.legacyCorePos(clickedPos, facing);
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, excavatorBlock.machineOccupiedPositions(corePos, facing));
+        clickedPos = corePos.below(ExcavatorBlock.HEIGHT_OFFSET).relative(facing, ExcavatorBlock.OFFSET);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return InteractionResult.FAIL;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(placeContext)) {
+        if (!com.reinhardt.hbm.block.LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, placeContext)) {
             return InteractionResult.FAIL;
         }
         if (!ExcavatorBlock.canPlaceLegacyAt(level, clickedPos, facing, placeContext)) {

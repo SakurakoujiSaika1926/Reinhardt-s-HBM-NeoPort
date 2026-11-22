@@ -9,10 +9,12 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +43,10 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
     private static final ModelResourceLocation DERG = model("derg", "Derg");
     private static final ModelResourceLocation DERG_BLEP = model("derg_blep", "Blep");
     private static final ModelResourceLocation DERG_FACE = model("derg_colonthree", "ColonThree");
+    private static final ResourceLocation TETO_TEXTURE = ReinhardtsHBM.id("textures/models/trinkets/teto.png");
+    private static final ResourceLocation TETO_SQUISHED_TEXTURE = ReinhardtsHBM.id("textures/models/trinkets/teto_squished.png");
+    private static final EntityObjMesh TETO = EntityObjMesh.load(
+            ReinhardtsHBM.id("models/obj/trinkets/teto.obj"));
     private static final Map<String, ModelResourceLocation> HORSE = horseModels();
     private static final ModelResourceLocation NO9_HELMET = no9Model("Helmet");
     private static final ModelResourceLocation NO9_INSIGNIA = no9Model("Insignia");
@@ -89,6 +95,8 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
             case NUMBER_NINE -> renderNumberNineWorld(generation, state, squish, poseStack, bufferSource, packedLight, packedOverlay);
             case HUNDUN -> renderHundunWorld(generation, state, squish, poseStack, bufferSource, packedLight, packedOverlay);
             case DERG -> renderDergWorld(generation, state, squish, poseStack, bufferSource, packedLight, packedOverlay);
+            case TETO -> renderTetoWorld(state, squish, false, poseStack, bufferSource, packedLight, packedOverlay);
+            case FATO -> renderTetoWorld(state, squish, true, poseStack, bufferSource, packedLight, packedOverlay);
             case NONE -> renderNoneWorld(state, squish, poseStack);
         }
     }
@@ -112,6 +120,16 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
                                       MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         render(null, DERG, state, poseStack, bufferSource, packedLight, packedOverlay);
         render(null, DERG_FACE, state, poseStack, bufferSource, packedLight, packedOverlay);
+    }
+
+    public static void renderTetoItem(BlockState state, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        renderTeto(state, 0.0F, poseStack, bufferSource, packedLight, packedOverlay);
+    }
+
+    public static void renderFatoItem(BlockState state, PoseStack poseStack,
+                                      MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        renderTeto(state, 0.0F, poseStack, bufferSource, packedLight, packedOverlay);
     }
 
     public static void renderNoneItem(BlockState state, PoseStack poseStack,
@@ -172,6 +190,28 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
         render(generation, squish > 0.0F ? DERG_BLEP : DERG_FACE,
                 state, poseStack, bufferSource, packedLight, packedOverlay);
         poseStack.popPose();
+    }
+
+    /** TETO and FATO use the original unmaterialed Wavefront mesh directly. */
+    private static void renderTetoWorld(BlockState state, float squish, boolean fat,
+                                        PoseStack poseStack, MultiBufferSource bufferSource,
+                                        int packedLight, int packedOverlay) {
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(Axis.YN.rotationDegrees(22.5F * state.getValue(PlushieBlock.ROTATION) + 90.0F));
+        if (squish > 0.0F) {
+            poseStack.scale(1.0F, 1.0F + (-(float) Math.sin(squish) * squish) * 0.025F, 1.0F);
+        }
+        poseStack.scale(fat ? 1.0F : 0.5F, fat ? 0.5F : 0.5F, fat ? 1.0F : 0.5F);
+        renderTeto(state, squish, poseStack, bufferSource, packedLight, packedOverlay);
+        poseStack.popPose();
+    }
+
+    private static void renderTeto(BlockState state, float squish, PoseStack poseStack,
+                                   MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        ResourceLocation texture = squish > 6.0F ? TETO_SQUISHED_TEXTURE : TETO_TEXTURE;
+        TETO.renderAll(poseStack, bufferSource.getBuffer(RenderType.entityCutoutNoCull(texture)),
+                packedLight, packedOverlay, 0xFFFFFFFF);
     }
 
     private static void renderNoneWorld(BlockState state, float squish, PoseStack poseStack) {
@@ -313,6 +353,8 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
             case NUMBER_NINE -> captureNumberNineBounds(generation, plushie, state, squishScale);
             case HUNDUN -> captureHundunBounds(generation, plushie, state, squishScale);
             case DERG -> captureDergBounds(generation, plushie, state, squishScale, squishFace);
+            case TETO -> captureTetoBounds(plushie, state, squishScale, false);
+            case FATO -> captureTetoBounds(plushie, state, squishScale, true);
             case NONE -> captureNoneBounds(plushie, state, squishScale);
         };
     }
@@ -362,6 +404,19 @@ public final class PlushieBlockEntityRenderer implements LongRangeBlockEntityRen
         render(generation, DERG, state, poseStack, capture, LightTexture.FULL_BRIGHT, 0);
         render(generation, squishFace ? DERG_BLEP : DERG_FACE,
                 state, poseStack, capture, LightTexture.FULL_BRIGHT, 0);
+        return capture.bounds(plushie.getBlockPos());
+    }
+
+    private static AABB captureTetoBounds(PlushieBlockEntity plushie, BlockState state,
+                                          float squishScale, boolean fat) {
+        PoseStack poseStack = new PoseStack();
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(Axis.YN.rotationDegrees(22.5F * state.getValue(PlushieBlock.ROTATION) + 90.0F));
+        poseStack.scale(1.0F, squishScale, 1.0F);
+        poseStack.scale(fat ? 1.0F : 0.5F, fat ? 0.5F : 0.5F, fat ? 1.0F : 0.5F);
+        GeometryCaptureBufferSource capture = new GeometryCaptureBufferSource();
+        TETO.renderAll(poseStack, capture.getBuffer(RenderType.entityCutoutNoCull(TETO_TEXTURE)),
+                LightTexture.FULL_BRIGHT, 0, 0xFFFFFFFF);
         return capture.bounds(plushie.getBlockPos());
     }
 

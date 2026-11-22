@@ -1,0 +1,16 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.minmusstone",
+  "duration": 300,
+  "power": 500,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:minmus_smooth" }, "count": 2 }
+  ],
+  "input_fluids": [
+    { "fluid": "sulfuric_acid", "amount": 500 }
+  ],
+  "output_items": [
+    { "id": "reinhardtshbm:minmus_stone", "count": 2 }
+  ],
+  "output_fluids": []
+}

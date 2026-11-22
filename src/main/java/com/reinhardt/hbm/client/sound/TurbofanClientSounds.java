@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.client.sound;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TurbofanMachineBlockEntity;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -22,7 +22,7 @@ public final class TurbofanClientSounds {
     private TurbofanClientSounds() {
     }
 
-    public static void tick(LegacyMachineBlockEntity turbofan) {
+    public static void tick(TurbofanMachineBlockEntity turbofan) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null || turbofan.turbofanMomentum() <= 0) {
             stop(turbofan.getBlockPos());
@@ -76,7 +76,7 @@ public final class TurbofanClientSounds {
                 return;
             }
             BlockEntity blockEntity = minecraft.level.getBlockEntity(this.pos);
-            if (!(blockEntity instanceof LegacyMachineBlockEntity turbofan)
+            if (!(blockEntity instanceof TurbofanMachineBlockEntity turbofan)
                     || !turbofan.machineId().equals("machine_turbofan") || turbofan.turbofanMomentum() <= 0) {
                 requestStop();
                 return;

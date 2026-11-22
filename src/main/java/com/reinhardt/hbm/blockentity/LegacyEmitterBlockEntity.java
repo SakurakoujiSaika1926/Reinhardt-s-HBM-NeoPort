@@ -2,7 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.LegacyEmitterBlock;
-import com.reinhardt.hbm.entity.LegacyShrapnelEntity;
+import com.reinhardt.hbm.entity.ShrapnelEntity;
 import com.reinhardt.hbm.item.ArmorFSBItem;
 import com.reinhardt.hbm.pollution.HbmArmorProtection;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
@@ -12,6 +12,7 @@ import com.reinhardt.hbm.registry.HbmParticleTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -38,6 +39,8 @@ import java.util.List;
 public final class LegacyEmitterBlockEntity extends BlockEntity {
     private final List<CloudTrace> clouds = new ArrayList<>();
     private int timer;
+    /** Source TileEntityLightningVolcano keeps a short visual discharge after its charge reaches zero. */
+    private int electricFlash;
 
     public LegacyEmitterBlockEntity(BlockPos pos, BlockState state) {
         super(HbmBlockEntities.LEGACY_EMITTER.get(), pos, state);
@@ -50,7 +53,9 @@ public final class LegacyEmitterBlockEntity extends BlockEntity {
         }
 
         blockEntity.tickClouds(serverLevel);
-        if (emitter.kind().isGeyser()) {
+        if (emitter.kind() == LegacyEmitterBlock.Kind.GEYSER_CHLORIC) {
+            blockEntity.tickDichloromethaneGeyser(serverLevel, pos);
+        } else if (emitter.kind().isGeyser()) {
             blockEntity.tickGeyser(serverLevel, pos, state, emitter.kind());
         } else if (emitter.kind().isVent()) {
             blockEntity.tickVent(serverLevel, pos, emitter.kind());
@@ -60,7 +65,33 @@ public final class LegacyEmitterBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * Literal {@code BlockGeysierDCM.TileEntityDCM#updateEntity}: this is not
+     * the chlorine geyser under a different name.  The old Tekto block emits
+     * a cold blue missile-contrail every tick and applies acid damage to the
+     * 2x60x2 column above it, irrespective of redstone or a toggle state.
+     */
+    private void tickDichloromethaneGeyser(ServerLevel level, BlockPos pos) {
+        level.sendParticles(HbmParticleTypes.DCM_GEYSER_CONTRAIL.get(),
+                pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                0, 0.0D, 4.0D, 0.0D, 1.0D);
+        AABB range = new AABB(pos.getX() - 0.5D, pos.getY() + 0.5D, pos.getZ() - 0.5D,
+                pos.getX() + 1.5D, pos.getY() + 60.0D, pos.getZ() + 1.5D);
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, range, LivingEntity::isAlive)) {
+            float damage = Math.max(3.0F, Math.min(20.0F, living.getMaxHealth() * 0.1F));
+            if (living.hurt(level.damageSources().source(HbmDamageTypes.ACID), damage)) {
+                level.playSound(null, living.getX(), living.getY(), living.getZ(),
+                        net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+        }
+    }
+
     private void tickGeyser(ServerLevel level, BlockPos pos, BlockState state, LegacyEmitterBlock.Kind kind) {
+        if (kind == LegacyEmitterBlock.Kind.GEYSER_ELECTRIC) {
+            tickElectricGeyser(level, pos, state);
+            return;
+        }
         if (!level.isEmptyBlock(pos.above())) {
             return;
         }
@@ -88,6 +119,42 @@ public final class LegacyEmitterBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * Direct port of BlockVolcanoV2's damaging cadence: a randomized 100–499
+     * tick charge, one vertical 60-block electrical pulse, and a short flash
+     * period before the next charge.  The legacy renderer drew a beam locally;
+     * particles here provide the synchronized game-side event while the client
+     * renderer is ported separately.
+     */
+    private void tickElectricGeyser(ServerLevel level, BlockPos pos, BlockState state) {
+        if (timer <= 0 && electricFlash <= 0) {
+            timer = 100 + level.random.nextInt(400);
+        }
+        if (timer > 0) {
+            timer--;
+            if (timer == 0) {
+                electricFlash = 34;
+                level.setBlock(pos, state.setValue(LegacyEmitterBlock.ACTIVE, true), Block.UPDATE_CLIENTS);
+                double x = pos.getX() + 0.5D;
+                double y = pos.getY() + 20.5D;
+                double z = pos.getZ() + 0.5D;
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 80, 0.15D, 20.0D, 0.15D, 0.35D);
+                level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 200.0F, 0.8F + level.random.nextFloat() * 0.2F);
+                AABB range = new AABB(pos.getX() - 0.5D, pos.getY() + 0.5D, pos.getZ() - 0.5D,
+                        pos.getX() + 1.5D, pos.getY() + 60.0D, pos.getZ() + 1.5D);
+                for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, range, LivingEntity::isAlive)) {
+                    float damage = Math.max(3.0F, Math.min(20.0F, living.getMaxHealth()));
+                    living.hurt(level.damageSources().source(HbmDamageTypes.ELECTRICITY), damage);
+                }
+            }
+            return;
+        }
+        if (--electricFlash <= 0) {
+            level.setBlock(pos, state.setValue(LegacyEmitterBlock.ACTIVE, false), Block.UPDATE_CLIENTS);
+        }
+    }
+
     private static int geyserDelay(RandomSource random, LegacyEmitterBlock.Kind kind, boolean active) {
         if (kind == LegacyEmitterBlock.Kind.GEYSER_CHLORINE) {
             return active ? 400 + random.nextInt(100) : 20;
@@ -101,7 +168,7 @@ public final class LegacyEmitterBlockEntity extends BlockEntity {
             return;
         }
         if (level.random.nextInt(3) == 0) {
-            level.addFreshEntity(new LegacyShrapnelEntity(
+            level.addFreshEntity(new ShrapnelEntity(
                     level,
                     pos.getX() + 0.5D,
                     pos.getY() + 1.5D,
@@ -157,8 +224,8 @@ public final class LegacyEmitterBlockEntity extends BlockEntity {
         ParticleOptions particle = switch (kind) {
             case CHLORINE -> HbmParticleTypes.LEGACY_CHLORINE_CLOUD.get();
             case CLOUD -> HbmParticleTypes.LEGACY_CLOUD.get();
-            case PINK -> HbmParticleTypes.LEGACY_PINK_CLOUD.get();
-            case ORANGE -> HbmParticleTypes.LEGACY_ORANGE_CLOUD.get();
+            case PINK -> HbmParticleTypes.PINK_CLOUD.get();
+            case ORANGE -> HbmParticleTypes.ORANGE_CLOUD.get();
         };
         for (int i = 0; i < 5; i++) {
             sendParticle(level, particle,

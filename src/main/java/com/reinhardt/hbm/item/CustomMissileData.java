@@ -32,6 +32,10 @@ public record CustomMissileData(ItemStack chip, ItemStack warhead, ItemStack fus
         var item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
         if (!(item instanceof MissilePartItem)) return ItemStack.EMPTY;
         ItemStack stack = new ItemStack(item);
+        // 1.7.10 built Space Travel rockets through a separate launcher and
+        // EntityRideableRocket. A silo must never treat an Apollo capsule or
+        // an ANY-fuel stage as a normal missile component.
+        if (MissilePartItem.isSpacePart(stack)) return ItemStack.EMPTY;
         return MissilePartItem.definition(stack).type() == expected ? stack : ItemStack.EMPTY;
     }
     public MissilePartItem.Definition fuselageDefinition() { return MissilePartItem.definition(fuselage); }

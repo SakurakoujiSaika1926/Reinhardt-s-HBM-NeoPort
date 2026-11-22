@@ -173,7 +173,7 @@ public class TurretJeremyBlock extends HorizontalDirectionalBlock implements Ent
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }

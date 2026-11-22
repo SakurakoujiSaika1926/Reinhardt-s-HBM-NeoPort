@@ -42,7 +42,10 @@ public final class PlushieBlockItem extends BlockItem {
 
     public void addCreativeVariants(CreativeModeTab.Output output) {
         for (PlushieType type : PlushieType.values()) {
-            if (type != PlushieType.NONE) output.accept(stackFor(this, type));
+            // FATO is deliberately excluded from the creative catalog, as in
+            // 1.7.10. It is made by feeding butter to TETO (or acquired from
+            // the legacy Bobmazon offer list).
+            if (type != PlushieType.NONE && type != PlushieType.FATO) output.accept(stackFor(this, type));
         }
     }
 

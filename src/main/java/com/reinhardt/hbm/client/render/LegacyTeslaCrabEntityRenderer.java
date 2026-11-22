@@ -23,7 +23,7 @@ public final class LegacyTeslaCrabEntityRenderer extends EntityRenderer<LegacyTe
     private static final ModelResourceLocation FRONT = model("teslacrab_front");
     private static final ModelResourceLocation BACK = model("teslacrab_back");
     private static final BlockState STATE = Blocks.IRON_BLOCK.defaultBlockState();
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/teslacrab.obj"));
     private static final double BODY_RADIUS = transformedBodyRadius();
 

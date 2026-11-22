@@ -1,0 +1,11 @@
+{
+  "type": "reinhardtshbm:arc_welder",
+  "group": "arc_welder.circuit",
+  "duration": 250,
+  "consumption": 25000,
+  "inputs": [
+    { "ingredient": { "tag": "c:plates/cast_aluminium" }, "count": 2 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_aero" }, "count": 2 }
+  ],
+  "result": { "id": "reinhardtshbm:circuit_avionics" }
+}

@@ -47,9 +47,13 @@ public class LegacyTurretBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos clickedPos = placeContext.getClickedPos();
         BlockPos corePos = clickedPos.relative(facing, -turretBlock.type().placeOffset());
+        corePos = LargeMachinePlacement.alignCore(context, corePos, facing,
+                LegacyTurretBlock.occupiedPositions(corePos, facing, turretBlock.type()));
+        clickedPos = corePos.relative(facing, turretBlock.type().placeOffset());
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!level.getWorldBorder().isWithinBounds(corePos)
-                || !level.getBlockState(corePos).canBeReplaced(placeContext)
+                || !com.reinhardt.hbm.block.LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, placeContext)
                 || !turretBlock.canPlaceAt(level, corePos, facing, placeContext)) {
             return InteractionResult.FAIL;
         }

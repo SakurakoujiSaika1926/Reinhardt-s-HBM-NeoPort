@@ -28,6 +28,17 @@
     { "predicate": { "custom_model_data": 22 }, "model": "reinhardtshbm:item/ammo_standard_nuke_high" },
     { "predicate": { "custom_model_data": 23 }, "model": "reinhardtshbm:item/ammo_standard_nuke_tots" },
     { "predicate": { "custom_model_data": 24 }, "model": "reinhardtshbm:item/ammo_standard_nuke_hive" },
-    { "predicate": { "custom_model_data": 25 }, "model": "reinhardtshbm:item/ammo_standard_nuke_balefire" }
+    { "predicate": { "custom_model_data": 25 }, "model": "reinhardtshbm:item/ammo_standard_nuke_balefire" },
+    { "predicate": { "custom_model_data": 26 }, "model": "reinhardtshbm:item/ammo_standard_g12_bp" },
+    { "predicate": { "custom_model_data": 27 }, "model": "reinhardtshbm:item/ammo_standard_g26_flare" },
+    { "predicate": { "custom_model_data": 28 }, "model": "reinhardtshbm:item/ammo_standard_r762_sp" },
+    { "predicate": { "custom_model_data": 29 }, "model": "reinhardtshbm:item/ammo_standard_m357_sp" },
+    { "predicate": { "custom_model_data": 30 }, "model": "reinhardtshbm:item/ammo_standard_m357_fmj" },
+    { "predicate": { "custom_model_data": 31 }, "model": "reinhardtshbm:item/ammo_standard_m44_sp" },
+    { "predicate": { "custom_model_data": 32 }, "model": "reinhardtshbm:item/ammo_standard_m44_fmj" },
+    { "predicate": { "custom_model_data": 33 }, "model": "reinhardtshbm:item/ammo_standard_g40_he" },
+    { "predicate": { "custom_model_data": 34 }, "model": "reinhardtshbm:item/ammo_standard_g26_flare_supply" },
+    { "predicate": { "custom_model_data": 35 }, "model": "reinhardtshbm:item/ammo_standard_g26_flare_weapon" },
+    { "predicate": { "custom_model_data": 36 }, "model": "reinhardtshbm:item/ammo_standard_r762_du" }
   ]
 }

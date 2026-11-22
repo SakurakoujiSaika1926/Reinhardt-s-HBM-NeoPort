@@ -1,0 +1,14 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.orrery",
+  "duration": 400,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "tag": "c:glass_blocks" }, "count": 16 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_advanced" }, "count": 12 }
+  ],
+  "input_fluids": [
+    { "fluid": "tritium", "amount": 2000 }
+  ],
+  "result": { "id": "reinhardtshbm:orrery" }
+}

@@ -26,6 +26,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> BROADCAST_3 = sound("block.broadcast3");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOBBLE = sound("block.bobble");
     public static final DeferredHolder<SoundEvent, SoundEvent> PLUSHIE_SQUEAK = sound("block.squeaky_toy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLUSHIE_TETO = sound("block.teto");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUNDUN_HOWL = sound("block.hunduns_magnificent_howl");
     public static final DeferredHolder<SoundEvent, SoundEvent> HORN_NEAR_SINGLE = sound("block.horn_near_single");
     public static final DeferredHolder<SoundEvent, SoundEvent> HORN_FAR_SINGLE = sound("block.horn_far_single");
@@ -56,6 +57,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> CLOSE_C = sound("block.closec");
     public static final DeferredHolder<SoundEvent, SoundEvent> OPEN_DOOR = sound("block.opendoor");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLOSE_DOOR = sound("block.closedoor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FENCE_GATE = sound("block.fence_gate");
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_SCREM = sound("block.screm");
     public static final DeferredHolder<SoundEvent, SoundEvent> WGH_START = sound("block.door.wgh_start");
     public static final DeferredHolder<SoundEvent, SoundEvent> WGH_STOP = sound("block.door.wgh_stop");
@@ -78,6 +80,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULT_THUD_NEW = sound("block.vault_thud_new");
     public static final DeferredHolder<SoundEvent, SoundEvent> REACTOR_START = sound("block.reactorstart");
     public static final DeferredHolder<SoundEvent, SoundEvent> REACTOR_STOP = sound("block.reactorstop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PWR_REACTOR_LOOP = sound("block.reactor_loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_GAS_RUNNING = sound("block.turbinegasrunning");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_GAS_STARTUP = sound("block.turbinegasstartup");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_GAS_SHUTDOWN = sound("block.turbinegasshutdown");
@@ -89,6 +92,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> RBMK_SHUTDOWN = sound("block.shutdown");
     public static final DeferredHolder<SoundEvent, SoundEvent> DIGAMMA_FLASH = sound("weapon.dflash");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_TESLA = sound("weapon.tesla");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_CAL_SHOOT = sound("weapon.cal_shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_CRUCIBLE_DEPLOY = sound("weapon.crucible_deploy");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_CRUCIBLE_SWING = sound("weapon.crucible_swing");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLAMETHROWER_SHOOT = sound("weapon.flamethrower_shoot");
@@ -98,6 +102,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_EXPLOSION_SMALL_FAR = sound("weapon.explosion_small_far");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_JEREMY_FIRE = sound("turret.jeremy_fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_JEREMY_RELOAD = sound("turret.jeremy_reload");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_BEEP = sound("entity.beep");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_CHEKHOV_FIRE = sound("turret.chekhov_fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_HOWARD_FIRE = sound("turret.howard_fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURRET_HOWARD_RELOAD = sound("turret.howard_reload");
@@ -138,6 +143,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> PLAYER_COUGH = sound("player.cough");
     public static final DeferredHolder<SoundEvent, SoundEvent> PLAYER_GULP = sound("player.gulp");
     public static final DeferredHolder<SoundEvent, SoundEvent> PLAYER_GROAN = sound("player.groan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLAYER_OIL = sound("player.oil");
     public static final DeferredHolder<SoundEvent, SoundEvent> POTATOS_RANDOM = sound("potatos.random");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOMIT = sound("entity.vomit");
     public static final DeferredHolder<SoundEvent, SoundEvent> DUCC = sound("entity.ducc");
@@ -168,6 +174,7 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> SOYUZ_READY = sound("block.soyuzready");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOYUZ_TAKEOFF = sound("entity.soyuztakeoff");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOYUZED = sound("alarm.soyuzed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_PING = sound("alarm.ping");
     public static final DeferredHolder<SoundEvent, SoundEvent> HATCH_ALARM = sound("alarm.hatch");
     public static final DeferredHolder<SoundEvent, SoundEvent> SIREN_AUTOPILOT = sound("alarm.autopilot");
     public static final DeferredHolder<SoundEvent, SoundEvent> SIREN_AMS = sound("alarm.ams_siren");
@@ -198,6 +205,10 @@ public final class HbmSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_DEBRIS = sound("block.debris");
     public static final DeferredHolder<SoundEvent, SoundEvent> METAL_IMPACT = sound("block.metal_impact");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FURNACE_OPERATE = sound("block.arc_furnace_operate");
+    /** Legacy Dyson launch charge, launch impulse and receiver beam loop. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DYSON_SPIN_CHARGE = sound("misc.spincharge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DYSON_SPIN_SHOT = sound("misc.spinshot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DYSON_BEAM = sound("block.dyson_beam");
     public static final DeferredHolder<SoundEvent, SoundEvent> RECORD_LAMBDA_CORE = sound("music.record_lambda_core");
     public static final DeferredHolder<SoundEvent, SoundEvent> RECORD_SECTOR_SWEEP = sound("music.record_sector_sweep");
     public static final DeferredHolder<SoundEvent, SoundEvent> RECORD_VORTAL_COMBAT = sound("music.record_vortal_combat");

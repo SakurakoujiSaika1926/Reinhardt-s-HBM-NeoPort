@@ -471,7 +471,7 @@ public class CombustionEngineBlockEntity extends BlockEntity implements PowerEnd
             this.tenthMilliBucket = fillTenths % 10;
             this.running = toBurn > 0;
             if (toBurn > 0 && level.getGameTime() % 5L == 0L) {
-                HbmPollution.bufferedLegacyPolluteFluid(level, this.worldPosition, burnedFuel, HbmPollution.ReleaseType.BURN, toBurn * 0.5D, this::smokeTank);
+                HbmPollution.bufferedPolluteFluidIntoTanks(level, this.worldPosition, burnedFuel, HbmPollution.ReleaseType.BURN, this::smokeTank);
             }
             changed = true;
         }
@@ -588,7 +588,8 @@ public class CombustionEngineBlockEntity extends BlockEntity implements PowerEnd
     }
 
     private boolean canDrainIntoFuel(ItemStack stack) {
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
+        return HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)
+                || FluidUtil.getFluidHandler(stack.copyWithCount(1))
                 .map(handler -> handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE))
                 .flatMap(fluidStack -> HbmFluids.fromNeoFluid(fluidStack.getFluid()))
                 .filter(CombustionEngineBlockEntity::acceptsFuel)

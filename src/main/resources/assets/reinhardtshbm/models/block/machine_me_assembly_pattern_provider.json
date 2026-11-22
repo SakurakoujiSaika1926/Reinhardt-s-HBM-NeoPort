@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "reinhardtshbm:block/machine_assembly_machine",
+    "particle": "reinhardtshbm:block/machine_assembly_machine"
+  }
+}

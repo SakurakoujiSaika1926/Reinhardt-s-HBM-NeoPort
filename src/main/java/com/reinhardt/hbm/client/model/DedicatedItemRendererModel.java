@@ -43,10 +43,9 @@ public final class DedicatedItemRendererModel implements IDynamicBakedModel {
             "crucible",
             "machine_turbinegas",
             "charger",
-            "charge_dynamite",
-            "charge_miner",
-            "charge_c4",
-            "charge_semtex"
+            "orrery",
+            "launch_pad_rocket",
+            "jetpack_modular"
     );
     private static final ItemTransforms IDENTITY_TRANSFORMS = identityTransforms();
 

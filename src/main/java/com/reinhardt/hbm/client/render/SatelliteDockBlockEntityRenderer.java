@@ -36,8 +36,9 @@ public final class SatelliteDockBlockEntityRenderer implements LongRangeBlockEnt
     @Override
     public AABB getRenderBoundingBox(SatelliteDockBlockEntity dock) {
         BlockPos pos = dock.getBlockPos();
-        // All face-used sat_dock.obj vertices after the +.5 X/Z origin shift.
+        // cargo_pad.obj spans three blocks horizontally and one block vertically
+        // after the +.5 X/Z origin shift.
         return new AABB(pos.getX() - 1.0D, pos.getY(), pos.getZ() - 1.0D,
-                pos.getX() + 2.0D, pos.getY() + 0.75D, pos.getZ() + 2.0D);
+                pos.getX() + 2.0D, pos.getY() + 1.0D, pos.getZ() + 2.0D);
     }
 }

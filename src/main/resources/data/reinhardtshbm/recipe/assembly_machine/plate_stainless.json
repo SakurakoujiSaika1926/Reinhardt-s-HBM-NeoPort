@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.platestainless",
+  "blueprint_pools": ["alt.plates"],
+  "duration": 60,
+  "power": 100,
+  "ingredients": [{ "ingredient": { "tag": "c:ingots/stainless_steel" }, "count": 1 }],
+  "result": { "id": "reinhardtshbm:plate_stainless" }
+}

@@ -40,6 +40,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.ToLongFunction;
 
 @EventBusSubscriber(modid = ReinhardtsHBM.MOD_ID)
 public final class PowerNetworkManager {
@@ -126,6 +127,60 @@ public final class PowerNetworkManager {
         network.register(endpoint);
         ENDPOINT_REGISTRATIONS.put(endpoint, new EndpointRegistration(
                 key, endpointPos, level.getGameTime() + ENDPOINT_REGISTRATION_TTL_TICKS));
+    }
+
+    /**
+     * Measures receiver demand reachable from a one-way output without walking
+     * through a receiver's other ports. This models the separate output
+     * network used by buffered directional machines.
+     */
+    public static PowerDemandSurvey surveyOutgoingDemand(Level level, BlockPos sourcePos,
+                                                           PowerEndpoint source,
+                                                           ToLongFunction<PowerEndpoint> demandFor) {
+        if (level.isClientSide) {
+            return new PowerDemandSurvey(false, 0L);
+        }
+        BlockPos origin = sourcePos.immutable();
+        Set<BlockPos> visited = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        visited.add(origin);
+        queue.add(origin);
+        long demand = 0L;
+        boolean connected = false;
+        int visitedCount = 0;
+
+        while (!queue.isEmpty() && visitedCount++ < MAX_COMPONENT_NODES) {
+            BlockPos current = queue.removeFirst();
+            if (!current.equals(origin)) {
+                BlockEntity entity = level.getBlockEntity(current);
+                if (entity instanceof PowerEndpoint endpoint) {
+                    if (endpoint != source) {
+                        connected = true;
+                        long amount = Math.max(0L, demandFor.applyAsLong(endpoint));
+                        demand = amount > Long.MAX_VALUE - demand ? Long.MAX_VALUE : demand + amount;
+                    }
+                    continue;
+                }
+                if (isPowerNode(level, current)) {
+                    connected = true;
+                }
+            }
+
+            for (BlockPos next : adjacentGraphNodes(level, current, true)) {
+                BlockPos immutable = next.immutable();
+                if (!visited.contains(immutable)
+                        && powerFlowLimit(level, immutable) > 0L
+                        && (isPowerNode(level, immutable)
+                        || resolvePowerCorePos(level, immutable) != null)) {
+                    visited.add(immutable);
+                    queue.addLast(immutable);
+                }
+            }
+        }
+        return new PowerDemandSurvey(connected, demand);
+    }
+
+    public record PowerDemandSurvey(boolean connected, long demand) {
     }
 
     private static void unregisterOldEndpoint(PowerEndpoint endpoint, EndpointRegistration registration) {
@@ -920,6 +975,7 @@ public final class PowerNetworkManager {
                                 pos,
                                 Math.max(0L, endpoint.getAvailableOutput()),
                                 Math.max(0L, endpoint.getRequestedInput()),
+                                endpoint.isPowerBuffer(),
                                 endpoint.getPowerPriority(),
                                 component.unrestricted ? Map.of() : reachableEndpoints(level, pos)
                         ));
@@ -1081,6 +1137,24 @@ public final class PowerNetworkManager {
                 if (samePowerSpace(level, current, connector)
                         && (!directed || canEnterPowerNode(level, current, connector))) {
                     nodes.add(connector.immutable());
+
+                    // A machine port can be occupied by a multiblock dummy
+                    // rather than by its core endpoint. Resolve that dummy
+                    // here as well as at cable boundaries, so a touching
+                    // machine can connect directly without requiring a cable
+                    // block to trigger the core lookup.
+                    if (level.isLoaded(connector)) {
+                        Direction machineSide = Direction.getNearest(
+                                current.getX() - connector.getX(),
+                                current.getY() - connector.getY(),
+                                current.getZ() - connector.getZ()
+                        );
+                        BlockPos core = powerCoreForConnector(
+                                level, current, connector, machineSide, directed);
+                        if (core != null) {
+                            nodes.add(core);
+                        }
+                    }
                 }
             }
         }
@@ -1123,7 +1197,10 @@ public final class PowerNetworkManager {
         }
 
         BlockEntity core = level.getBlockEntity(corePos);
-        if (!directed || canConnectPower(level, core, connectorPos, machineSide)) {
+        boolean canEnter = core instanceof PowerGraphNode graphNode
+                ? graphNode.canAcceptPowerFrom(level, connectorPos, machineSide)
+                : canConnectPower(level, core, connectorPos, machineSide);
+        if (!directed || canEnter) {
             return corePos.immutable();
         }
         return null;
@@ -1241,7 +1318,39 @@ public final class PowerNetworkManager {
     private static long solveComponent(ComponentSnapshot component, Map<BlockPos, Allocation> allocations, long gameTime) {
         List<EndpointSnapshot> providers;
         List<EndpointSnapshot> consumers;
-        if (component.unrestricted) {
+        boolean hasBuffers = component.endpoints.stream().anyMatch(EndpointSnapshot::powerBuffer);
+        if (hasBuffers) {
+            List<EndpointSnapshot> regularProviders = component.endpoints.stream()
+                    .filter(endpoint -> !endpoint.powerBuffer && endpoint.availableOutput > 0L)
+                    .toList();
+            List<EndpointSnapshot> regularConsumers = component.endpoints.stream()
+                    .filter(endpoint -> !endpoint.powerBuffer && endpoint.requestedInput > 0L)
+                    .toList();
+            List<EndpointSnapshot> bufferProviders = component.endpoints.stream()
+                    .filter(endpoint -> endpoint.powerBuffer && endpoint.availableOutput > 0L)
+                    .toList();
+            List<EndpointSnapshot> bufferConsumers = component.endpoints.stream()
+                    .filter(endpoint -> endpoint.powerBuffer && endpoint.requestedInput > 0L)
+                    .toList();
+            List<EndpointSnapshot> possibleProviders = new ArrayList<>(regularProviders);
+            possibleProviders.addAll(bufferProviders);
+            List<EndpointSnapshot> possibleConsumers = new ArrayList<>(regularConsumers);
+            possibleConsumers.addAll(bufferConsumers);
+            // Decide whether regular generators can meet regular machine demand,
+            // not whether they can charge a buffer. Counting buffer inputs here
+            // can make an isolated diode branch look like sufficient supply and
+            // keep the buffer charging while a load on another branch starves.
+            long regularSupply = sumOutput(reachableProviders(component, regularProviders, regularConsumers));
+            long regularDemand = sumInput(reachableConsumers(component, regularConsumers, possibleProviders));
+
+            if (regularSupply >= regularDemand) {
+                providers = reachableProviders(component, regularProviders, possibleConsumers);
+                consumers = reachableConsumers(component, possibleConsumers, providers);
+            } else {
+                providers = reachableProviders(component, possibleProviders, regularConsumers);
+                consumers = reachableConsumers(component, regularConsumers, providers);
+            }
+        } else if (component.unrestricted) {
             boolean hasConsumer = component.endpoints.stream().anyMatch(endpoint -> endpoint.requestedInput > 0L);
             boolean hasProvider = component.endpoints.stream().anyMatch(endpoint -> endpoint.availableOutput > 0L);
             providers = hasConsumer ? component.endpoints.stream()
@@ -1291,6 +1400,52 @@ public final class PowerNetworkManager {
         distributeConsumersByPriority(consumers, transferred, allocations, gameTime);
         distributeProducers(providers, availableOutput, transferred, allocations, gameTime + 17L);
         return transferred;
+    }
+
+    private static long sumOutput(List<EndpointSnapshot> endpoints) {
+        long total = 0L;
+        for (EndpointSnapshot endpoint : endpoints) {
+            total = saturatedAdd(total, endpoint.availableOutput);
+        }
+        return total;
+    }
+
+    private static long sumInput(List<EndpointSnapshot> endpoints) {
+        long total = 0L;
+        for (EndpointSnapshot endpoint : endpoints) {
+            total = saturatedAdd(total, endpoint.requestedInput);
+        }
+        return total;
+    }
+
+    private static List<EndpointSnapshot> reachableProviders(
+            ComponentSnapshot component,
+            List<EndpointSnapshot> candidates,
+            List<EndpointSnapshot> consumers
+    ) {
+        List<EndpointSnapshot> reachable = new ArrayList<>();
+        for (EndpointSnapshot provider : candidates) {
+            long limit = component.maxPathLimitToConsumer(provider.pos, consumers);
+            if (limit > 0L) {
+                reachable.add(provider.withAvailableOutput(Math.min(provider.availableOutput, limit)));
+            }
+        }
+        return List.copyOf(reachable);
+    }
+
+    private static List<EndpointSnapshot> reachableConsumers(
+            ComponentSnapshot component,
+            List<EndpointSnapshot> candidates,
+            List<EndpointSnapshot> providers
+    ) {
+        List<EndpointSnapshot> reachable = new ArrayList<>();
+        for (EndpointSnapshot consumer : candidates) {
+            long limit = component.maxPathLimitFromProvider(consumer.pos, providers);
+            if (limit > 0L) {
+                reachable.add(consumer.withRequestedInput(Math.min(consumer.requestedInput, limit)));
+            }
+        }
+        return List.copyOf(reachable);
     }
 
     private static long saturatedAdd(long left, long right) {
@@ -1444,34 +1599,26 @@ public final class PowerNetworkManager {
 
     private record ComponentSnapshot(List<EndpointSnapshot> endpoints, boolean unrestricted) {
         private boolean canReachConsumer(BlockPos provider) {
-            if (unrestricted) {
-                return endpoints.stream().anyMatch(endpoint -> endpoint.requestedInput > 0L
-                        && !endpoint.pos.equals(provider));
-            }
-            return endpoints.stream().anyMatch(endpoint -> endpoint.requestedInput > 0L
-                    && !endpoint.pos.equals(provider)
-                    && endpoints.stream().anyMatch(candidate -> candidate.pos.equals(provider)
-                            && candidate.reachableLimits.containsKey(endpoint.pos)));
+            return maxPathLimitToConsumer(provider, endpoints) > 0L;
         }
 
         private boolean canReachProvider(BlockPos consumer) {
-            if (unrestricted) {
-                return endpoints.stream().anyMatch(provider -> provider.availableOutput > 0L
-                        && !provider.pos.equals(consumer));
-            }
-            return endpoints.stream().anyMatch(provider -> provider.availableOutput > 0L
-                    && !provider.pos.equals(consumer)
-                    && provider.reachableLimits.containsKey(consumer));
+            return maxPathLimitFromProvider(consumer, endpoints) > 0L;
         }
 
         private long maxPathLimitToConsumer(BlockPos provider) {
+            return maxPathLimitToConsumer(provider, endpoints);
+        }
+
+        private long maxPathLimitToConsumer(BlockPos provider, List<EndpointSnapshot> consumers) {
             if (unrestricted) {
-                return Long.MAX_VALUE;
+                return consumers.stream().anyMatch(consumer -> consumer.requestedInput > 0L
+                        && !consumer.pos.equals(provider)) ? Long.MAX_VALUE : 0L;
             }
             return endpoints.stream()
                     .filter(endpoint -> endpoint.pos.equals(provider))
-                    .flatMap(endpoint -> endpoints.stream()
-                            .filter(consumer -> consumer.requestedInput > 0L)
+                    .flatMap(endpoint -> consumers.stream()
+                            .filter(consumer -> consumer.requestedInput > 0L && !consumer.pos.equals(provider))
                             .map(consumer -> endpoint.reachableLimits.getOrDefault(consumer.pos, 0L)))
                     .mapToLong(Long::longValue)
                     .max()
@@ -1479,10 +1626,15 @@ public final class PowerNetworkManager {
         }
 
         private long maxPathLimitFromProvider(BlockPos consumer) {
+            return maxPathLimitFromProvider(consumer, endpoints);
+        }
+
+        private long maxPathLimitFromProvider(BlockPos consumer, List<EndpointSnapshot> providers) {
             if (unrestricted) {
-                return Long.MAX_VALUE;
+                return providers.stream().anyMatch(provider -> provider.availableOutput > 0L
+                        && !provider.pos.equals(consumer)) ? Long.MAX_VALUE : 0L;
             }
-            return endpoints.stream()
+            return providers.stream()
                     .filter(provider -> provider.availableOutput > 0L)
                     .mapToLong(provider -> provider.reachableLimits.getOrDefault(consumer, 0L))
                     .max()
@@ -1494,15 +1646,16 @@ public final class PowerNetworkManager {
             BlockPos pos,
             long availableOutput,
             long requestedInput,
+            boolean powerBuffer,
             PowerEndpoint.ConnectionPriority priority,
             Map<BlockPos, Long> reachableLimits
     ) {
         private EndpointSnapshot withAvailableOutput(long output) {
-            return new EndpointSnapshot(pos, output, requestedInput, priority, reachableLimits);
+            return new EndpointSnapshot(pos, output, requestedInput, powerBuffer, priority, reachableLimits);
         }
 
         private EndpointSnapshot withRequestedInput(long input) {
-            return new EndpointSnapshot(pos, availableOutput, input, priority, reachableLimits);
+            return new EndpointSnapshot(pos, availableOutput, input, powerBuffer, priority, reachableLimits);
         }
     }
 

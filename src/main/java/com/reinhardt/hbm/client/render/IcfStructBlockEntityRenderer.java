@@ -3,7 +3,6 @@ package com.reinhardt.hbm.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.reinhardt.hbm.block.IcfStructBlock;
-import com.reinhardt.hbm.block.LegacyVariantBlock;
 import com.reinhardt.hbm.blockentity.IcfStructBlockEntity;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.client.Minecraft;
@@ -96,10 +95,9 @@ public final class IcfStructBlockEntityRenderer
     }
 
     private static ConstructionPreviewMesh.Geometry capture(int generation) {
-        BlockState component = HbmBlocks.ICF_COMPONENT.get().defaultBlockState();
-        BlockState scaffold = component.setValue(LegacyVariantBlock.VARIANT, 0);
-        BlockState vessel = component.setValue(LegacyVariantBlock.VARIANT, 2);
-        BlockState structure = component.setValue(LegacyVariantBlock.VARIANT, 4);
+        BlockState scaffold = HbmBlocks.ICF_COMPONENT_SCAFFOLD.get().defaultBlockState();
+        BlockState vessel = HbmBlocks.ICF_COMPONENT_VESSEL_WELDED.get().defaultBlockState();
+        BlockState structure = HbmBlocks.ICF_COMPONENT_STRUCTURE_BOLTED.get().defaultBlockState();
         List<ConstructionPreviewMesh.PlacementSpec> placements =
                 new ArrayList<>(COMPONENT_COUNT);
 

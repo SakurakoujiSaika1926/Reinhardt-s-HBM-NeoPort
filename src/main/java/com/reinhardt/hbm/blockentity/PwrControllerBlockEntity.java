@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.PwrBlock;
+import com.reinhardt.hbm.client.sound.PwrClientSounds;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -126,6 +127,7 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
 
     public static void tick(Level level, BlockPos pos, BlockState state, PwrControllerBlockEntity reactor) {
         if (level.isClientSide) {
+            PwrClientSounds.tick(reactor);
             return;
         }
         reactor.tickServer();
@@ -135,6 +137,13 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
         setupTanks();
         if (unloadDelay > 0) {
             unloadDelay--;
+        }
+        // Preserve the old controller's two-chunk diagonal load guard.  PWR
+        // ports and reactor cells can cross chunk boundaries; waiting for a
+        // stable load prevents an in-flight reactor from running against a
+        // temporarily unavailable coolant network after a world reload.
+        if (!surroundingChunksLoaded()) {
+            unloadDelay = 60;
         }
         if (!assembled) {
             return;
@@ -359,12 +368,12 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
 
     private void loadFuel() {
         ItemStack input = items.get(SLOT_INPUT);
-        if ((typeLoaded == -1 || amountLoaded <= 0) && input.getItem() instanceof PwrFuelItem) {
+        if ((typeLoaded == -1 || amountLoaded <= 0) && isFreshFuel(input)) {
             typeLoaded = PwrFuelItem.fuelIndex(input);
             amountLoaded++;
             input.shrink(1);
             if (input.isEmpty()) items.set(SLOT_INPUT, ItemStack.EMPTY);
-        } else if (input.getItem() instanceof PwrFuelItem && PwrFuelItem.fuelIndex(input) == typeLoaded && amountLoaded < rodCount) {
+        } else if (isFreshFuel(input) && PwrFuelItem.fuelIndex(input) == typeLoaded && amountLoaded < rodCount) {
             amountLoaded++;
             input.shrink(1);
             if (input.isEmpty()) items.set(SLOT_INPUT, ItemStack.EMPTY);
@@ -375,6 +384,15 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
         if (amountLoaded > rodCount) {
             amountLoaded = rodCount;
         }
+    }
+
+    /**
+     * Hot and depleted PWR rods share the modern variant-item implementation,
+     * but they were distinct item classes in 1.7.10 and must never be loaded
+     * as fresh reactor fuel.
+     */
+    private static boolean isFreshFuel(ItemStack stack) {
+        return stack.is(HbmItems.PWR_FUEL.get()) && PwrFuelItem.fuelIndex(stack) >= 0;
     }
 
     private void moveControlRods() {
@@ -458,8 +476,12 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
         HbmThermalConversions.firstPwrStep(coolant.type()).ifPresentOrElse(
                 step -> hotCoolant.setType(step.output()),
                 () -> {
-                    if (coolant.amount() <= 0) coolant.setType(HbmFluids.none());
-                    if (hotCoolant.amount() <= 0) hotCoolant.setType(HbmFluids.none());
+                    // 1.7.10 reset both tanks whenever the selected cold
+                    // fluid lacked PWR heating traits.  Leaving an invalid
+                    // filled fluid in the input tank would make it count as a
+                    // moderator but provide no cooling.
+                    coolant.clear();
+                    hotCoolant.clear();
                 }
         );
     }
@@ -484,12 +506,48 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
 
     private void meltDown() {
         if (level == null) return;
-        BlockPos center = rods.isEmpty() ? worldPosition : rods.get(rods.size() / 2);
+
+        // Legacy PWR centered its 15-block blast on the arithmetic centre of
+        // every fuel rod, not on an arbitrary rod from the collection.
+        double x = 0.0D;
+        double y = 0.0D;
+        double z = 0.0D;
+        for (BlockPos rod : rods) {
+            x += rod.getX() + 0.5D;
+            y += rod.getY() + 0.5D;
+            z += rod.getZ() + 0.5D;
+        }
+        if (rods.isEmpty()) {
+            x = worldPosition.getX() + 0.5D;
+            y = worldPosition.getY() + 0.5D;
+            z = worldPosition.getZ() + 0.5D;
+        } else {
+            x /= rods.size();
+            y /= rods.size();
+            z /= rods.size();
+        }
+
+        // Destroy the controller without letting its normal removal path
+        // restore the assembled structure first.  This matches the old
+        // func_147480_a(..., false): no controller drop, rods become corium,
+        // then the blast resolves.
+        assembled = false;
+        level.destroyBlock(worldPosition, false);
         for (BlockPos rod : rods) {
             level.setBlock(rod, HbmBlocks.BLOCK_CORIUM.get().defaultBlockState(), 3);
         }
-        level.explode(null, center.getX() + 0.5D, center.getY() + 0.5D, center.getZ() + 0.5D, 15.0F, Level.ExplosionInteraction.BLOCK);
-        assembled = false;
+        level.explode(null, x, y, z, 15.0F, Level.ExplosionInteraction.BLOCK);
+    }
+
+    private boolean surroundingChunksLoaded() {
+        if (level == null) return false;
+        int chunkX = worldPosition.getX() >> 4;
+        int chunkZ = worldPosition.getZ() >> 4;
+        return level.hasChunk(chunkX, chunkZ)
+                && level.hasChunk(chunkX + 2, chunkZ + 2)
+                && level.hasChunk(chunkX + 2, chunkZ - 2)
+                && level.hasChunk(chunkX - 2, chunkZ + 2)
+                && level.hasChunk(chunkX - 2, chunkZ - 2);
     }
 
     private int getRodCountForCoolant() {
@@ -510,6 +568,7 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
     }
 
     public boolean assembled() { return assembled; }
+    public boolean hasLoadedFuel() { return amountLoaded > 0; }
     public void setRodTarget(double target) { this.rodTarget = Math.max(0.0D, Math.min(100.0D, target)); sync(); }
     public HbmFluidTank coolantTank() { return coolant; }
     public HbmFluidTank hotCoolantTank() { return hotCoolant; }
@@ -604,7 +663,7 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
     public void clearContent() { items.clear(); sync(); }
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == SLOT_INPUT && stack.getItem() instanceof PwrFuelItem
+        return slot == SLOT_INPUT && isFreshFuel(stack)
                 || slot == SLOT_IDENTIFIER && stack.getItem() instanceof FluidIdentifierItem;
     }
     @Override
@@ -640,10 +699,20 @@ public class PwrControllerBlockEntity extends BlockEntity implements MachineInve
         @Override public int getTanks() { return 2; }
         @Override public FluidStack getFluidInTank(int tank) { return tank == 0 ? coolant.getFluidInTank(0) : hotCoolant.getFluidInTank(0); }
         @Override public int getTankCapacity(int tank) { return tank == 0 ? coolant.capacity() : hotCoolant.capacity(); }
-        @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && coolant.isFluidValid(0, stack); }
-        @Override public int fill(FluidStack resource, FluidAction action) { return coolant.fill(resource, action); }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && acceptsConfiguredPwrCoolant(stack); }
+        @Override public int fill(FluidStack resource, FluidAction action) {
+            return acceptsConfiguredPwrCoolant(resource) ? coolant.fill(resource, action) : 0;
+        }
         @Override public FluidStack drain(FluidStack resource, FluidAction action) { return hotCoolant.drain(resource, action); }
         @Override public FluidStack drain(int maxDrain, FluidAction action) { return hotCoolant.drain(maxDrain, action); }
+    }
+
+    private boolean acceptsConfiguredPwrCoolant(FluidStack stack) {
+        if (stack.isEmpty()) return false;
+        return HbmFluids.fromNeoFluid(stack.getFluid())
+                .filter(type -> type == coolant.type())
+                .flatMap(HbmThermalConversions::firstPwrStep)
+                .isPresent();
     }
 
     @Override

@@ -46,7 +46,7 @@ public final class LegacyLauncherImpact {
             case "missile_schrabidium" ->
                     NukeExplosionManager.scheduleFleijaNuke(server, pos.x, pos.y, pos.z, 20);
             case "missile_bhole" -> {
-                LegacyProjectileUtil.standardExplosion(missile, pos, 1.5F, true);
+                ProjectileUtil.standardExplosion(missile, pos, 1.5F, true);
                 LegacyBlackHoleEntity.spawn(level, pos, 1.5F, false);
             }
             case "missile_taint" -> taintMissile(server, missile, pos);
@@ -70,11 +70,11 @@ public final class LegacyLauncherImpact {
             // EntityMissileDecoy used newExplosion(..., 4F, false, false).
             case "missile_decoy" -> level.explode(missile, pos.x, pos.y, pos.z, 4, false, Level.ExplosionInteraction.NONE);
             case "missile_strong" -> { standard(missile, pos, 30, 32, false); effectStandard(server, pos); }
-            case "missile_incendiary_strong" -> { standard(missile, pos, 30, 32, true); effectStandard(server, pos); LegacyProjectileUtil.igniteAllBlocksLegacy(server, BlockPos.containing(pos), 25); }
+            case "missile_incendiary_strong" -> { standard(missile, pos, 30, 32, true); effectStandard(server, pos); ProjectileUtil.igniteAllBlocks(server, BlockPos.containing(pos), 25); }
             case "missile_cluster_strong" -> { level.explode(missile, pos.x, pos.y, pos.z, 15, true, Level.ExplosionInteraction.TNT); ClusterSubmunitionEntity.spawn(missile.level(), pos, 50, missile.getYRot(), missile.getXRot()); }
             case "missile_buster_strong" -> busterWithLegacyEffects(missile, pos, 7.5F, 20, 8);
             case "missile_burst" -> { standard(missile, pos, 50, 48, false); effectLarge(server, pos); }
-            case "missile_inferno" -> { standard(missile, pos, 50, 48, true); effectLarge(server, pos); LegacyProjectileUtil.igniteAllBlocksLegacy(level, BlockPos.containing(pos), 10); }
+            case "missile_inferno" -> { standard(missile, pos, 50, 48, true); effectLarge(server, pos); ProjectileUtil.igniteAllBlocks(level, BlockPos.containing(pos), 10); }
             case "missile_rain" -> { level.explode(missile, pos.x, pos.y, pos.z, 25, true, Level.ExplosionInteraction.TNT); ClusterSubmunitionEntity.spawn(missile.level(), pos, 100, missile.getYRot(), missile.getXRot()); }
             case "missile_drill" -> drill(missile, pos);
             case "missile_nuclear" -> NukeExplosionManager.scheduleMk5Nuclear(server, pos.x, pos.y, pos.z, 100);
@@ -90,16 +90,16 @@ public final class LegacyLauncherImpact {
     private static void standard(Entity source, Vec3 pos, float strength, int resolution, boolean fire) {
         // EntityMissileBaseNT.explodeStandard has a dedicated resolution per
         // tier and no-drop processor; never route it through shared defaults.
-        LegacyProjectileUtil.standardLegacyMissileExplosion(source, pos, strength, resolution, fire);
+        ProjectileUtil.standardMissileExplosion(source, pos, strength, resolution, fire);
     }
     private static void effectSmall(ServerLevel level, Vec3 pos) {
-        LegacyProjectileUtil.composeExplosionEffect(level, pos, 10, 2.0F, 0.5F, 25.0F, 5, 8, 20, 0.75F, 1.0F, -2.0F, 150.0F);
+        ProjectileUtil.composeExplosionEffect(level, pos, 10, 2.0F, 0.5F, 25.0F, 5, 8, 20, 0.75F, 1.0F, -2.0F, 150.0F);
     }
     private static void effectStandard(ServerLevel level, Vec3 pos) {
-        LegacyProjectileUtil.composeExplosionEffect(level, pos, 15, 5.0F, 1.0F, 45.0F, 10, 16, 50, 1.0F, 3.0F, -2.0F, 200.0F);
+        ProjectileUtil.composeExplosionEffect(level, pos, 15, 5.0F, 1.0F, 45.0F, 10, 16, 50, 1.0F, 3.0F, -2.0F, 200.0F);
     }
     private static void effectLarge(ServerLevel level, Vec3 pos) {
-        LegacyProjectileUtil.composeExplosionEffect(level, pos, 30, 6.5F, 2.0F, 65.0F, 25, 16, 50, 1.25F, 3.0F, -2.0F, 350.0F);
+        ProjectileUtil.composeExplosionEffect(level, pos, 30, 6.5F, 2.0F, 65.0F, 25, 16, 50, 1.25F, 3.0F, -2.0F, 350.0F);
     }
     private static void shuttleImpact(ServerLevel level, Entity source, Vec3 pos) {
         standard(source, pos.add(0.5D, 0.5D, 0.5D), 20, 64, false);
@@ -169,8 +169,8 @@ public final class LegacyLauncherImpact {
         verticalBuster(source, pos, strength, depth);
         // Tier2 adds the same standard smoke/shrapnel effect after its 20
         // separate downward explosions.
-        LegacyProjectileUtil.sendSmallExplosionEffect(source.level(), pos, 8, 2.5F, 1.0F);
-        LegacyProjectileUtil.spawnShrapnel(source.level(), pos, shrapnelCount);
+        ProjectileUtil.sendSmallExplosionEffect(source.level(), pos, 8, 2.5F, 1.0F);
+        ProjectileUtil.spawnShrapnel(source.level(), pos, shrapnelCount);
     }
 
     private static void drill(Entity source, Vec3 pos) {
@@ -180,8 +180,8 @@ public final class LegacyLauncherImpact {
             Vec3 step = new Vec3(pos.x, pos.y - i, pos.z);
             source.level().explode(source, step.x, step.y, step.z, 10.0F, true, Level.ExplosionInteraction.TNT);
         }
-        LegacyProjectileUtil.sendSmallExplosionEffect(source.level(), pos, 25, 2.5F, 1.0F);
-        LegacyProjectileUtil.spawnShrapnel(source.level(), pos, 12);
+        ProjectileUtil.sendSmallExplosionEffect(source.level(), pos, 25, 2.5F, 1.0F);
+        ProjectileUtil.spawnShrapnel(source.level(), pos, 12);
     }
 
     private static void volcano(ServerLevel level, Vec3 pos) {
@@ -200,12 +200,12 @@ public final class LegacyLauncherImpact {
         float s = MissilePartItem.definition(data.warhead()).primary();
         switch (w) {
             case HE -> {
-                LegacyProjectileUtil.legacyLargeMissileWarheadExplosion(m, pos, s, false);
+                ProjectileUtil.largeMissileWarheadExplosion(m, pos, s, false);
                 jolt(level, pos, s);
                 effectLarge(level, pos);
             }
             case INC -> {
-                LegacyProjectileUtil.legacyLargeMissileWarheadExplosion(m, pos, s, true);
+                ProjectileUtil.largeMissileWarheadExplosion(m, pos, s, true);
                 jolt(level, pos, s * 1.5F);
                 effectLarge(level, pos);
             }
@@ -235,20 +235,20 @@ public final class LegacyLauncherImpact {
         // client-only effect in the old source, so emit the matching legacy
         // pink-cloud particle directly rather than creating a gameplay gas.
         Vec3 effect = pos.subtract(missile.getDeltaMovement());
-        level.sendParticles(com.reinhardt.hbm.registry.HbmParticleTypes.LEGACY_PINK_CLOUD.get(),
+        level.sendParticles(com.reinhardt.hbm.registry.HbmParticleTypes.PINK_CLOUD.get(),
                 effect.x, effect.y, effect.z, 750, 0.0D, 0.0D, 0.0D, 2.5D);
     }
     private static void turbine(ServerLevel level, Entity source, Vec3 pos, int count) {
         // Dedicated ExplosionLarge + rotating blade projectiles from the old
-        // TURBINE payload. LegacyShrapnelEntity is the modern registered
+        // TURBINE payload. ShrapnelEntity is the modern registered
         // projectile carrying the same collision/damage semantics.
-        LegacyProjectileUtil.legacyLargeMissileWarheadExplosion(source, pos, 10.0F, false);
+        ProjectileUtil.largeMissileWarheadExplosion(source, pos, 10.0F, false);
         playLegacyExplosionLargeSound(level, pos);
         Vec3 base = new Vec3(0.5D, 0.0D, 0.0D);
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0D * i / count;
             Vec3 motion = base.yRot((float) angle);
-            level.addFreshEntity(new LegacyShrapnelEntity(level, pos.x - source.getDeltaMovement().x,
+            level.addFreshEntity(new ShrapnelEntity(level, pos.x - source.getDeltaMovement().x,
                     pos.y - source.getDeltaMovement().y + level.random.nextGaussian(),
                     pos.z - source.getDeltaMovement().z, motion, false));
         }
@@ -265,7 +265,7 @@ public final class LegacyLauncherImpact {
     }
     public static void antiBallistic(LegacyLauncherMissileEntity missile, float radius) {
         if (missile.level() instanceof ServerLevel server)
-            LegacyProjectileUtil.fixedDamageExplosion(server, missile, missile.position(), radius, 0, true);
+            ProjectileUtil.fixedDamageExplosion(server, missile, missile.position(), radius, 0, true);
     }
     private static void antiBallisticImpact(ServerLevel level, Entity source, Vec3 pos) {
         // EntityMissileAntiBallistic.onImpact: ExplosionLarge radius 20,
@@ -274,8 +274,8 @@ public final class LegacyLauncherImpact {
     }
     public static void destroyInFlight(LegacyLauncherMissileEntity missile) {
         // Old killMissile() used ExplosionLarge, not the shared vanilla path.
-        LegacyProjectileUtil.legacyLargeMissileWarheadExplosion(missile, missile.position(), 5F, false);
-        LegacyProjectileUtil.spawnShrapnelShower(missile.level(), missile.position(), missile.getDeltaMovement(), 15, .075D);
+        ProjectileUtil.largeMissileWarheadExplosion(missile, missile.position(), 5F, false);
+        ProjectileUtil.spawnShrapnelShower(missile.level(), missile.position(), missile.getDeltaMovement(), 15, .075D);
         if (missile.level() instanceof ServerLevel level) {
             playLegacyExplosionLargeSound(level, missile.position());
             spawnLegacyDebris(level, missile);
@@ -283,7 +283,7 @@ public final class LegacyLauncherImpact {
     }
 
     /** Sound half of 1.7.10 ExplosionLarge.explode for paths whose terrain
-     * processing is handled by legacyLargeMissileWarheadExplosion. */
+     * processing is handled by largeMissileWarheadExplosion. */
     private static void playLegacyExplosionLargeSound(ServerLevel level, Vec3 pos) {
         level.playSound(null, pos.x, pos.y, pos.z,
                 SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS,

@@ -2,6 +2,7 @@ package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.radiation.ChunkRadiationData;
 import com.reinhardt.hbm.radiation.HbmLivingRadiation;
+import com.reinhardt.hbm.pollution.HbmArmorProtection;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -133,6 +134,12 @@ public class RadiationSurveyItem extends Item {
                 : data.getChunkRadiation();
         double environment = bufferedReceivedRadiation(data);
         double received = receivedRadiation(player);
+        float resistance = HbmArmorProtection.playerRadiationResistance(player);
+        float radiationMultiplier = (float) Math.pow(10.0F, -resistance);
+        double resistancePercent = ((int) (10_000.0D - radiationMultiplier * 10_000.0D)) / 100.0D;
+        double displayedResistance = ((int) (resistance * 100.0D)) / 100.0D;
+        ChatFormatting resistanceColor = displayedResistance > 0.0D
+                ? ChatFormatting.GREEN : ChatFormatting.WHITE;
 
         player.sendSystemMessage(Component.literal("===== ")
                 .append(Component.translatable("geiger.title"))
@@ -151,7 +158,8 @@ public class RadiationSurveyItem extends Item {
                 .append(Component.literal(" " + formatNumber(body) + " RAD").withStyle(bodyColor(body)))
                 .withStyle(ChatFormatting.YELLOW));
         player.sendSystemMessage(Component.translatable("geiger.playerRes")
-                .append(Component.literal(" 0.000000% (0.00)").withStyle(ChatFormatting.WHITE))
+                .append(Component.literal(" " + resistancePercent + "% (" + displayedResistance + ")")
+                        .withStyle(resistanceColor))
                 .withStyle(ChatFormatting.YELLOW));
     }
 

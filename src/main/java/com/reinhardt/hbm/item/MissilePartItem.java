@@ -24,29 +24,56 @@ import java.util.Map;
 public final class MissilePartItem extends Item {
     public enum Type { CHIP, WARHEAD, FUSELAGE, FINS, THRUSTER }
     public enum Size { ANY, NONE, SIZE_10, SIZE_15, SIZE_20 }
-    public enum Fuel { KEROSENE, SOLID, HYDROGEN, XENON, BALEFIRE }
-    public enum Warhead { HE, INC, BUSTER, CLUSTER, NUCLEAR, TX, N2, BALEFIRE, SCHRAB, TAINT, CLOUD, TURBINE, MIRV, VOLCANO }
+    /**
+     * {@code ANY} is not a permissive launcher fuel.  It is the source
+     * contract for the space-grade tank sections, whose propellant is chosen
+     * by the rideable-rocket assembly system rather than the missile silo.
+     */
+    /**
+     * Literal 1.7.10 {@code ItemCustomMissilePart.FuelType} vocabulary.
+     *
+     * <p>The two oxygen-bearing fuels are intentionally distinct from ordinary
+     * kerosene.  The old launch pad asks the engine for both its fuel and its
+     * oxidizer; collapsing them here makes a Space Travel rocket appear to be
+     * fueled while one of its real tanks is still absent.</p>
+     */
+    public enum Fuel { ANY, KEROSENE, SOLID, HYDROGEN, XENON, BALEFIRE, HYDRAZINE, METHALOX, KEROLOX }
+    public enum Warhead { HE, INC, BUSTER, CLUSTER, NUCLEAR, TX, N2, BALEFIRE, SCHRAB, TAINT, CLOUD, TURBINE, APOLLO, SATELLITE, MIRV, VOLCANO }
 
     public record Definition(Type type, Size top, Size bottom, Fuel fuel, Warhead warhead,
-                             float primary, float secondary, float health) {
+                             float primary, float secondary, float health, int massKilograms) {
         public static Definition chip(float inaccuracy) {
-            return new Definition(Type.CHIP, Size.ANY, Size.ANY, null, null, inaccuracy, 0.0F, 0.0F);
+            return new Definition(Type.CHIP, Size.ANY, Size.ANY, null, null, inaccuracy, 0.0F, 0.0F, 0);
         }
 
         public static Definition warhead(Warhead type, float strength, float weight, Size size, float health) {
-            return new Definition(Type.WARHEAD, Size.NONE, size, null, type, strength, weight, health);
+            return new Definition(Type.WARHEAD, Size.NONE, size, null, type, strength, weight, health,
+                    Math.round(weight * 1_000.0F));
+        }
+
+        public static Definition spaceWarhead(Warhead type, float strength, int massKilograms, Size size) {
+            return new Definition(Type.WARHEAD, Size.NONE, size, null, type, strength,
+                    massKilograms / 1_000.0F, 0.0F, massKilograms);
         }
 
         public static Definition fuselage(Fuel fuel, float capacity, Size top, Size bottom, float health) {
-            return new Definition(Type.FUSELAGE, top, bottom, fuel, null, capacity, 0.0F, health);
+            // Every ordinary 1.7.10 custom-missile fuselage was constructed
+            // with makeFuselage(..., 1000, ...).  The special rocket sections
+            // below carry their own authored dry masses.
+            return new Definition(Type.FUSELAGE, top, bottom, fuel, null, capacity, 0.0F, health, 1_000);
+        }
+
+        public static Definition spaceFuselage(Fuel fuel, float capacity, int massKilograms, Size top, Size bottom, float health) {
+            return new Definition(Type.FUSELAGE, top, bottom, fuel, null, capacity,
+                    massKilograms / 1_000.0F, health, massKilograms);
         }
 
         public static Definition fins(float inaccuracy, Size size, float health) {
-            return new Definition(Type.FINS, size, size, null, null, inaccuracy, 0.0F, health);
+            return new Definition(Type.FINS, size, size, null, null, inaccuracy, 0.0F, health, 0);
         }
 
         public static Definition thruster(Fuel fuel, float consumption, float thrust, Size size, float health) {
-            return new Definition(Type.THRUSTER, size, Size.NONE, fuel, null, consumption, thrust, health);
+            return new Definition(Type.THRUSTER, size, Size.NONE, fuel, null, consumption, thrust, health, 0);
         }
     }
 
@@ -95,11 +122,78 @@ public final class MissilePartItem extends Item {
 
     public static boolean isPartId(String id) {
         return id.startsWith("mp_c_") || id.startsWith("mp_warhead_") || id.startsWith("mp_fuselage_")
-                || id.startsWith("mp_stability_") || id.startsWith("mp_thruster_") || id.equals("mp_s_20");
+                || id.startsWith("mp_stability_") || id.startsWith("mp_thruster_") || id.equals("mp_s_20")
+                || isSpacePartId(id);
+    }
+
+    /** Parts consumed exclusively by the 1.7.10 Space Travel rocket assembler. */
+    public static boolean isSpacePartId(String id) {
+        return switch (id) {
+            case "rp_f_20_12", "rp_f_20_6", "rp_f_20_3", "rp_f_20_1", "mp_fuselage_20_hydrazine",
+                    "rp_l_20", "rp_c_20", "rp_sc_20", "rp_pod_20" -> true;
+            default -> false;
+        };
+    }
+
+    public static boolean isSpacePart(ItemStack stack) {
+        return stack.getItem() instanceof MissilePartItem && isSpacePartId(id(stack));
     }
 
     public static Definition definition(ItemStack stack) {
         return stack.getItem() instanceof MissilePartItem part ? part.definition : null;
+    }
+
+    /**
+     * Exact engine data from the Space Travel branch's {@code ModItems}
+     * registrations.  The generic missile UI only needs the presentation
+     * values in {@link Definition}; rideable rockets additionally require the
+     * actual thrust, dry mass and specific impulse for the source delta-V
+     * calculation.  Keeping those figures here prevents a second, divergent
+     * table in the launch-pad implementation.
+     */
+    public static RocketEngineSpec rocketEngine(ItemStack stack) {
+        return rocketEngine(id(stack));
+    }
+
+    public static RocketEngineSpec rocketEngine(String id) {
+        return switch (id) {
+            case "mp_thruster_10_kerosene" -> new RocketEngineSpec(16_000, 180, 308);
+            case "mp_thruster_10_solid" -> new RocketEngineSpec(60_000, 400, 195);
+            case "mp_thruster_10_xenon" -> new RocketEngineSpec(2_000, 200, 4_200);
+            case "mp_thruster_10_hydrazine" -> new RocketEngineSpec(14_000, 120, 220);
+            case "mp_thruster_15_kerosene" -> new RocketEngineSpec(120_000, 900, 308);
+            case "mp_thruster_15_kerosene_dual" -> new RocketEngineSpec(200_000, 1_600, 308);
+            case "mp_thruster_15_kerosene_triple" -> new RocketEngineSpec(280_000, 2_200, 308);
+            case "mp_thruster_15_solid" -> new RocketEngineSpec(220_000, 1_000, 195);
+            case "mp_thruster_15_solid_hexdecuple" -> new RocketEngineSpec(260_000, 1_200, 195);
+            case "mp_thruster_15_hydrogen" -> new RocketEngineSpec(100_000, 800, 380);
+            case "mp_thruster_15_hydrogen_dual" -> new RocketEngineSpec(200_000, 1_400, 380);
+            case "mp_thruster_15_balefire_short" -> new RocketEngineSpec(800_000, 1_600, 666);
+            case "mp_thruster_15_balefire" -> new RocketEngineSpec(1_000_000, 2_000, 666);
+            case "mp_thruster_15_balefire_large", "mp_thruster_15_balefire_large_rad" -> new RocketEngineSpec(1_200_000, 2_400, 666);
+            case "mp_thruster_20_kerosene" -> new RocketEngineSpec(1_536_000, 2_400, 308);
+            case "mp_thruster_20_kerosene_dual" -> new RocketEngineSpec(1_934_000, 3_200, 308);
+            case "mp_thruster_20_kerosene_triple" -> new RocketEngineSpec(2_542_000, 4_400, 308);
+            case "mp_thruster_20_methalox" -> new RocketEngineSpec(890_000, 2_400, 320);
+            case "mp_thruster_20_methalox_dual" -> new RocketEngineSpec(1_184_000, 3_200, 320);
+            case "mp_thruster_20_methalox_triple" -> new RocketEngineSpec(1_456_000, 4_400, 320);
+            case "mp_thruster_20_hydrogen" -> new RocketEngineSpec(480_000, 2_600, 380);
+            case "mp_thruster_20_hydrogen_dual" -> new RocketEngineSpec(640_000, 3_400, 380);
+            case "mp_thruster_20_hydrogen_triple" -> new RocketEngineSpec(938_000, 4_500, 380);
+            case "mp_thruster_20_solid" -> new RocketEngineSpec(1_400_000, 2_400, 195);
+            case "mp_thruster_20_solid_multi" -> new RocketEngineSpec(1_830_000, 3_200, 195);
+            case "mp_thruster_20_solid_multier" -> new RocketEngineSpec(2_320_000, 4_000, 195);
+            case "mp_thruster_20_hydrazine" -> new RocketEngineSpec(600_000, 1_200, 220);
+            default -> RocketEngineSpec.NONE;
+        };
+    }
+
+    public record RocketEngineSpec(int thrustNewtons, int massKilograms, int specificImpulseSeconds) {
+        public static final RocketEngineSpec NONE = new RocketEngineSpec(0, 0, 0);
+
+        public boolean present() {
+            return thrustNewtons > 0 && specificImpulseSeconds > 0;
+        }
     }
 
     public static String id(ItemStack stack) {
@@ -151,14 +245,17 @@ public final class MissilePartItem extends Item {
             case WARHEAD -> {
                 tooltip.add(line("tooltip.reinhardtshbm.missile.size", sizeName(this.definition.bottom())));
                 tooltip.add(line("tooltip.reinhardtshbm.missile.warhead", Component.translatable("tooltip.reinhardtshbm.missile.warhead." + this.definition.warhead().name().toLowerCase())));
-                tooltip.add(line("tooltip.reinhardtshbm.missile.strength", this.definition.primary()));
-                tooltip.add(line("tooltip.reinhardtshbm.missile.weight", this.definition.secondary()));
+                if (this.definition.warhead() != Warhead.APOLLO && this.definition.warhead() != Warhead.SATELLITE) {
+                    tooltip.add(line("tooltip.reinhardtshbm.missile.strength", this.definition.primary()));
+                }
+                addMass(tooltip, this.definition);
             }
             case FUSELAGE -> {
                 tooltip.add(line("tooltip.reinhardtshbm.missile.top_size", sizeName(this.definition.top())));
                 tooltip.add(line("tooltip.reinhardtshbm.missile.bottom_size", sizeName(this.definition.bottom())));
                 tooltip.add(line("tooltip.reinhardtshbm.missile.fuel", fuelName(this.definition.fuel())));
                 tooltip.add(line("tooltip.reinhardtshbm.missile.fuel_amount", this.definition.primary()));
+                addMass(tooltip, this.definition);
             }
             case FINS -> {
                 tooltip.add(line("tooltip.reinhardtshbm.missile.size", sizeName(this.definition.top())));
@@ -170,9 +267,6 @@ public final class MissilePartItem extends Item {
                 tooltip.add(line("tooltip.reinhardtshbm.missile.fuel_consumption", this.definition.primary()));
                 tooltip.add(line("tooltip.reinhardtshbm.missile.max_payload", this.definition.secondary()));
             }
-        }
-        if (this.definition.type() != Type.CHIP) {
-            tooltip.add(line("tooltip.reinhardtshbm.missile.health", this.definition.health()));
         }
         if (this.cosmetic.rarity() != null) {
             tooltip.add(line("tooltip.reinhardtshbm.missile.rarity",
@@ -191,6 +285,12 @@ public final class MissilePartItem extends Item {
 
     private static Component line(String key, Object value) {
         return Component.translatable(key, value).withStyle(ChatFormatting.GRAY);
+    }
+
+    private static void addMass(List<Component> tooltip, Definition definition) {
+        if (definition.massKilograms() > 0) {
+            tooltip.add(line("tooltip.reinhardtshbm.missile.mass", definition.massKilograms()));
+        }
     }
 
     private static Component sizeName(Size size) {
@@ -272,6 +372,19 @@ public final class MissilePartItem extends Item {
             case "mp_stability_15_soyuz" -> Definition.fins(0.25F, Size.SIZE_15, 15.0F);
             case "mp_s_20" -> Definition.fins(0.5F, Size.SIZE_20, 0.0F);
 
+            // Space Travel rocket sections. These remain deliberately
+            // separate from ordinary custom-missile parts: their real
+            // transport behavior is implemented by the rideable rocket.
+            case "rp_f_20_12" -> Definition.spaceFuselage(Fuel.ANY, 64_000.0F, 4_000, Size.SIZE_20, Size.SIZE_20, 0.0F);
+            case "rp_f_20_6" -> Definition.spaceFuselage(Fuel.ANY, 32_000.0F, 2_100, Size.SIZE_20, Size.SIZE_20, 0.0F);
+            case "rp_f_20_3" -> Definition.spaceFuselage(Fuel.ANY, 16_000.0F, 1_200, Size.SIZE_20, Size.SIZE_20, 0.0F);
+            case "rp_f_20_1" -> Definition.spaceFuselage(Fuel.ANY, 6_000.0F, 500, Size.SIZE_20, Size.SIZE_20, 0.0F);
+            case "mp_fuselage_20_hydrazine" -> Definition.spaceFuselage(Fuel.HYDRAZINE, 12_500.0F, 1_000, Size.SIZE_20, Size.SIZE_20, 25.0F);
+            case "rp_l_20" -> Definition.fins(0.0F, Size.SIZE_20, 0.0F);
+            case "rp_c_20" -> Definition.spaceWarhead(Warhead.APOLLO, 15.0F, 8_000, Size.SIZE_20);
+            case "rp_sc_20" -> Definition.spaceWarhead(Warhead.SATELLITE, 15.0F, 64_000, Size.SIZE_20);
+            case "rp_pod_20" -> Definition.spaceWarhead(Warhead.APOLLO, 15.0F, 4_000, Size.SIZE_20);
+
             case "mp_thruster_10_kerosene" -> Definition.thruster(Fuel.KEROSENE, 1.0F, 1.5F, Size.SIZE_10, 10.0F);
             case "mp_thruster_10_solid" -> Definition.thruster(Fuel.SOLID, 1.0F, 1.5F, Size.SIZE_10, 15.0F);
             case "mp_thruster_10_xenon" -> Definition.thruster(Fuel.XENON, 1.0F, 1.5F, Size.SIZE_10, 5.0F);
@@ -284,8 +397,11 @@ public final class MissilePartItem extends Item {
             case "mp_thruster_15_hydrogen_dual" -> Definition.thruster(Fuel.HYDROGEN, 1.0F, 2.5F, Size.SIZE_15, 15.0F);
             case "mp_thruster_15_balefire_short", "mp_thruster_15_balefire" -> Definition.thruster(Fuel.BALEFIRE, 1.0F, 5.0F, Size.SIZE_15, 25.0F);
             case "mp_thruster_15_balefire_large", "mp_thruster_15_balefire_large_rad" -> Definition.thruster(Fuel.BALEFIRE, 1.0F, 7.5F, Size.SIZE_15, 35.0F);
-            case "mp_thruster_20_kerosene", "mp_thruster_20_kerosene_dual", "mp_thruster_20_kerosene_triple" -> Definition.thruster(Fuel.KEROSENE, 1.0F, 100.0F, Size.SIZE_20, 30.0F);
-            case "mp_thruster_20_solid", "mp_thruster_20_solid_multi", "mp_thruster_20_solid_multier" -> Definition.thruster(Fuel.SOLID, 1.0F, 100.0F, Size.SIZE_20, 35.0F);
+            case "mp_thruster_20_kerosene", "mp_thruster_20_kerosene_dual", "mp_thruster_20_kerosene_triple" -> Definition.thruster(Fuel.KEROSENE, 1.0F, 100_000.0F, Size.SIZE_20, 30.0F);
+            case "mp_thruster_20_methalox", "mp_thruster_20_methalox_dual", "mp_thruster_20_methalox_triple" -> Definition.thruster(Fuel.METHALOX, 1.0F, 100_000.0F, Size.SIZE_20, 30.0F);
+            case "mp_thruster_20_hydrogen", "mp_thruster_20_hydrogen_dual", "mp_thruster_20_hydrogen_triple" -> Definition.thruster(Fuel.HYDROGEN, 1.0F, 100_000.0F, Size.SIZE_20, 30.0F);
+            case "mp_thruster_20_solid", "mp_thruster_20_solid_multi", "mp_thruster_20_solid_multier" -> Definition.thruster(Fuel.SOLID, 1.0F, 100_000.0F, Size.SIZE_20, 35.0F);
+            case "mp_thruster_20_hydrazine" -> Definition.thruster(Fuel.HYDRAZINE, 1.0F, 100_000.0F, Size.SIZE_20, 35.0F);
 
             case "mp_fuselage_10_kerosene", "mp_fuselage_10_kerosene_camo", "mp_fuselage_10_kerosene_desert", "mp_fuselage_10_kerosene_sky", "mp_fuselage_10_kerosene_flames", "mp_fuselage_10_kerosene_taint" -> Definition.fuselage(Fuel.KEROSENE, 2500.0F, Size.SIZE_10, Size.SIZE_10, 20.0F);
             case "mp_fuselage_10_kerosene_insulation" -> Definition.fuselage(Fuel.KEROSENE, 2500.0F, Size.SIZE_10, Size.SIZE_10, 25.0F);

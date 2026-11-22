@@ -1,0 +1,21 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.masscake",
+  "duration": 200,
+  "power": 100,
+  "input_items": [
+    { "ingredient": { "item": "minecraft:sugar" }, "count": 8 },
+    { "ingredient": { "item": "minecraft:egg" }, "count": 4 }
+  ],
+  "input_fluids": [
+    { "fluid": "cmilk", "amount": 4000 },
+    { "fluid": "cream", "amount": 1000 }
+  ],
+  "output_items": [
+    { "id": "minecraft:cake", "count": 1 },
+    { "id": "minecraft:cake", "count": 1 },
+    { "id": "minecraft:cake", "count": 1 },
+    { "id": "minecraft:cake", "count": 1 }
+  ],
+  "output_fluids": []
+}

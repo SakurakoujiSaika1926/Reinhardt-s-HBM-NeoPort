@@ -3,12 +3,13 @@ package com.reinhardt.hbm.fluid;
 import com.reinhardt.hbm.pollution.HbmPollution;
 import com.reinhardt.hbm.radiation.ChunkRadiationData;
 import com.reinhardt.hbm.radiation.HbmHazardSystem;
+import com.reinhardt.hbm.worldgen.dimension.CelestialEnvironmentSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
- * Central dispatcher for the legacy fluid-trait release callbacks.
+ * Central dispatcher for fluid-trait release callbacks.
  *
  * <p>The 1.7.10 implementation notified every trait attached to the released
  * fluid.  Keeping that dispatch in one place prevents spill/burn paths from
@@ -34,6 +35,15 @@ public final class HbmFluidRelease {
         double radiationPerMillibucket = HbmHazardSystem.fluidRadiation(fluid);
         if (radiationPerMillibucket > 0.0D && level instanceof ServerLevel serverLevel) {
             ChunkRadiationData.get(serverLevel).incrementRadiation(pos, millibuckets * radiationPerMillibucket);
+        }
+
+        // 1.7.10's FT_Gaseous release trait fed every vented gas into the
+        // CelestialBody atmosphere.  The body-wide pressure scale is huge,
+        // but retaining it is necessary for atmosphere editing/terraforming
+        // to behave the same after a save/restart.
+        if (level instanceof ServerLevel serverLevel
+                && fluid.hasTrait(HbmFluidTrait.GASEOUS)) {
+            CelestialEnvironmentSavedData.emitGas(serverLevel, fluid, millibuckets);
         }
     }
 }

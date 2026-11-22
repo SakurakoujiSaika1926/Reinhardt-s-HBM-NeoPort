@@ -163,10 +163,12 @@ public final class ChargerBlockEntityRenderer implements LongRangeBlockEntityRen
         poseStack.translate(0.5F, 0.0F, 0.5F);
         switch (facing) {
             // RenderCharger: fixed 90 degrees, then metadata 2/3/4/5 adds 0/180/90/270.
-            case NORTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
-            case SOUTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(270.0F));
-            case WEST -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
-            case EAST -> { }
+            // FACING is the opposite of legacy metadata, so resolve the old
+            // metadata rotation through its connector direction.
+            case SOUTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
+            case NORTH -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(270.0F));
+            case EAST -> poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+            case WEST -> { }
             case UP, DOWN -> throw new IllegalArgumentException("Charger facing must be horizontal: " + facing);
         }
     }

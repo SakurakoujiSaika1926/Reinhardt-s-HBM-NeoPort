@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.registry.HbmSoundEvents;
+import com.reinhardt.hbm.atmosphere.AtmosphereManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
@@ -44,6 +45,9 @@ public class HbmLegacyDoorBlock extends DoorBlock {
         // state to the other half. This keeps both halves in one local update
         // chain instead of waiting for two independent server packets.
         level.setBlock(pos, toggled, 10);
+        if (!level.isClientSide) {
+            AtmosphereManager.onSealabilityChanged(level, pos, !toggled.getValue(OPEN));
+        }
         playDoorSound(player, level, pos, toggled.getValue(OPEN));
         level.gameEvent(player, toggled.getValue(OPEN) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
     }
@@ -52,6 +56,9 @@ public class HbmLegacyDoorBlock extends DoorBlock {
     public void setOpen(@Nullable Entity entity, Level level, BlockState state, BlockPos pos, boolean open) {
         if (state.is(this) && state.getValue(OPEN) != open) {
             level.setBlock(pos, state.setValue(OPEN, open), 10);
+            if (!level.isClientSide) {
+                AtmosphereManager.onSealabilityChanged(level, pos, !open);
+            }
             playDoorSound(entity, level, pos, open);
             level.gameEvent(entity, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
         }
@@ -71,6 +78,9 @@ public class HbmLegacyDoorBlock extends DoorBlock {
             // DoorBlock.updateShape synchronizes the opposite half as part of
             // this update, exactly like the vanilla 1.21.1 redstone path.
             level.setBlock(pos, state.setValue(POWERED, powered).setValue(OPEN, powered), 2);
+            if (!level.isClientSide) {
+                AtmosphereManager.onSealabilityChanged(level, pos, !powered);
+            }
         }
     }
 

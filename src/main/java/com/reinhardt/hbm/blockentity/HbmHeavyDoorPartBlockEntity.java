@@ -1,5 +1,6 @@
 package com.reinhardt.hbm.blockentity;
 
+import com.reinhardt.hbm.block.HbmHeavyDoorPartBlock;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -7,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +24,28 @@ public class HbmHeavyDoorPartBlockEntity extends BlockEntity {
 
     public HbmHeavyDoorPartBlockEntity(BlockPos pos, BlockState blockState) {
         super(HbmBlockEntities.HEAVY_DOOR_PART.get(), pos, blockState);
+    }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, HbmHeavyDoorPartBlockEntity part) {
+        if (level.isClientSide || !level.hasChunkAt(part.corePos())) {
+            return;
+        }
+
+        BlockPos expectedLocalOffset = HbmHeavyDoorPartBlock.expectedLocalOffset(level, pos, part.corePos());
+        if (expectedLocalOffset == null) {
+            // A part whose core is gone or whose position is outside that
+            // core's declared footprint is an orphan. Remove it without
+            // letting its stale link break some other door.
+            level.removeBlock(pos, false);
+            return;
+        }
+
+        // Older/incomplete structure data can retain the right core but lose
+        // the local coordinate. Rebuild it from the registered footprint so
+        // collision and subsequent dismantling use the same canonical link.
+        if (!expectedLocalOffset.equals(part.localOffset())) {
+            part.configure(part.corePos(), expectedLocalOffset);
+        }
     }
 
     public BlockPos corePos() {

@@ -1,7 +1,9 @@
 package com.reinhardt.hbm.worldgen;
 
 import com.reinhardt.hbm.block.DeadPlantBlock;
+import com.reinhardt.hbm.block.TektoPlantBlock;
 import com.reinhardt.hbm.registry.HbmBlocks;
+import com.reinhardt.hbm.util.LegacyNoiseGeneratorPerlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -12,11 +14,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.Fluids;
+
+import java.util.Random;
 
 public final class OilFieldSurfaceEffects {
     private static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     static final int OIL_DEPOSIT_SURFACE_MAX_OFFSET = 48;
+    private static final LegacyNoiseGeneratorPerlin TEKTO_CRACK_PATTERN =
+            new LegacyNoiseGeneratorPerlin(new Random(73_470L), 4);
 
     private OilFieldSurfaceEffects() {
     }
@@ -179,6 +187,76 @@ public final class OilFieldSurfaceEffects {
                 }
             }
         }
+    }
+
+    /** Generates the fissured Tekto surface response after one reserve block is extracted. */
+    public static void generateTektoOilCrack(Level level, RandomSource random, int centerX, int centerZ,
+                                             int width, int count) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int checks = count * 10;
+        for (int index = 0; index < checks; index++) {
+            int x = centerX + (int) (random.nextGaussian() * width);
+            int z = centerZ + (int) (random.nextGaussian() * width);
+            if (TEKTO_CRACK_PATTERN.noise(x * 0.25D, z * 0.25D) < 0.9D) {
+                continue;
+            }
+
+            int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            for (int y = surfaceY; y > surfaceY - 4 && y > level.getMinBuildHeight(); y--) {
+                BlockPos belowPos = pos.set(x, y - 1, z).immutable();
+                BlockState below = level.getBlockState(belowPos);
+                BlockPos groundPos = pos.set(x, y, z).immutable();
+                BlockState ground = level.getBlockState(groundPos);
+
+                if (below.isCollisionShapeFullBlock(level, belowPos) && !ground.is(HbmBlocks.PLANT_DEAD.get())
+                        && ground.is(HbmBlocks.RUBBER_PLANT.get())) {
+                    DeadPlantBlock.Kind kind = ground.getValue(TektoPlantBlock.KIND) == TektoPlantBlock.Kind.SHRUB
+                            ? DeadPlantBlock.Kind.FERN : DeadPlantBlock.Kind.GRASS;
+                    level.setBlock(groundPos, HbmBlocks.PLANT_DEAD.get().defaultBlockState()
+                            .setValue(DeadPlantBlock.KIND, kind), Block.UPDATE_ALL);
+                }
+
+                if (ground.is(HbmBlocks.RUBBER_GRASS.get())) {
+                    level.setBlock(groundPos, HbmBlocks.RUBBER_SILT.get().defaultBlockState(), Block.UPDATE_ALL);
+                    break;
+                }
+                if (!ground.is(HbmBlocks.RUBBER_SILT.get()) && !ground.is(HbmBlocks.VINYL_SAND.get())
+                        && !ground.is(HbmBlocks.SELLAFIELD_SLAKED.get()) && !ground.is(HbmBlocks.BASALT.get())) {
+                    continue;
+                }
+                if (below.getDestroySpeed(level, belowPos) == -1.0F) {
+                    break;
+                }
+
+                level.setBlock(belowPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                if (!ground.is(HbmBlocks.VINYL_SAND.get())) {
+                    int chunkCheckRadius = 64;
+                    if (level.hasChunksAt(
+                            x - chunkCheckRadius, y - chunkCheckRadius, z - chunkCheckRadius,
+                            x + chunkCheckRadius, y + chunkCheckRadius, z + chunkCheckRadius)) {
+                        FallingBlockEntity falling = FallingBlockEntity.fall(level, groundPos, ground);
+                        falling.dropItem = false;
+                    } else {
+                        level.setBlock(groundPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        BlockPos.MutableBlockPos landingPos = new BlockPos.MutableBlockPos(x, y, z);
+                        while (landingPos.getY() > level.getMinBuildHeight()
+                                && canFallThrough(level.getBlockState(landingPos.below()))) {
+                            landingPos.move(Direction.DOWN);
+                        }
+                        if (landingPos.getY() > level.getMinBuildHeight()) {
+                            level.setBlock(landingPos, ground, Block.UPDATE_ALL);
+                        }
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    private static boolean canFallThrough(BlockState state) {
+        return state.isAir() || state.is(Blocks.FIRE)
+                || state.getFluidState().is(Fluids.WATER)
+                || state.getFluidState().is(Fluids.LAVA);
     }
 
     private static boolean addOilSeep(WorldGenLevel level, int centerX, int centerZ,

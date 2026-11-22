@@ -39,6 +39,9 @@ public class ParticleAcceleratorBlockItem extends BlockItem {
         BlockPlaceContext placeContext = new BlockPlaceContext(context);
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos corePos = ParticleAcceleratorBlock.legacyCorePos(placeContext.getClickedPos(), acceleratorBlock.kind());
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, acceleratorBlock.occupiedPositions(corePos, facing));
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, corePos);
 
         if (!acceleratorBlock.canPlaceLegacy(level, corePos, facing, placeContext)) {
             return InteractionResult.FAIL;

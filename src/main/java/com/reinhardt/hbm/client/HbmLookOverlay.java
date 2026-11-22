@@ -8,6 +8,7 @@ import com.reinhardt.hbm.block.WandStructureBlock;
 import com.reinhardt.hbm.block.LargeMachineBlock;
 import com.reinhardt.hbm.block.GasTurbineBlock;
 import com.reinhardt.hbm.blockentity.AirCompressorBlockEntity;
+import com.reinhardt.hbm.blockentity.BedrockOreBlockEntity;
 import com.reinhardt.hbm.blockentity.CapacitorBlockEntity;
 import com.reinhardt.hbm.blockentity.CatalyticCrackerBlockEntity;
 import com.reinhardt.hbm.blockentity.ChimneyBlockEntity;
@@ -16,6 +17,7 @@ import com.reinhardt.hbm.blockentity.ConveyorPressBlockEntity;
 import com.reinhardt.hbm.blockentity.DeuteriumExtractorBlockEntity;
 import com.reinhardt.hbm.blockentity.DrainBlockEntity;
 import com.reinhardt.hbm.blockentity.FractionTowerBlockEntity;
+import com.reinhardt.hbm.blockentity.AlkylationBlockEntity;
 import com.reinhardt.hbm.blockentity.FluidTankBlockEntity;
 import com.reinhardt.hbm.blockentity.HeatBoilerBlockEntity;
 import com.reinhardt.hbm.blockentity.HeaterBlockEntity;
@@ -24,8 +26,8 @@ import com.reinhardt.hbm.blockentity.GeothermalHeatExchangerBlockEntity;
 import com.reinhardt.hbm.blockentity.GasTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.IndustrialTurbineBlockEntity;
 import com.reinhardt.hbm.blockentity.LeviathanTurbineBlockEntity;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
+import com.reinhardt.hbm.blockentity.NetworkSeparatorBlockEntity;
 import com.reinhardt.hbm.blockentity.PoweredSteamCondenserBlockEntity;
 import com.reinhardt.hbm.blockentity.PowerGaugeBlockEntity;
 import com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity;
@@ -36,6 +38,9 @@ import com.reinhardt.hbm.blockentity.SteamCondenserBlockEntity;
 import com.reinhardt.hbm.blockentity.SteamEngineBlockEntity;
 import com.reinhardt.hbm.blockentity.StirlingGeneratorBlockEntity;
 import com.reinhardt.hbm.blockentity.StrandCasterBlockEntity;
+import com.reinhardt.hbm.blockentity.ThresherMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.TeleporterMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutosawMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.WandJigsawBlockEntity;
 import com.reinhardt.hbm.blockentity.WandLogicBlockEntity;
 import com.reinhardt.hbm.blockentity.WandLootBlockEntity;
@@ -156,19 +161,24 @@ public final class HbmLookOverlay {
                 || entity instanceof FractionTowerBlockEntity
                 || entity instanceof FluidTankBlockEntity
                 || entity instanceof CatalyticCrackerBlockEntity
+                || entity instanceof AlkylationBlockEntity
                 || entity instanceof ChimneyBlockEntity
                 || entity instanceof DrainBlockEntity
                 || entity instanceof DeuteriumExtractorBlockEntity
                 || entity instanceof AirCompressorBlockEntity
                 || entity instanceof CapacitorBlockEntity
+                || entity instanceof NetworkSeparatorBlockEntity
                 || entity instanceof GroundwaterPumpBlockEntity
+                || entity instanceof BedrockOreBlockEntity
                 || entity instanceof PowerGaugeBlockEntity
                 || entity instanceof GeothermalHeatExchangerBlockEntity
                 || entity instanceof StrandCasterBlockEntity
                 || entity instanceof ConveyorPressBlockEntity
+                || entity instanceof ThresherMachineBlockEntity
+                || entity instanceof AutosawMachineBlockEntity
+                || entity instanceof TeleporterMachineBlockEntity
                 || entity instanceof RotaryFurnaceBlockEntity
                 || entity instanceof SatelliteGroundStationBlockEntity
-                || entity instanceof LegacyMachineBlockEntity
                 || entity instanceof RbmkComponentBlockEntity
                 || entity instanceof WandStructureBlockEntity
                 || entity instanceof WandJigsawBlockEntity
@@ -182,6 +192,18 @@ public final class HbmLookOverlay {
 
     @Nullable
     private static OverlayData overlayData(BlockState state, BlockEntity entity) {
+        if (entity instanceof BedrockOreBlockEntity ore) {
+            List<OverlayLine> lines = new ArrayList<>();
+            if (!ore.resource().isEmpty()) {
+                lines.add(OverlayLine.white(ore.resource().getHoverName().getString()));
+            }
+            lines.add(OverlayLine.white("Tier: " + ore.tier()));
+            if (!ore.acidRequirement().isEmpty()) {
+                String fluidName = Component.translatable(ore.acidRequirement().type().translationKey()).getString();
+                lines.add(OverlayLine.white("Requires: " + ore.acidRequirement().amount() + "mB " + fluidName));
+            }
+            return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
+        }
         if (entity instanceof HeaterBlockEntity heater) {
             return heaterOverlay(state, heater);
         }
@@ -221,6 +243,9 @@ public final class HbmLookOverlay {
         if (entity instanceof CatalyticCrackerBlockEntity cracker) {
             return catalyticCrackerOverlay(state, cracker);
         }
+        if (entity instanceof AlkylationBlockEntity alkylation) {
+            return alkylationOverlay(state, alkylation);
+        }
         if (entity instanceof ChimneyBlockEntity chimney) {
             return chimneyOverlay(state, chimney);
         }
@@ -235,6 +260,9 @@ public final class HbmLookOverlay {
         }
         if (entity instanceof CapacitorBlockEntity capacitor) {
             return capacitorOverlay(state, capacitor);
+        }
+        if (entity instanceof NetworkSeparatorBlockEntity separator) {
+            return networkSeparatorOverlay(state, separator);
         }
         if (entity instanceof GroundwaterPumpBlockEntity pump) {
             return groundwaterPumpOverlay(state, pump);
@@ -254,9 +282,16 @@ public final class HbmLookOverlay {
         if (entity instanceof SatelliteGroundStationBlockEntity station) {
             return satelliteGroundStationOverlay(state, station);
         }
-        if (entity instanceof LegacyMachineBlockEntity machine) {
-            return legacyMachineOverlay(state, machine);
+        if (entity instanceof TeleporterMachineBlockEntity teleporter) {
+            return teleporterOverlay(state, teleporter);
         }
+        if (entity instanceof AutosawMachineBlockEntity autosaw) {
+            return autosawOverlay(state, autosaw);
+        }
+        if (entity instanceof ThresherMachineBlockEntity thresher) {
+            return thresherOverlay(state, thresher);
+        }
+
         if (entity instanceof RbmkComponentBlockEntity rbmk && rbmk.kind().isColumn()) {
             return rbmkDoddOverlay(state, rbmk);
         }
@@ -428,6 +463,16 @@ public final class HbmLookOverlay {
         return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
     }
 
+    private static OverlayData alkylationOverlay(BlockState state, AlkylationBlockEntity alkylation) {
+        List<OverlayLine> lines = new ArrayList<>();
+        lines.add(energyStorageLine("", alkylation.power(), AlkylationBlockEntity.MAX_POWER, HbmLookOverlayApi.COLOR_WHITE));
+        lines.add(fluidLine("-> ", alkylation.tank(0)));
+        lines.add(fluidLine("-> ", alkylation.tank(1)));
+        lines.add(fluidLine("<- ", alkylation.tank(2)));
+        lines.add(fluidLine("<- ", alkylation.tank(3)));
+        return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
+    }
+
     private static OverlayData chimneyOverlay(BlockState state, ChimneyBlockEntity chimney) {
         List<OverlayLine> lines = new ArrayList<>();
         lines.add(new OverlayLine(chimney.active() ? "<- \u6392\u70df\u4e2d" : "<- \u5f85\u673a", chimney.active() ? 0x00FF00 : 0xFFFFFF));
@@ -476,6 +521,20 @@ public final class HbmLookOverlay {
         lines.add(energyPercentLine(power, capacity));
         lines.add(energyRateLine("-> +", capacitor.lastReceived(), HbmLookOverlayApi.COLOR_GREEN));
         lines.add(energyRateLine("<- -", capacitor.lastSent(), HbmLookOverlayApi.COLOR_RED));
+        return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
+    }
+
+    private static OverlayData networkSeparatorOverlay(BlockState state, NetworkSeparatorBlockEntity separator) {
+        List<OverlayLine> lines = new ArrayList<>();
+        lines.add(new OverlayLine("-> " + String.format("%,d", separator.latestTransfer())
+                + " HE/t ->", 0x00FF00));
+        lines.add(new OverlayLine("-> " + String.format("%,d", separator.deltaSecond())
+                + " HE/s ->", 0x00FF00));
+        lines.add(OverlayLine.white("Configured: " + String.format("%,d", separator.configuredLimit()) + " HE/t"));
+        lines.add(new OverlayLine("Priority: " + separator.priority().name(), 0xFFFF00));
+        if (separator.redstoneDisabled()) {
+            lines.add(new OverlayLine("Disabled by redstone", 0xFF5555));
+        }
         return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
     }
 
@@ -670,38 +729,46 @@ public final class HbmLookOverlay {
     }
 
     @Nullable
-    private static OverlayData legacyMachineOverlay(BlockState state, LegacyMachineBlockEntity machine) {
-        if (machine.machineId().equals("machine_teleporter")) {
-            List<OverlayLine> lines = new ArrayList<>();
-            if (!machine.hasTeleporterTarget()) {
-                lines.add(new OverlayLine(Component.translatable("overlay.reinhardtshbm.teleporter.no_destination").getString(), 0xFF5555));
-            } else {
-                int powerColor = machine.energyStored() >= 1_000_000L ? 0x00FF00 : 0xFF5555;
-                lines.add(new OverlayLine(Component.translatable(
-                        "overlay.reinhardtshbm.teleporter.power",
-                        String.format(Locale.US, "%,d", machine.energyStored()),
-                        String.format(Locale.US, "%,d", machine.energyCapacity())
-                ).getString(), powerColor));
-                lines.add(OverlayLine.white(Component.translatable(
-                        "overlay.reinhardtshbm.teleporter.destination",
-                        machine.teleporterTargetX(),
-                        machine.teleporterTargetY(),
-                        machine.teleporterTargetZ(),
-                        machine.teleporterLegacyDimensionId()
-                ).getString()));
-            }
-            return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
-        }
-        if (!machine.machineId().equals("machine_thresher") && !machine.machineId().equals("machine_autosaw")) {
-            return null;
-        }
+    /** 1.7.10 MachineTeleporter#printHook: link and charge state. */
+    private static OverlayData teleporterOverlay(BlockState state, TeleporterMachineBlockEntity teleporter) {
         List<OverlayLine> lines = new ArrayList<>();
-        lines.add(fluidLine("", machine.inputTank()));
-        if (machine.machineId().equals("machine_thresher") && machine.thresherSuspended()) {
-            lines.add(new OverlayLine(Component.translatable("block.reinhardtshbm.machine_thresher.suspended").getString(), 0xFF5555));
+        if (!teleporter.hasTeleporterTarget()) {
+            lines.add(new OverlayLine(Component.translatable("overlay.reinhardtshbm.teleporter.no_destination").getString(), 0xFF5555));
+        } else {
+            int powerColor = teleporter.energyStored() >= TeleporterMachineBlockEntity.TELEPORT_COST
+                    ? 0x00FF00 : 0xFF5555;
+            lines.add(new OverlayLine(Component.translatable(
+                    "overlay.reinhardtshbm.teleporter.power",
+                    String.format(Locale.US, "%,d", teleporter.energyStored()),
+                    String.format(Locale.US, "%,d", teleporter.energyCapacity())
+            ).getString(), powerColor));
+            lines.add(OverlayLine.white(Component.translatable(
+                    "overlay.reinhardtshbm.teleporter.destination",
+                    teleporter.teleporterTargetX(),
+                    teleporter.teleporterTargetY(),
+                    teleporter.teleporterTargetZ(),
+                    teleporter.teleporterLegacyDimensionId()
+            ).getString()));
         }
-        if (machine.machineId().equals("machine_autosaw") && machine.autosawSuspended()) {
+        return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
+    }
+
+    /** 1.7.10 MachineAutosaw#printHook: fuel level plus the suspended warning. */
+    private static OverlayData autosawOverlay(BlockState state, AutosawMachineBlockEntity autosaw) {
+        List<OverlayLine> lines = new ArrayList<>();
+        lines.add(fluidLine("", autosaw.fuelTank()));
+        if (autosaw.autosawSuspended()) {
             lines.add(new OverlayLine(Component.translatable("block.reinhardtshbm.machine_autosaw.suspended").getString(), 0xFF5555));
+        }
+        return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
+    }
+
+    /** 1.7.10 MachineThresher#printHook: fuel level plus the suspended warning. */
+    private static OverlayData thresherOverlay(BlockState state, ThresherMachineBlockEntity thresher) {
+        List<OverlayLine> lines = new ArrayList<>();
+        lines.add(fluidLine("", thresher.fuelTank()));
+        if (thresher.thresherSuspended()) {
+            lines.add(new OverlayLine(Component.translatable("block.reinhardtshbm.machine_thresher.suspended").getString(), 0xFF5555));
         }
         return new OverlayData(state.getBlock().getName(), 0xFFFF00, lines);
     }

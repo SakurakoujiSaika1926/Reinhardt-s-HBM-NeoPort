@@ -1,0 +1,28 @@
+{
+  "loader": "neoforge:obj",
+  "model": "reinhardtshbm:models/obj/mobs/horse.obj",
+  "mtl_override": "reinhardtshbm:models/obj/mobs/horse.mtl",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "textures": {
+    "default": "reinhardtshbm:models/horse/sunburst",
+    "particle": "reinhardtshbm:models/horse/sunburst"
+  },
+  "visibility": {
+    "LeftWing": false,
+    "Body": true,
+    "RightBackLeg": true,
+    "LeftBackLeg": true,
+    "RightFrontLeg": true,
+    "LeftFrontLeg": true,
+    "Head": true,
+    "Tail": true,
+    "RightWing": false,
+    "HornPointy": true,
+    "Horn": false,
+    "NoseMale": false,
+    "NoseFemale": true,
+    "Mane": true
+  }
+}

@@ -1,0 +1,1 @@
+{ "parent": "minecraft:block/cube_bottom_top", "textures": { "bottom": "reinhardtshbm:block/rubber_silt", "side": "reinhardtshbm:block/rubber_silt", "top": "reinhardtshbm:block/rubber_farmland" } }

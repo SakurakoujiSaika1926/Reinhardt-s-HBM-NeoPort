@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:press",
+  "group": "press.wire",
+  "stamp": "wire",
+  "ingredient": {
+    "tag": "c:ingots/zinc"
+  },
+  "result": {
+    "id": "reinhardtshbm:wire_zinc",
+    "count": 8
+  }
+}

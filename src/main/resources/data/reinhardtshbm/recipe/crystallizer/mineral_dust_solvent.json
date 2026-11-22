@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer.mineral_clump",
+  "ingredient": { "item": "reinhardtshbm:mineral_dust" },
+  "acid": { "fluid": "solvent", "amount": 500 },
+  "duration": 300,
+  "result": { "id": "reinhardtshbm:clump_solvent" }
+}

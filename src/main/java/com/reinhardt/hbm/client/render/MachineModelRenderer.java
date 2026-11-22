@@ -101,6 +101,30 @@ final class MachineModelRenderer {
         }
     }
 
+    /**
+     * Renders a model like {@link #renderUnculled}, while clipping its local X
+     * coordinates to one interval.  This is the modern equivalent of the two
+     * GL clip planes used by the old vehicle-door renderer: the moving panels
+     * may travel behind the side pockets but must never spill into the open
+     * world beyond the door frame.
+     */
+    static void renderUnculledClippedX(BakedModel model, PoseStack poseStack, MultiBufferSource bufferSource,
+                                       BlockState state, int packedLight, int packedOverlay,
+                                       float minimumX, float maximumX) {
+        for (RenderType renderType : model.getRenderTypes(state, RANDOM, ModelData.EMPTY)) {
+            RenderType entityRenderType = RenderTypeHelper.getEntityRenderType(renderType, false);
+            VertexConsumer consumer = bufferSource.getBuffer(entityRenderType);
+            RANDOM.setSeed(42L);
+            renderClippedQuadList(model.getQuads(state, null, RANDOM, ModelData.EMPTY, renderType),
+                    poseStack.last(), consumer, packedLight, packedOverlay, minimumX, maximumX);
+            for (Direction side : DIRECTIONS) {
+                RANDOM.setSeed(42L);
+                renderClippedQuadList(model.getQuads(state, side, RANDOM, ModelData.EMPTY, renderType),
+                        poseStack.last(), consumer, packedLight, packedOverlay, minimumX, maximumX);
+            }
+        }
+    }
+
     /** Emits one source layer into a caller-owned static buffer. */
     static void emitUnculledLayer(BakedModel model, PoseStack poseStack, VertexConsumer consumer,
                                   BlockState state, int packedLight, int packedOverlay,
@@ -342,13 +366,210 @@ final class MachineModelRenderer {
         renderQuadList(quads, pose, consumer, packedLight, packedOverlay, red, green, blue, alpha, uOffset, vOffset, 1.0F, 1.0F);
     }
 
+    /**
+     * Vanilla block-model face shading. The immediate path goes through
+     * {@code ModelBlockRenderer}, which asks {@code BlockAndTintGetter#getShade};
+     * our unculled quad path bypasses that renderer, so it has to apply the same
+     * DOWN 0.5 / UP 1.0 / NORTH-SOUTH 0.8 / WEST-EAST 0.6 table itself. Without
+     * it every machine face receives full brightness and the model looks
+     * self-illuminated.
+     */
+    /**
+     * NeoForge bakes an OBJ material's ambient colour ({@code Ka}) into both the
+     * vertex light and the quad's shade flag: {@code setShade(fakeLight == 0 &&
+     * shadeQuads)}. Models whose MTL says {@code Ka 1 1 1} therefore arrive with
+     * light 15/15 and shading disabled, which is why they used to look
+     * self-illuminated. A non-zero baked light marks that case, so those quads
+     * must be shaded like any other face.
+     */
+    private static boolean hasBakedAmbientLight(BakedQuad quad) {
+        int[] vertices = quad.getVertices();
+        int stride = vertices.length / 4;
+        return stride > 6 && vertices[6] != 0;
+    }
+
+    private static float faceShade(BakedQuad quad) {
+        if (!quad.isShade() && !hasBakedAmbientLight(quad)) {
+            return 1.0F;
+        }
+        Direction direction = quad.getDirection();
+        if (direction == null) {
+            return 1.0F;
+        }
+        return switch (direction) {
+            case DOWN -> 0.5F;
+            case UP -> 1.0F;
+            case NORTH, SOUTH -> 0.8F;
+            case WEST, EAST -> 0.6F;
+        };
+    }
+
     private static void renderQuadList(List<BakedQuad> quads, PoseStack.Pose pose, VertexConsumer consumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha, float uOffset, float vOffset, float uScale, float vScale) {
         for (BakedQuad quad : quads) {
+            float shade = faceShade(quad);
+            float shadedRed = red * shade;
+            float shadedGreen = green * shade;
+            float shadedBlue = blue * shade;
             if (uOffset == 0.0F && vOffset == 0.0F && uScale == 1.0F && vScale == 1.0F) {
-                putBulkDataAllocationFree(consumer, pose, quad, red, green, blue, alpha, packedLight, packedOverlay);
+                putBulkDataAllocationFree(consumer, pose, quad, shadedRed, shadedGreen, shadedBlue, alpha, packedLight, packedOverlay);
             } else {
-                putBulkDataUvTransform(consumer, pose, quad, red, green, blue, alpha, packedLight, packedOverlay, uOffset, vOffset, uScale, vScale);
+                putBulkDataUvTransform(consumer, pose, quad, shadedRed, shadedGreen, shadedBlue, alpha, packedLight, packedOverlay, uOffset, vOffset, uScale, vScale);
             }
+        }
+    }
+
+    private static void renderClippedQuadList(List<BakedQuad> quads, PoseStack.Pose pose, VertexConsumer consumer,
+                                              int packedLight, int packedOverlay, float minimumX, float maximumX) {
+        for (BakedQuad quad : quads) {
+            int[] vertices = quad.getVertices();
+            int stride = vertices.length / 4;
+            boolean entirelyInside = true;
+            boolean entirelyLeft = true;
+            boolean entirelyRight = true;
+            for (int vertex = 0; vertex < 4; vertex++) {
+                float x = Float.intBitsToFloat(vertices[vertex * stride]);
+                entirelyInside &= x >= minimumX && x <= maximumX;
+                entirelyLeft &= x < minimumX;
+                entirelyRight &= x > maximumX;
+            }
+            if (entirelyInside) {
+                putBulkDataAllocationFree(consumer, pose, quad, 1.0F, 1.0F, 1.0F, 1.0F, packedLight, packedOverlay);
+            } else if (!entirelyLeft && !entirelyRight) {
+                renderClippedQuad(quad, pose, consumer, packedLight, packedOverlay, minimumX, maximumX);
+            }
+        }
+    }
+
+    /** Clips the source quad's two original triangles independently. */
+    private static void renderClippedQuad(BakedQuad quad, PoseStack.Pose pose, VertexConsumer consumer,
+                                          int packedLight, int packedOverlay, float minimumX, float maximumX) {
+        int[] data = quad.getVertices();
+        int stride = data.length / 4;
+        // Minecraft's QUADS are rasterized as (0, 1, 2) and (0, 2, 3).
+        // Clipping the whole polygon and fanning from a newly-created vertex
+        // changes that diagonal, which changes perspective-correct UV
+        // interpolation while the vehicle-door panels slide behind the frame.
+        renderClippedTriangle(data, stride, 0, 1, 2, quad, pose, consumer,
+                packedLight, packedOverlay, minimumX, maximumX);
+        renderClippedTriangle(data, stride, 0, 2, 3, quad, pose, consumer,
+                packedLight, packedOverlay, minimumX, maximumX);
+    }
+
+    private static void renderClippedTriangle(int[] data, int stride, int firstIndex, int secondIndex, int thirdIndex,
+                                              BakedQuad quad, PoseStack.Pose pose, VertexConsumer consumer,
+                                              int packedLight, int packedOverlay, float minimumX, float maximumX) {
+        ClipVertex[] input = new ClipVertex[6];
+        input[0] = clipVertex(data, firstIndex * stride, stride);
+        input[1] = clipVertex(data, secondIndex * stride, stride);
+        input[2] = clipVertex(data, thirdIndex * stride, stride);
+        int count = clipX(input, 3, minimumX, true);
+        if (count < 3) {
+            return;
+        }
+        count = clipX(input, count, maximumX, false);
+        if (count < 3) {
+            return;
+        }
+        for (int index = 1; index < count - 1; index++) {
+            putClipVertex(consumer, pose, input[0], packedLight, packedOverlay, quad);
+            putClipVertex(consumer, pose, input[index], packedLight, packedOverlay, quad);
+            putClipVertex(consumer, pose, input[index + 1], packedLight, packedOverlay, quad);
+            // The source layer is QUADS.  Repeating the final point makes the
+            // second generated triangle degenerate, leaving one exact triangle.
+            putClipVertex(consumer, pose, input[index + 1], packedLight, packedOverlay, quad);
+        }
+    }
+
+    private static ClipVertex clipVertex(int[] data, int base, int stride) {
+        int color = data[base + 3];
+        int normal = packedNormal(data, base, stride);
+        // BakedQuad stores color as four unsigned bytes; VertexConsumer's
+        // float setter expects normalized 0..1 channels. Keep the interpolated
+        // values in that range so newly clipped door vertices retain the
+        // original texture brightness.
+        return new ClipVertex(
+                Float.intBitsToFloat(data[base]),
+                Float.intBitsToFloat(data[base + 1]),
+                Float.intBitsToFloat(data[base + 2]),
+                Float.intBitsToFloat(data[base + 4]),
+                Float.intBitsToFloat(data[base + 5]),
+                (color & 0xFF) / 255.0F,
+                ((color >>> 8) & 0xFF) / 255.0F,
+                ((color >>> 16) & 0xFF) / 255.0F,
+                ((color >>> 24) & 0xFF) / 255.0F,
+                unpackNormalX(normal), unpackNormalY(normal), unpackNormalZ(normal),
+                stride > 6 ? data[base + 6] : 0
+        );
+    }
+
+    private static int clipX(ClipVertex[] vertices, int count, float boundary, boolean keepGreater) {
+        ClipVertex[] output = new ClipVertex[6];
+        int outputCount = 0;
+        ClipVertex previous = vertices[count - 1];
+        boolean previousInside = keepGreater ? previous.x >= boundary : previous.x <= boundary;
+        for (int index = 0; index < count; index++) {
+            ClipVertex current = vertices[index];
+            boolean currentInside = keepGreater ? current.x >= boundary : current.x <= boundary;
+            if (currentInside != previousInside) {
+                float delta = current.x - previous.x;
+                float progress = delta == 0.0F ? 0.0F : (boundary - previous.x) / delta;
+                output[outputCount++] = ClipVertex.lerp(previous, current, progress);
+            }
+            if (currentInside) {
+                output[outputCount++] = current;
+            }
+            previous = current;
+            previousInside = currentInside;
+        }
+        System.arraycopy(output, 0, vertices, 0, outputCount);
+        return outputCount;
+    }
+
+    private static void putClipVertex(VertexConsumer consumer, PoseStack.Pose pose, ClipVertex vertex,
+                                      int requestedLight, int packedOverlay, BakedQuad quad) {
+        RenderScratch scratch = RENDER_SCRATCH.get();
+        Vector3f normal = scratch.normal;
+        float normalX = vertex.normalX;
+        float normalY = vertex.normalY;
+        float normalZ = vertex.normalZ;
+        if (normalX == 0.0F && normalY == 0.0F && normalZ == 0.0F) {
+            normalX = quad.getDirection().getStepX();
+            normalY = quad.getDirection().getStepY();
+            normalZ = quad.getDirection().getStepZ();
+        }
+        pose.pose().transformPosition(vertex.x, vertex.y, vertex.z, scratch.position);
+        pose.transformNormal(normalX, normalY, normalZ, normal);
+        consumer.addVertex(scratch.position.x(), scratch.position.y(), scratch.position.z())
+                .setColor(vertex.red, vertex.green, vertex.blue, vertex.alpha)
+                .setUv(vertex.u, vertex.v)
+                .setOverlay(packedOverlay)
+                .setLight(requestedLight)
+                .setNormal(normal.x(), normal.y(), normal.z());
+    }
+
+    private record ClipVertex(float x, float y, float z, float u, float v,
+                              float red, float green, float blue, float alpha,
+                              float normalX, float normalY, float normalZ, int light) {
+        private static ClipVertex lerp(ClipVertex first, ClipVertex second, float progress) {
+            return new ClipVertex(
+                    interpolate(first.x, second.x, progress),
+                    interpolate(first.y, second.y, progress),
+                    interpolate(first.z, second.z, progress),
+                    interpolate(first.u, second.u, progress),
+                    interpolate(first.v, second.v, progress),
+                    interpolate(first.red, second.red, progress),
+                    interpolate(first.green, second.green, progress),
+                    interpolate(first.blue, second.blue, progress),
+                    interpolate(first.alpha, second.alpha, progress),
+                    interpolate(first.normalX, second.normalX, progress),
+                    interpolate(first.normalY, second.normalY, progress),
+                    interpolate(first.normalZ, second.normalZ, progress),
+                    progress < 0.5F ? first.light : second.light
+            );
+        }
+
+        private static float interpolate(float first, float second, float progress) {
+            return Math.fma(second - first, progress, first);
         }
     }
 
@@ -391,7 +612,8 @@ final class MachineModelRenderer {
                     (int) (((packedColor >>> 8) & 0xFF) * green),
                     (int) (((packedColor >>> 16) & 0xFF) * blue)
             );
-            int light = mergePackedLight(packedLight, stride > 6 ? vertices[base + 6] : 0);
+            // Ignore the OBJ baked ambient light (see hasBakedAmbientLight).
+            int light = packedLight;
 
             int packedNormal = packedNormal(vertices, base, stride);
             if ((packedNormal & 0x00FFFFFF) != 0) {
@@ -472,6 +694,13 @@ final class MachineModelRenderer {
             int[] vertices = quad.getVertices();
             int stride = vertices.length / 4;
             TextureAtlasSprite sprite = quad.getSprite();
+            float shade = faceShade(quad);
+            int shadedColor = FastColor.ARGB32.color(
+                    Math.round(alpha * 255.0F),
+                    Math.round(red * shade * 255.0F),
+                    Math.round(green * shade * 255.0F),
+                    Math.round(blue * shade * 255.0F)
+            );
             for (int vertex = 0; vertex < 4; vertex++) {
                 int base = vertex * stride;
                 float x = Float.intBitsToFloat(vertices[base]);
@@ -490,17 +719,12 @@ final class MachineModelRenderer {
                 }
                 pose.pose().transformPosition(x, y, z, position);
                 pose.transformNormal(normalX, normalY, normalZ, normal);
-                consumer.addVertex(position.x(), position.y(), position.z(), color, u, v,
+                consumer.addVertex(position.x(), position.y(), position.z(), shadedColor, u, v,
                         packedOverlay, packedLight, normal.x(), normal.y(), normal.z());
             }
         }
     }
 
-    private static int mergePackedLight(int requested, int baked) {
-        int block = Math.max(requested & 0xFFFF, baked & 0xFFFF);
-        int sky = Math.max((requested >>> 16) & 0xFFFF, (baked >>> 16) & 0xFFFF);
-        return block | (sky << 16);
-    }
 
     private static float normalizeSpriteCoordinate(float value, float min, float max) {
         float width = max - min;

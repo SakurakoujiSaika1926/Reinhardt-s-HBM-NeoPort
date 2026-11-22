@@ -19,7 +19,7 @@ public final class SoyuzLaunchpadItemRenderer extends BlockEntityWithoutLevelRen
             ReinhardtsHBM.id("models/obj/machine/launchpad_soyuz.obj");
     private static final ResourceLocation TEXTURE =
             ReinhardtsHBM.id("textures/models/legacy/launchpad_soyuz.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(OBJ);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(OBJ);
 
     public SoyuzLaunchpadItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(),

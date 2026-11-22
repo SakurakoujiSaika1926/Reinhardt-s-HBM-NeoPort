@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "reinhardtshbm:block/network_separator" },
+    "facing=east": { "model": "reinhardtshbm:block/network_separator" },
+    "facing=south": { "model": "reinhardtshbm:block/network_separator" },
+    "facing=west": { "model": "reinhardtshbm:block/network_separator" }
+  }
+}

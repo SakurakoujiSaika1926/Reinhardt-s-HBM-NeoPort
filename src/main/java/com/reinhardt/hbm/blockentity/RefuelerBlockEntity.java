@@ -4,8 +4,10 @@ import com.reinhardt.hbm.block.RefuelerBlock;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidNetworks;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
+import com.reinhardt.hbm.item.LegacyJetpackItem;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
+import com.reinhardt.hbm.util.ArmorModHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +19,8 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -68,10 +72,10 @@ public final class RefuelerBlockEntity extends BlockEntity {
     }
 
     private void tickServer(Level level, BlockState state) {
-        Direction back = state.getValue(RefuelerBlock.FACING).getOpposite();
+        Direction port = state.getValue(RefuelerBlock.FACING);
         if (tank.amount() < CAPACITY && !tank.type().isNone()) {
             int missing = CAPACITY - tank.amount();
-            var drained = HbmFluidNetworks.drainFrom(level, worldPosition.relative(back), back,
+            var drained = HbmFluidNetworks.drainFrom(level, worldPosition.relative(port), port.getOpposite(),
                     tank.type(), missing, worldPosition, true);
             if (!drained.isEmpty()) {
                 tank.fill(tank.type(), drained.getAmount(), false);
@@ -83,17 +87,30 @@ public final class RefuelerBlockEntity extends BlockEntity {
         AABB area = new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
                 worldPosition.getX() + 1.0D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 1.0D).inflate(0.5D, 0.0D, 0.5D);
         for (Player player : level.getEntitiesOfClass(Player.class, area)) {
-            for (ItemStack stack : fillTargets(player)) {
-                if (stack.isEmpty() || tank.amount() <= 0 || tank.type().isNone()) {
-                    continue;
+            for (EquipmentSlot slot : fillSlots()) {
+                ItemStack equipped = player.getItemBySlot(slot);
+                FillResult filledArmor = fillItem(equipped, tank.type(), tank.amount());
+                if (filledArmor.amount() > 0) {
+                    tank.drain(tank.type(), filledArmor.amount(), false);
+                    player.setItemSlot(slot, filledArmor.stack());
+                    equipped = filledArmor.stack();
+                    operating = true;
                 }
-                FluidUtil.getFluidHandler(stack).ifPresent(handler -> {
-                    int accepted = handler.fill(HbmFluids.toNeoStack(tank.type(), tank.amount()), IFluidHandler.FluidAction.EXECUTE);
-                    if (accepted > 0) {
-                        tank.drain(tank.type(), accepted, false);
-                        operating = true;
+
+                if (equipped.getItem() instanceof ArmorItem && tank.amount() > 0) {
+                    ItemStack[] mods = ArmorModHandler.pryMods(equipped, player.registryAccess());
+                    for (ItemStack mod : mods) {
+                        if (tank.amount() <= 0) {
+                            break;
+                        }
+                        FillResult filledMod = fillItem(mod, tank.type(), tank.amount());
+                        if (filledMod.amount() > 0) {
+                            ArmorModHandler.applyMod(equipped, filledMod.stack(), player.registryAccess());
+                            tank.drain(tank.type(), filledMod.amount(), false);
+                            operating = true;
+                        }
                     }
-                });
+                }
             }
         }
 
@@ -130,17 +147,33 @@ public final class RefuelerBlockEntity extends BlockEntity {
         }
     }
 
-    private static List<ItemStack> fillTargets(Player player) {
-        return List.of(player.getMainHandItem(), player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),
-                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),
-                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),
-                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET));
+    private FillResult fillItem(ItemStack stack, HbmFluidDefinition fluid, int amount) {
+        if (stack.isEmpty() || fluid == null || fluid.isNone() || amount <= 0) {
+            return new FillResult(stack, 0);
+        }
+        if (stack.getItem() instanceof LegacyJetpackItem jetpack) {
+            return new FillResult(stack, jetpack.fill(stack, fluid.name(), amount));
+        }
+        var handler = FluidUtil.getFluidHandler(stack).orElse(null);
+        if (handler == null) {
+            return new FillResult(stack, 0);
+        }
+        int accepted = handler.fill(HbmFluids.toNeoStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);
+        return new FillResult(handler.getContainer(), accepted);
+    }
+
+    private static List<EquipmentSlot> fillSlots() {
+        return List.of(EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET);
+    }
+
+    private record FillResult(ItemStack stack, int amount) {
     }
 
     @Nullable
     public IFluidHandler fluidHandler(@Nullable Direction side) {
-        Direction back = getBlockState().getValue(RefuelerBlock.FACING).getOpposite();
-        return side == null || side == back ? tank : null;
+        Direction port = getBlockState().getValue(RefuelerBlock.FACING);
+        return side == null || side == port ? tank : null;
     }
 
     @Override

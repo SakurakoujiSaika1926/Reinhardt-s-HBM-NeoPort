@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -45,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,6 +60,14 @@ import java.util.Set;
 
 /** Base 1.7.10 glyphid entity. Variant-specific behavior is added by the formal subclasses. */
 public class GlyphidEntity extends Monster {
+    /**
+     * EntityCreature in 1.7.10 copied the movementSpeed attribute directly to
+     * moveForward while following a path. 1.21 navigation multiplies the
+     * attribute by the goal modifier, so use 1.0 to preserve each variant's
+     * actual legacy speed instead of flattening it to one tenth.
+     */
+    private static final double LEGACY_AI_MOVE_SPEED = 1.0D;
+
     public enum Variant {
         NORMAL, INFECTED, RADIOACTIVE, BOMBARDIER, BRAWLER, DIGGER, BLASTER, BEHEMOTH, BRENDA, NUCLEAR, SCOUT
     }
@@ -76,7 +84,7 @@ public class GlyphidEntity extends Monster {
             SynchedEntityData.defineId(GlyphidEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> VARIANT =
             SynchedEntityData.defineId(GlyphidEntity.class, EntityDataSerializers.BYTE);
-    private static volatile BlockPos guidanceTarget;
+    private static volatile Vec3 guidanceTarget;
 
     private Entity lastSpecialTarget;
     private double lastTargetX;
@@ -86,6 +94,8 @@ public class GlyphidEntity extends Monster {
     private int behemothTimer = 120;
     private int behemothBreathTime;
     private int nuclearDeathTicks;
+    // EntityGlyphidNuclear shadowed the base hasWaypoint field for its death
+    // signal. The subclass field was not written to NBT and must reset on load.
     private boolean nuclearDeathSignalSent;
 
     public static final int TASK_IDLE = 0;
@@ -120,11 +130,11 @@ public class GlyphidEntity extends Monster {
         xpReward = 5;
     }
 
-    public static void setGuidanceTarget(BlockPos pos) {
-        guidanceTarget = pos == null ? null : pos.immutable();
+    public static void setGuidanceTarget(Vec3 pos) {
+        guidanceTarget = pos;
     }
 
-    public static BlockPos getGuidanceTarget() {
+    public static Vec3 getGuidanceTarget() {
         return guidanceTarget;
     }
 
@@ -139,7 +149,7 @@ public class GlyphidEntity extends Monster {
         if (!isNuclearDeathCountdownActive() || !(level() instanceof ServerLevel serverLevel)) {
             return false;
         }
-        LegacyProjectileUtil.fixedDamageExplosion(serverLevel, this, position(), 5.0F, 20.0F, false);
+        ProjectileUtil.fixedDamageExplosion(serverLevel, this, position(), 5.0F, 20.0F, false);
         spawnAtLocation(StandardAmmoItem.stackFor(HbmItems.AMMO_STANDARD.get(),
                 StandardAmmoItem.StandardAmmoType.NUKE_DEMO), 1.5F);
         discard();
@@ -150,16 +160,41 @@ public class GlyphidEntity extends Monster {
         GlyphidStats.StatBundle stats = GlyphidStats.forVariant(Variant.NORMAL);
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, stats.health())
-                .add(Attributes.MOVEMENT_SPEED, stats.speed() * 0.1D)
-                .add(Attributes.ATTACK_DAMAGE, stats.damage())
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.25D);
+                .add(Attributes.MOVEMENT_SPEED, stats.speed())
+                .add(Attributes.ATTACK_DAMAGE, stats.damage());
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, false));
-        goalSelector.addGoal(7, new RandomStrollGoal(this, 1.0D) {
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, LEGACY_AI_MOVE_SPEED, true) {
+            @Override
+            protected boolean canPerformAttack(LivingEntity target) {
+                // EntityCreature only called EntityMob.attackEntity after a
+                // visible target was within 2 blocks and vertically overlapped.
+                // The modern melee goal's width-based reach is wider for large
+                // glyphids, so keep the old contact range and visibility gate.
+                AABB mobBounds = GlyphidEntity.this.getBoundingBox();
+                AABB targetBounds = target.getBoundingBox();
+                return isTimeToAttack()
+                        && GlyphidEntity.this.distanceTo(target) < 2.0F
+                        && targetBounds.maxY > mobBounds.minY
+                        && targetBounds.minY < mobBounds.maxY
+                        && GlyphidEntity.this.getSensing().hasLineOfSight(target);
+            }
+
+            @Override
+            protected void checkAndPerformAttack(LivingEntity target) {
+                if (canPerformAttack(target)) {
+                    resetAttackCooldown();
+                    // Vanilla's melee goal swings before calling doHurtTarget.
+                    // GlyphidEntity.doHurtTarget owns the legacy swing lock,
+                    // so let it start the swing and damage in the same call.
+                    GlyphidEntity.this.doHurtTarget(target);
+                }
+            }
+        });
+        goalSelector.addGoal(7, new RandomStrollGoal(this, LEGACY_AI_MOVE_SPEED) {
             @Override
             public boolean canUse() {
                 return GlyphidEntity.this.getCurrentTask() == TASK_IDLE && super.canUse();
@@ -177,7 +212,9 @@ public class GlyphidEntity extends Monster {
 
     private final class GlyphidPlayerTargetGoal extends NearestAttackableTargetGoal<Player> {
         private GlyphidPlayerTargetGoal() {
-            super(GlyphidEntity.this, Player.class, true);
+            // EntityGlyphid.findPlayerToAttack used getClosestVulnerablePlayerToEntity,
+            // which did not require line of sight before selecting a target.
+            super(GlyphidEntity.this, Player.class, 1, false, false, null);
         }
 
         @Override
@@ -195,6 +232,24 @@ public class GlyphidEntity extends Monster {
             }
             targetConditions.range(getFollowDistance());
             return super.canUse();
+        }
+
+        @Override
+        protected void findTarget() {
+            target = GlyphidEntity.this.findLegacyVulnerablePlayer(getFollowDistance());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            if (GlyphidEntity.this.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+                return false;
+            }
+            LivingEntity target = GlyphidEntity.this.getTarget();
+            // EntityCreature only used the configured radius when acquiring a
+            // target; an already selected living player remained the target
+            // while it moved out of that radius.
+            return target instanceof Player player && player.isAlive() && !player.isRemoved()
+                    && !player.isCreative() && !player.isSpectator();
         }
     }
 
@@ -259,6 +314,13 @@ public class GlyphidEntity extends Monster {
         return GlyphidStats.forVariant(getVariant());
     }
 
+    @Override
+    public int getCurrentSwingDuration() {
+        // EntityGlyphidBehemoth used a deliberately long 100-tick acid-breath
+        // swing; all other legacy Glyphids used the base 15-tick animation.
+        return getVariant() == Variant.BEHEMOTH ? 100 : 15;
+    }
+
     /** Scale used by the 1.7.10 OBJ renderer for each concrete glyphid class. */
     public double modelScale() {
         return switch (getVariant()) {
@@ -318,10 +380,12 @@ public class GlyphidEntity extends Monster {
     private void refreshAttributes() {
         GlyphidStats.StatBundle stats = stats();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(stats.health());
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(stats.speed() * 0.1D
-                * (getSubtype() == TYPE_RADIOACTIVE ? 2.0D : 1.0D));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(stats.damage()
-                * (getSubtype() == TYPE_RADIOACTIVE ? 5.0D : 1.0D));
+        // The 1.7.10 spawner updated the subtype DataWatcher after construction,
+        // without reapplying attributes. Its radioactive speed and attack
+        // multipliers in applyEntityAttributes() therefore did not affect
+        // spawned glyphids. Preserve the actual legacy spawn behavior here.
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(stats.speed());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(stats.damage());
         // EntityType construction applies attributes after the entity
         // constructor.  A fixed-variant glyphid calls setVariant from that
         // constructor, so its initial health is still zero at this point.
@@ -350,6 +414,7 @@ public class GlyphidEntity extends Monster {
         if (level().isClientSide) {
             return;
         }
+        refreshLegacyPlayerTarget();
         tickLegacyTaskSystem();
         boolean climbing = horizontalCollision;
         entityData.set(WALL_CLIMBING, (byte) (climbing ? 1 : 0));
@@ -363,6 +428,55 @@ public class GlyphidEntity extends Monster {
         runLegacyVariantBehavior();
     }
 
+    /** Mirrors EntityGlyphid's deliberately staggered 1.7.10 target refreshes. */
+    private void refreshLegacyPlayerTarget() {
+        if (getVariant() == Variant.SCOUT) {
+            if (getTarget() != null && tickCount % 60 == 0) {
+                setTarget(findLegacyVulnerablePlayer(10.0D));
+            }
+            return;
+        }
+        if (getId() % 3 > 0 && (getId() + tickCount) % 100 == 0) {
+            Player newTarget = findLegacyVulnerablePlayer(useExtendedTargeting() ? 128.0D : 16.0D);
+            if (newTarget != null) {
+                setTarget(newTarget);
+            }
+        }
+    }
+
+    @Nullable
+    private Player findLegacyVulnerablePlayer(double range) {
+        if (hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
+                || !(level() instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        double rangeSqr = range * range;
+        Player closest = null;
+        double closestDistanceSqr = rangeSqr;
+        for (Player player : serverLevel.players()) {
+            if (!player.isAlive() || player.isRemoved() || player.isCreative() || player.isSpectator()) {
+                continue;
+            }
+            double distanceSqr = distanceToSqr(player);
+            double playerRange = range;
+            if (player.isCrouching()) {
+                playerRange *= 0.8D;
+            }
+            if (player.isInvisible()) {
+                float armorVisibility = player.getArmorCoverPercentage();
+                if (armorVisibility < 0.1F) {
+                    armorVisibility = 0.1F;
+                }
+                playerRange *= 0.7D * armorVisibility;
+            }
+            if (distanceSqr < playerRange * playerRange && distanceSqr < closestDistanceSqr) {
+                closest = player;
+                closestDistanceSqr = distanceSqr;
+            }
+        }
+        return closest;
+    }
+
     /** Mirrors EntityGlyphid's server-side task state and waypoint navigation. */
     private void tickLegacyTaskSystem() {
         if (!hasHome) {
@@ -372,9 +486,9 @@ public class GlyphidEntity extends Monster {
             hasHome = true;
         }
 
-        if (hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+        boolean blinded = hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+        if (blinded) {
             onLegacyBlinded();
-            return;
         }
 
         if (currentTask == TASK_FOLLOW && isAtDestination() && !hasWaypoint) {
@@ -386,14 +500,15 @@ public class GlyphidEntity extends Monster {
             setCurrentTask(previousTask, previousWaypoint);
         }
 
-        if (currentTask != TASK_IDLE && taskWaypoint != null && !isAtDestination()
-                && tickCount % 10 == 0) {
-            taskX = taskWaypoint.blockPosition().getX();
-            taskY = taskWaypoint.blockPosition().getY();
-            taskZ = taskWaypoint.blockPosition().getZ();
-            if (taskWaypoint.isHighPriority()) {
+        if (!blinded && currentTask != TASK_IDLE && hasWaypoint && !isAtDestination()
+                && getNavigation().isDone()) {
+            if (taskWaypoint != null) {
+                taskX = taskWaypoint.blockPosition().getX();
+                taskY = taskWaypoint.blockPosition().getY();
+                taskZ = taskWaypoint.blockPosition().getZ();
+            }
+            if (taskWaypoint != null && taskWaypoint.isHighPriority()) {
                 setTarget(null);
-                getNavigation().stop();
             }
             if (canDig() && modelScale() >= 1.0D && currentTask != TASK_DIG) {
                 BlockHitResult obstruction = findWaypointObstruction();
@@ -402,7 +517,7 @@ public class GlyphidEntity extends Monster {
                     return;
                 }
             }
-            getNavigation().moveTo(taskX + 0.5D, taskY, taskZ + 0.5D, 1.0D);
+            getNavigation().moveTo(taskX + 0.5D, taskY, taskZ + 0.5D, LEGACY_AI_MOVE_SPEED);
         }
     }
 
@@ -446,7 +561,7 @@ public class GlyphidEntity extends Monster {
         }
         BlockPos pos = hit.getBlockPos();
         BlockState state = level().getBlockState(pos);
-        return state.getBlock().getExplosionResistance() <= digResistance() ? hit : null;
+        return state.getExplosionResistance(level(), pos, null) <= digResistance() ? hit : null;
     }
 
     /**
@@ -464,7 +579,7 @@ public class GlyphidEntity extends Monster {
         previousTask = currentTask;
         previousWaypoint = taskWaypoint;
         setCurrentTask(TASK_DIG, digWaypoint);
-        getNavigation().moveTo(taskX + 0.5D, taskY, taskZ + 0.5D, 1.0D);
+        getNavigation().moveTo(taskX + 0.5D, taskY, taskZ + 0.5D, LEGACY_AI_MOVE_SPEED);
         communicate(TASK_DIG, digWaypoint);
     }
 
@@ -527,9 +642,10 @@ public class GlyphidEntity extends Monster {
                             }
                         }
                         affected.add(pos);
-                        currentX += directionX * 0.3D;
-                        currentY += directionY * 0.3D;
-                        currentZ += directionZ * 0.3D;
+                        // The original ray step was a float literal (0.3F).
+                        currentX += directionX * 0.3F;
+                        currentY += directionY * 0.3F;
+                        currentZ += directionZ * 0.3F;
                     }
                 }
             }
@@ -557,22 +673,14 @@ public class GlyphidEntity extends Monster {
     }
 
     private void runScoutBehavior() {
-        if (getTarget() != null && distanceToSqr(getTarget()) > 100.0D) {
-            setTarget(null);
-        }
-        if (getTarget() != null && tickCount % 60 == 0
-                && (getTarget().isRemoved() || !getTarget().isAlive())) {
-            setTarget(null);
-        }
-
         // This condition intentionally follows EntityGlyphidScout's old
         // task gate: a Scout without a waypoint keeps looking for expansion
         // work even after a previous task has completed.
         if ((currentTask != TASK_BUILD_HIVE || currentTask != TASK_TERRAFORM) && taskWaypoint == null) {
-            net.minecraft.core.BlockPos guidance = scoutGuidanceTarget();
+            Vec3 guidance = scoutGuidanceTarget();
             if (HbmConfig.glyphidGuidance() && guidance != null) {
                 if (!scoutHasTarget) {
-                    Vec3 awayFromBase = position().subtract(Vec3.atCenterOf(guidance));
+                    Vec3 awayFromBase = position().subtract(guidance);
                     if (awayFromBase.lengthSqr() > 1.0E-6D) {
                         Vec3 point = position().add(awayFromBase.normalize().scale(10.0D));
                         EntityWaypoint target = new EntityWaypoint(
@@ -586,7 +694,7 @@ public class GlyphidEntity extends Monster {
                         setCurrentTask(TASK_RETREAT_FOR_REINFORCEMENTS, target);
                     }
                 }
-                if (isAtDestination()) {
+                if (isAtDestinationIgnoringScoutTask()) {
                     setCurrentTask(TASK_BUILD_HIVE, null);
                     scoutHasTarget = false;
                 }
@@ -613,7 +721,8 @@ public class GlyphidEntity extends Monster {
             scoutHasTarget = false;
         }
 
-        if (currentTask == TASK_TERRAFORM && isAtDestination() && scoutCanBuildHiveHere()) {
+        if (currentTask == TASK_TERRAFORM && isAtDestinationIgnoringScoutTask()
+                && scoutCanBuildHiveHere()) {
             communicate(TASK_TERRAFORM, taskWaypoint);
         }
 
@@ -656,7 +765,7 @@ public class GlyphidEntity extends Monster {
         }
     }
 
-    private net.minecraft.core.BlockPos scoutGuidanceTarget() {
+    private Vec3 scoutGuidanceTarget() {
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return null;
         }
@@ -664,7 +773,7 @@ public class GlyphidEntity extends Monster {
         if (player == null) {
             return getGuidanceTarget();
         }
-        return player.blockPosition();
+        return player.position();
     }
 
     private boolean scoutCanBuildHiveHere() {
@@ -672,13 +781,12 @@ public class GlyphidEntity extends Monster {
         Vec3 start = new Vec3(getX(), getY() + 1.0D, getZ());
         for (int index = 0; index < 8; index++) {
             double angle = Math.toRadians(360.0D / 16.0D * index);
-            Vec3 end = start.add(-Math.sin(angle) * length, 0.0D, Math.cos(angle) * length);
-            net.minecraft.world.phys.HitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
+            Vec3 end = start.add(Math.sin(angle) * length, 0.0D, Math.cos(angle) * length);
+            BlockHitResult hit = (BlockHitResult) level().clip(new net.minecraft.world.level.ClipContext(
                     start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, this));
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                    && level().getBlockState(net.minecraft.core.BlockPos.containing(hit.getLocation()))
-                    .is(HbmBlocks.GLYPHID_BASE.get())) {
+                    && level().getBlockState(hit.getBlockPos()).is(HbmBlocks.GLYPHID_BASE.get())) {
                 setCurrentTask(TASK_IDLE, null);
                 scoutHasTarget = false;
                 return false;
@@ -688,7 +796,9 @@ public class GlyphidEntity extends Monster {
     }
 
     private boolean hasNuclearGlyphidNearby() {
-        return !level().getEntitiesOfClass(GlyphidEntity.class, getBoundingBox().inflate(8.0D),
+        AABB area = new AABB(getX() - 8.0D, getY() - 8.0D, getZ() - 8.0D,
+                getX() + 8.0D, getY() + 8.0D, getZ() + 8.0D);
+        return !level().getEntitiesOfClass(GlyphidEntity.class, area,
                 glyphid -> glyphid != this && glyphid.getVariant() == Variant.NUCLEAR).isEmpty();
     }
 
@@ -716,6 +826,7 @@ public class GlyphidEntity extends Monster {
                 + homeDistanceZ * homeDistanceZ
                 > scoutMinimumHiveDistance * scoutMinimumHiveDistance;
         if (!farEnough || ground.isAir() || !ground.isCollisionShapeFullBlock(level(), groundPos)
+                || !ground.isSolidRender(level(), groundPos)
                 || ground.is(HbmBlocks.GLYPHID_BASE.get())) {
             return false;
         }
@@ -914,9 +1025,11 @@ public class GlyphidEntity extends Monster {
         for (net.minecraft.core.BlockPos pos : path) {
             net.minecraft.world.level.block.state.BlockState state = level().getBlockState(pos);
             if (state.isAir() || !state.isCollisionShapeFullBlock(level(), pos)
+                    || !state.isSolidRender(level(), pos)
                     || state.getBlock() instanceof com.reinhardt.hbm.block.MachineDummyBlock
                     || level().getBlockEntity(pos) != null
-                    || state.getBlock().getExplosionResistance() >= HbmBlocks.CONCRETE.get().getExplosionResistance()) {
+                    || state.getExplosionResistance(level(), pos, null)
+                    >= HbmBlocks.CONCRETE.get().getExplosionResistance()) {
                 continue;
             }
             Vec3 motion = rubbleMotion.lengthSqr() == 0.0D ? new Vec3(0.0D, 0.0D, 0.0D) : rubbleMotion;
@@ -925,7 +1038,6 @@ public class GlyphidEntity extends Monster {
             level().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
                     net.minecraft.world.level.block.Block.UPDATE_ALL);
         }
-        swing(InteractionHand.MAIN_HAND);
     }
 
     private static java.util.List<net.minecraft.core.BlockPos> blockPath(int x, int y, int z, int length, Vec3 direction) {
@@ -962,6 +1074,22 @@ public class GlyphidEntity extends Monster {
 
     public boolean isBesideClimbableBlock() {
         return entityData.get(WALL_CLIMBING) != 0;
+    }
+
+    @Override
+    public boolean onClimbable() {
+        // 1.7.10 delegated ladder movement to isOnLadder(), backed by this
+        // collision flag. Let the 1.21 travel code see the same wall-climbing
+        // state instead of relying only on the manual upward motion below.
+        return isBesideClimbableBlock();
+    }
+
+    @Override
+    public void makeStuckInBlock(BlockState state, Vec3 motionMultiplier) {
+        // EntityGlyphid#setInWeb() was intentionally empty in 1.7.10.
+        if (!state.is(Blocks.COBWEB)) {
+            super.makeStuckInBlock(state, motionMultiplier);
+        }
     }
 
     public boolean useExtendedTargeting() {
@@ -1018,6 +1146,31 @@ public class GlyphidEntity extends Monster {
             }
             case TASK_INITIATE_RETREAT -> {
                 if (!level().isClientSide && taskWaypoint == null) {
+                    if (getVariant() == Variant.SCOUT) {
+                        // The Scout override communicated a radius-six hive
+                        // waypoint to nearby Glyphids before calling the base
+                        // retreat implementation.  Since communicate only
+                        // replaces a task when its ID differs, nearby members
+                        // keep this waypoint when the base call sends FOLLOW
+                        // a second time.
+                        removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                        addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 20 * 20, 4));
+                        EntityWaypoint scoutReturn = new EntityWaypoint(
+                                HbmEntityTypes.GLYPHID_WAYPOINT.get(), level());
+                        scoutReturn.moveTo(getX(), getY(), getZ(), 0.0F, 0.0F);
+                        scoutReturn.setWaypointType(TASK_IDLE);
+
+                        EntityWaypoint scoutHome = new EntityWaypoint(
+                                HbmEntityTypes.GLYPHID_WAYPOINT.get(), level());
+                        scoutHome.setWaypointType(TASK_BUILD_HIVE);
+                        scoutHome.setAdditionalWaypoint(scoutReturn);
+                        scoutHome.setMaxAge(1200);
+                        scoutHome.setRadius(6);
+                        scoutHome.moveTo(homeX, homeY, homeZ, 0.0F, 0.0F);
+                        level().addFreshEntity(scoutHome);
+                        communicate(TASK_FOLLOW, scoutHome);
+                    }
                     EntityWaypoint returnPoint = new EntityWaypoint(
                             HbmEntityTypes.GLYPHID_WAYPOINT.get(), level());
                     returnPoint.moveTo(getX(), getY(), getZ(), 0.0F, 0.0F);
@@ -1028,12 +1181,17 @@ public class GlyphidEntity extends Monster {
                     home.setWaypointType(TASK_RETREAT_FOR_REINFORCEMENTS);
                     home.setAdditionalWaypoint(returnPoint);
                     home.setHighPriority();
-                    home.setRadius(6);
                     home.moveTo(homeX, homeY, homeZ, 0.0F, 0.0F);
                     level().addFreshEntity(home);
 
                     communicate(TASK_FOLLOW, home);
                     setCurrentTask(TASK_FOLLOW, home);
+                }
+            }
+            case TASK_TERRAFORM -> {
+                if (getVariant() == Variant.SCOUT) {
+                    scoutRange = 60;
+                    scoutMinimumHiveDistance = 20;
                 }
             }
             case TASK_DIG -> shouldDig = true;
@@ -1048,7 +1206,9 @@ public class GlyphidEntity extends Monster {
         AABB area = new AABB(getX(), getY(), getZ(), getX(), getY(), getZ())
                 .inflate(radius, radius, radius);
         for (GlyphidEntity glyphid : level().getEntitiesOfClass(GlyphidEntity.class, area,
-                glyphid -> glyphid != this && glyphid.getVariant() != Variant.SCOUT)) {
+                glyphid -> glyphid != this && (getVariant() == Variant.NUCLEAR
+                        ? glyphid.getVariant() == Variant.SCOUT
+                        : glyphid.getVariant() != Variant.SCOUT))) {
             if (glyphid.getCurrentTask() != task) {
                 glyphid.setCurrentTask(task, waypoint);
             }
@@ -1056,13 +1216,26 @@ public class GlyphidEntity extends Monster {
     }
 
     public boolean isAtDestination() {
+        // EntityGlyphidScout overrode this in 1.7.10. Many current spawn
+        // paths use a base GlyphidEntity and set SCOUT as its variant, so
+        // keeping the rule here covers both those paths and fixed-variant
+        // spawn-egg entities.
+        if (getVariant() == Variant.SCOUT && currentTask != TASK_BUILD_HIVE) {
+            return false;
+        }
+        return isAtDestinationIgnoringScoutTask();
+    }
+
+    /** Equivalent to EntityGlyphid.isAtDestination before Scout's override. */
+    private boolean isAtDestinationIgnoringScoutTask() {
         int destinationRadius = taskWaypoint == null ? 25 : taskWaypoint.getRadius() * taskWaypoint.getRadius();
         return distanceToSqr(taskX, taskY, taskZ) <= destinationRadius;
     }
 
     /** EntityGlyphidNuclear's old signal only reached scouts within four blocks. */
     private void communicateNuclearRetreat() {
-        AABB area = getBoundingBox().inflate(4.0D);
+        AABB area = new AABB(getX() - 4.0D, getY() - 4.0D, getZ() - 4.0D,
+                getX() + 4.0D, getY() + 4.0D, getZ() + 4.0D);
         for (GlyphidEntity glyphid : level().getEntitiesOfClass(GlyphidEntity.class, area,
                 glyphid -> glyphid != this && glyphid.getVariant() == Variant.SCOUT)) {
             if (glyphid.getCurrentTask() != TASK_INITIATE_RETREAT) {
@@ -1096,7 +1269,9 @@ public class GlyphidEntity extends Monster {
         if (source.getEntity() instanceof GlyphidEntity) {
             return false;
         }
-        if (getVariant() == Variant.BRAWLER && source.is(DamageTypeTags.IS_FALL) && amount <= 10.0F) {
+        if (getVariant() == Variant.BRAWLER
+                && source.is(net.minecraft.world.damagesource.DamageTypes.FALL)
+                && amount <= 10.0F) {
             return false;
         }
         return GlyphidStats.handleAttack(this, source, amount);
@@ -1119,16 +1294,25 @@ public class GlyphidEntity extends Monster {
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        // EntityGlyphid.attackEntityAsMob refused another hit while its
+        // previous 15-tick swing was still active.
+        if (swinging) {
+            return false;
+        }
+        swing(InteractionHand.MAIN_HAND);
+        if (getSubtype() == TYPE_INFECTED && target instanceof LivingEntity infectedTarget) {
+            // The old attack applied the infected status effects before
+            // EntityMob.attackEntityAsMob(), including hits the victim later
+            // rejected as damage.
+            infectedTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.POISON, 100, 2));
+            infectedTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.CONFUSION, 100, 0));
+        }
         boolean hit = super.doHurtTarget(target);
         if (hit && getVariant() == Variant.SCOUT && target instanceof LivingEntity living) {
             living.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.POISON, 10 * 20, 3));
-        }
-        if (hit && getSubtype() == TYPE_INFECTED && target instanceof LivingEntity living) {
-            living.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.POISON, 100, 2));
-            living.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.CONFUSION, 100, 0));
         }
         return hit;
     }
@@ -1147,7 +1331,8 @@ public class GlyphidEntity extends Monster {
         }
 
         if (nuclearDeathTicks == 90 && !level().isClientSide) {
-            AABB area = getBoundingBox().inflate(8.0D);
+            AABB area = new AABB(getX() - 8.0D, getY() - 8.0D, getZ() - 8.0D,
+                    getX() + 8.0D, getY() + 8.0D, getZ() + 8.0D);
             if (!level().getEntitiesOfClass(GlyphidEntity.class, area,
                     glyphid -> glyphid != this).isEmpty()) {
                 addEffect(new net.minecraft.world.effect.MobEffectInstance(
@@ -1177,7 +1362,7 @@ public class GlyphidEntity extends Monster {
                 // explosion.  The infected branch only omitted the block
                 // allocator; it still damaged entities/players, played the
                 // muke sound and sent the flash/wave effect.
-                LegacyProjectileUtil.detonateGlyphidNuclear(serverLevel, this, position(), !infected);
+                ProjectileUtil.detonateGlyphidNuclear(serverLevel, this, position(), !infected);
             }
             discard();
             return;
@@ -1198,20 +1383,21 @@ public class GlyphidEntity extends Monster {
             sendInfectedDeathEffect();
         }
         if (!level().isClientSide && getVariant() == Variant.BRENDA) {
-            level().addFreshEntity(new LegacyMistEntity(level(), getX(), getY(), getZ(),
-                    LegacyMistEntity.MistType.PHEROMONE, 14.0F, 6.0F, 80));
+            level().addFreshEntity(new MistEntity(level(), getX(), getY(), getZ(),
+                    MistEntity.MistType.PHEROMONE, 14.0F, 6.0F, 80));
             for (int index = 0; index < 12; index++) {
                 GlyphidEntity glyphid = new GlyphidEntity(HbmEntityTypes.GLYPHID.get(), level());
                 glyphid.setVariant(Variant.NORMAL);
                 glyphid.moveTo(getX(), getY() + 0.5D, getZ(),
                         random.nextFloat() * 360.0F, 0.0F);
                 level().addFreshEntity(glyphid);
-                glyphid.setDeltaMovement(random.nextGaussian(), 0.0D, random.nextGaussian());
+                glyphid.move(net.minecraft.world.entity.MoverType.SELF,
+                        new Vec3(random.nextGaussian(), 0.0D, random.nextGaussian()));
             }
         }
         if (!level().isClientSide && getVariant() == Variant.BEHEMOTH) {
-            level().addFreshEntity(new LegacyMistEntity(level(), getX(), getY(), getZ(),
-                    LegacyMistEntity.MistType.SULFURIC_ACID, 10.0F, 4.0F, 120));
+            level().addFreshEntity(new MistEntity(level(), getX(), getY(), getZ(),
+                    MistEntity.MistType.SULFURIC_ACID, 10.0F, 4.0F, 120));
         }
     }
 

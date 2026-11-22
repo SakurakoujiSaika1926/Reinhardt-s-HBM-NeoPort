@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "tag": "c:dusts/zinc" },
+  "result": { "id": "reinhardtshbm:ingot_zinc" },
+  "experience": 1.0,
+  "cookingtime": 200
+}

@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.registry.HbmSoundEvents;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +36,13 @@ public class LegacyRangeDesignatorItem extends Item {
         HitResult hit = player.pick(300.0D, 1.0F, false);
         if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) {
             return InteractionResultHolder.pass(stack);
+        }
+        if (level.getBlockState(blockHit.getBlockPos()).is(HbmBlocks.LAUNCH_PAD.get())
+                || level.getBlockState(blockHit.getBlockPos()).is(HbmBlocks.LAUNCH_PAD_LARGE.get())
+                || level.getBlockState(blockHit.getBlockPos()).is(HbmBlocks.LAUNCH_PAD_RUSTED.get())) {
+            // ItemDesingatorRange returned the held stack unchanged for a
+            // LaunchPad, consuming the right click without setting a target.
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (!level.isClientSide) {
             BlockPos target = blockHit.getBlockPos();

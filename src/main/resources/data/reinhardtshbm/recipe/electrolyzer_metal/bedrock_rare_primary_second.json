@@ -29,7 +29,8 @@
         "minecraft:custom_data": {
           "grade": "crumbs",
           "type": "rare"
-        }
+        },
+        "minecraft:custom_model_data": 80
       }
     }
   ]

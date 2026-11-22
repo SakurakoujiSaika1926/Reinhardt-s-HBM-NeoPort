@@ -65,6 +65,7 @@ public class HeaterMenu extends AbstractContainerMenu {
             this.addSlot(new HeaterSlot(container, 0, 26, 17));
             this.addSlot(new TakeOnlySlot(container, 1, 26, 53));
             this.addSlot(new HeaterSlot(container, 2, 44, 71));
+            this.addSlot(new HeaterSlot(container, HeaterBlockEntity.OILBURNER_UPGRADE_SLOT, 80, 73));
             addPlayerInventory(playerInventory, 8, 121);
         } else if (isHeatExchangerLayout()) {
             this.addSlot(new HeaterSlot(container, HeaterBlockEntity.HEATEX_IDENTIFIER_SLOT, 80, 72));
@@ -226,7 +227,14 @@ public class HeaterMenu extends AbstractContainerMenu {
         return this.data.get(20);
     }
 
+    public int maxBurnRate() {
+        return Math.max(HeaterBlockEntity.OILBURNER_MAX_BURN_RATE, this.data.get(21));
+    }
+
     public int maxHeat() {
+        if (isOilburnerLayout()) {
+            return this.maxBurnRate() * 50_000;
+        }
         return HeaterBlockEntity.maxHeatForKind(kind());
     }
 

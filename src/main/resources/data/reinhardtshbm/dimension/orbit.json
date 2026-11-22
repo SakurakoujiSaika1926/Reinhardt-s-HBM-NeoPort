@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:orbit",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "minecraft:fixed", "biome": "reinhardtshbm:orbit"},
+    "profile": "orbit"
+  }
+}

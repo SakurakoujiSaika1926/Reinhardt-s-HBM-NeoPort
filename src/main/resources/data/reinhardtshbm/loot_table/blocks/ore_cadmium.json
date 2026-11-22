@@ -1,0 +1,15 @@
+{
+  "random_sequence": "reinhardtshbm:blocks/ore_cadmium",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "name": "reinhardtshbm:ore_cadmium",
+          "type": "minecraft:item"
+        }
+      ]
+    }
+  ],
+  "type": "minecraft:block"
+}

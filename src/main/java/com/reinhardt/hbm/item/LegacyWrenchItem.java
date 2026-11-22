@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.blockentity.PipeAnchorBlockEntity;
+import com.reinhardt.hbm.block.PipeAnchorBlock;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.ChatFormatting;
@@ -60,17 +61,23 @@ public final class LegacyWrenchItem extends Item {
             return pipeError(level, context, "message.reinhardtshbm.wrench.same");
         }
 
-        HbmFluidDefinition firstType = first.type();
-        HbmFluidDefinition secondType = second.type();
-        if (firstType.isNone() && !secondType.isNone()) {
-            first.setType(secondType);
-            firstType = secondType;
-        } else if (secondType.isNone() && !firstType.isNone()) {
-            second.setType(firstType);
-            secondType = firstType;
-        }
-        if (firstType != secondType) {
+        if (first.kind() != second.kind()) {
             return pipeError(level, context, "message.reinhardtshbm.wrench.type_error");
+        }
+
+        if (first.kind() == PipeAnchorBlock.Kind.FLUID) {
+            HbmFluidDefinition firstType = first.type();
+            HbmFluidDefinition secondType = second.type();
+            if (firstType.isNone() && !secondType.isNone()) {
+                first.setType(secondType);
+                firstType = secondType;
+            } else if (secondType.isNone() && !firstType.isNone()) {
+                second.setType(firstType);
+                secondType = firstType;
+            }
+            if (firstType != secondType) {
+                return pipeError(level, context, "message.reinhardtshbm.wrench.type_error");
+            }
         }
 
         if (firstPos.distSqr(clicked) > 100.0D) {

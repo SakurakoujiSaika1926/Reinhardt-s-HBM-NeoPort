@@ -113,7 +113,7 @@ public class FluidTankBlock extends LargeMachineBlock implements EntityBlock {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
         }
-        if (!(stack.getItem() instanceof FluidIdentifierItem) || !player.isShiftKeyDown()) {
+        if (!(stack.getItem() instanceof FluidIdentifierItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof FluidTankBlockEntity tank) {

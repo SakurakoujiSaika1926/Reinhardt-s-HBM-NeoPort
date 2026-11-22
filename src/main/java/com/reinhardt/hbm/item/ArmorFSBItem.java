@@ -15,6 +15,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundSource;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
+import com.reinhardt.hbm.registry.HbmDamageTypes;
+import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.util.ArmorModHandler;
 
 import java.util.List;
@@ -74,7 +76,7 @@ public class ArmorFSBItem extends ArmorItem {
     }
 
     /**
-     * Legacy powered suits are rendered by the client OBJ layers.  Hide the
+     * Powered suits are rendered by the client OBJ layers. Hide the
      * vanilla humanoid armor model for these sets; their ArmorMaterials are
      * kept for item/repair metadata, not for the old entity geometry.
      */
@@ -82,7 +84,7 @@ public class ArmorFSBItem extends ArmorItem {
     public void initializeClient(
             java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientItemExtensions> consumer
     ) {
-        if (!usesLegacyObjModel(this.fsbGroup)) {
+        if (!usesObjArmorModel(this.fsbGroup)) {
             return;
         }
         consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
@@ -99,7 +101,7 @@ public class ArmorFSBItem extends ArmorItem {
         });
     }
 
-    private static boolean usesLegacyObjModel(String group) {
+    private static boolean usesObjArmorModel(String group) {
         return switch (group) {
             case "t51", "bismuth", "steamsuit", "dieselsuit", "ajr", "ajro",
                     "rpa", "ncrpa", "blackjack", "envsuit", "hev", "fau",
@@ -119,6 +121,27 @@ public class ArmorFSBItem extends ArmorItem {
     /** Matches 1.7.10's hasFSBArmorIgnoreCharge(), used by HEV battery blocks. */
     public static boolean hasFSBArmorIgnoringCharge(Player player) {
         return hasFSBArmor(player, false);
+    }
+
+    /** Reproduces ArmorBJ's 1.7.10 lethal low-power check from the helmet tick. */
+    public static void tickBlackjackChargeFailure(Player player) {
+        if (player.level().isClientSide) {
+            return;
+        }
+
+        ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (!helmet.is(HbmItems.BJ_HELMET.get())
+                || !hasFSBArmorIgnoringCharge(player)
+                || hasFSBArmor(player)) {
+            return;
+        }
+
+        ItemStack returnedHelmet = helmet.copy();
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        if (!player.getInventory().add(returnedHelmet)) {
+            player.drop(returnedHelmet, false);
+        }
+        player.hurt(player.damageSources().source(HbmDamageTypes.LUNAR), 1000.0F);
     }
 
     private static boolean hasFSBArmor(Player player, boolean requireEnabled) {
@@ -220,7 +243,7 @@ public class ArmorFSBItem extends ArmorItem {
         }
     }
 
-    /** Server-authoritative dash trigger (bound to the legacy V key). */
+    /** Server-authoritative dash trigger bound to the V key. */
     public static void performDash(Player player) {
         FeatureProfile profile = features(player);
         if (profile.dashCount() <= 0) {
@@ -273,6 +296,14 @@ public class ArmorFSBItem extends ArmorItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if ("schrabidium".equals(this.fsbGroup)) {
+            tooltip.add(Component.translatable("tooltip.reinhardtshbm.armor.full_set_damage_resistance")
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+            tooltip.add(Component.translatable("tooltip.reinhardtshbm.armor.schrabidium_physical_resistance")
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+            tooltip.add(Component.translatable("tooltip.reinhardtshbm.armor.schrabidium_other_resistance")
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+        }
         if (this.fullSetEffects.isEmpty()) {
             return;
         }

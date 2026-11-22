@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.ammoniumnitrate",
+  "duration": 250,
+  "power": 1000,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "ammonia", "amount": 500, "pressure": 1, "pressure_528_only": true },
+    { "fluid": "nitrogen", "amount": 1000 }
+  ],
+  "output_items": [ { "id": "reinhardtshbm:ammonium_nitrate", "count": 4 } ],
+  "output_fluids": []
+}

@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.network;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.menu.RadarMenu;
 import com.reinhardt.hbm.menu.RadarSlotsMenu;
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ public record RadarControlPayload(BlockPos pos, int action) implements CustomPac
         if (!(context.player() instanceof ServerPlayer player)
                 || (!(player.containerMenu instanceof RadarMenu menu) && !(player.containerMenu instanceof RadarSlotsMenu))) return;
         BlockEntity entity = player.level().getBlockEntity(payload.pos());
-        if (!(entity instanceof LegacyMachineBlockEntity machine)
+        if (!(entity instanceof RadarMachineBlockEntity machine)
                 || (!machine.machineId().equals("machine_radar") && !machine.machineId().equals("machine_radar_large"))
                 || !player.containerMenu.stillValid(player)) return;
         if (payload.action() == 7 && player.containerMenu instanceof RadarMenu) {

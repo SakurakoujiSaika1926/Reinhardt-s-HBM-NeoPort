@@ -3,8 +3,6 @@ package com.reinhardt.hbm.blockentity;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.StorageCrateBlock;
 import com.reinhardt.hbm.menu.StorageCrateMenu;
-import com.reinhardt.hbm.power.PowerEndpoint;
-import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmItems;
 import net.minecraft.core.BlockPos;
@@ -12,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -43,9 +42,8 @@ import java.util.Arrays;
 import java.util.Optional;
 import java.util.Random;
 
-public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider, WorldlyContainer, MachineInventory, LockableBlockEntity, PowerEndpoint {
+public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider, WorldlyContainer, MachineInventory, LockableBlockEntity, DfcLaserTarget {
     public static final String ITEM_DATA_KEY = "crate_data";
-    private static final long TUNGSTEN_PULSE_REQUEST = 10_000_001L;
     private static final ResourceLocation BILLET_POLONIUM = ReinhardtsHBM.id("billet_polonium");
     private static final ResourceLocation BILLET_YHARONITE = ReinhardtsHBM.id("billet_yharonite");
 
@@ -71,9 +69,6 @@ public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, StorageCrateBlockEntity crate) {
-        if (crate.kind == Kind.TUNGSTEN && !level.isClientSide) {
-            PowerNetworkManager.tickFromEndpoint(level, crate);
-        }
         if (crate.heatTimer > 0) {
             crate.heatTimer--;
             if (crate.heatTimer == 0) {
@@ -202,23 +197,8 @@ public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    public BlockPos getPowerPos() {
-        return this.worldPosition;
-    }
-
-    @Override
-    public long getAvailableOutput() {
-        return 0L;
-    }
-
-    @Override
-    public long getRequestedInput() {
-        return this.kind == Kind.TUNGSTEN ? TUNGSTEN_PULSE_REQUEST : 0L;
-    }
-
-    @Override
-    public void applyPower(long usedOutput, long receivedInput) {
-        if (this.kind != Kind.TUNGSTEN || receivedInput <= 0L || this.level == null) {
+    public void addDfcEnergy(long energy, Direction beamDirection) {
+        if (this.kind != Kind.TUNGSTEN || energy <= 0L || this.level == null || this.level.isClientSide) {
             return;
         }
 
@@ -228,18 +208,13 @@ public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider
             if (input.isEmpty()) {
                 continue;
             }
-            ItemStack result = tungstenResult(input, receivedInput);
+            ItemStack result = tungstenResult(input, energy);
             if (!result.isEmpty() && result.getCount() * input.getCount() <= result.getMaxStackSize()) {
                 result.setCount(result.getCount() * input.getCount());
                 this.items[slot] = result;
             }
         }
         sync();
-    }
-
-    @Override
-    public Component getPowerStatus() {
-        return Component.translatable("block.reinhardtshbm.crate_tungsten");
     }
 
     @Override
@@ -477,7 +452,12 @@ public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        readItemData(tag.getCompound("Items"), registries);
+        // Menu slots synchronize inventory changes. Do not replace them with
+        // a stale inventory snapshot when a heat, lock, or spider update is
+        // sent to clients.
+        if (tag.contains("Items", Tag.TAG_COMPOUND)) {
+            readItemData(tag.getCompound("Items"), registries);
+        }
         this.heatTimer = tag.getInt("HeatTimer");
         this.lock = tag.getInt("lock");
         this.locked = tag.getBoolean("isLocked");
@@ -496,7 +476,16 @@ public class StorageCrateBlockEntity extends BlockEntity implements MenuProvider
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        return ClientboundBlockEntityDataPacket.create(this, (blockEntity, registries) -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("HeatTimer", this.heatTimer);
+            tag.putInt("lock", this.lock);
+            tag.putBoolean("isLocked", this.locked);
+            tag.putDouble("lockMod", this.lockMod);
+            tag.putBoolean("cheesable", this.cheesable);
+            tag.putBoolean("spiders", this.hasSpiders);
+            return tag;
+        });
     }
 
     private void sync() {

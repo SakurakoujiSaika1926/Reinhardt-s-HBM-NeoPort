@@ -18,6 +18,11 @@ public class StrandCasterScreen extends AbstractContainerScreen<StrandCasterMenu
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/gui/processing/gui_strand_caster.png");
     private static final int TEX_W = 256;
     private static final int TEX_H = 256;
+    private static final int FLUID_BAR_X = 82;
+    private static final int FLUID_BAR_WIDTH = 16;
+    private static final int FLUID_BAR_HEIGHT = 24;
+    private static final int WATER_BAR_TOP = 14;
+    private static final int STEAM_BAR_TOP = 65;
 
     public StrandCasterScreen(StrandCasterMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -42,7 +47,7 @@ public class StrandCasterScreen extends AbstractContainerScreen<StrandCasterMenu
         if (isHovering(16, 17, 36, 81, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(this.font, materialTooltip(), mouseX, mouseY);
         }
-        if (isHovering(82, 14, 16, 24, mouseX, mouseY)) {
+        if (isHovering(FLUID_BAR_X, WATER_BAR_TOP, FLUID_BAR_WIDTH, FLUID_BAR_HEIGHT, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(
                     this.font,
                     HbmFluidTooltip.forTank(this.menu.waterFluid(), this.menu.waterAmount(), this.menu.waterCapacity()),
@@ -50,7 +55,7 @@ public class StrandCasterScreen extends AbstractContainerScreen<StrandCasterMenu
                     mouseY
             );
         }
-        if (isHovering(82, 65, 16, 24, mouseX, mouseY)) {
+        if (isHovering(FLUID_BAR_X, STEAM_BAR_TOP, FLUID_BAR_WIDTH, FLUID_BAR_HEIGHT, mouseX, mouseY)) {
             guiGraphics.renderComponentTooltip(
                     this.font,
                     HbmFluidTooltip.forTank(this.menu.steamFluid(), this.menu.steamAmount(), this.menu.steamCapacity()),
@@ -85,8 +90,10 @@ public class StrandCasterScreen extends AbstractContainerScreen<StrandCasterMenu
             );
         }
 
-        drawFluid(guiGraphics, 82, 62, 16, this.menu.waterScaled(24), this.menu.waterFluid());
-        drawFluid(guiGraphics, 82, 113, 16, this.menu.steamScaled(24), this.menu.steamFluid());
+        drawFluid(guiGraphics, FLUID_BAR_X, WATER_BAR_TOP + FLUID_BAR_HEIGHT, FLUID_BAR_WIDTH,
+                this.menu.waterScaled(FLUID_BAR_HEIGHT), this.menu.waterFluid());
+        drawFluid(guiGraphics, FLUID_BAR_X, STEAM_BAR_TOP + FLUID_BAR_HEIGHT, FLUID_BAR_WIDTH,
+                this.menu.steamScaled(FLUID_BAR_HEIGHT), this.menu.steamFluid());
     }
 
     private List<Component> materialTooltip() {

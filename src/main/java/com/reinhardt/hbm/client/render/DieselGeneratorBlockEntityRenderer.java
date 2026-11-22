@@ -3,6 +3,7 @@ package com.reinhardt.hbm.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.reinhardt.hbm.block.DieselGeneratorBlock;
 import com.reinhardt.hbm.blockentity.DieselGeneratorBlockEntity;
+import net.minecraft.Util;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -13,14 +14,16 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 public class DieselGeneratorBlockEntityRenderer implements LongRangeBlockEntityRenderer<DieselGeneratorBlockEntity> {
     private static final StaticMachineVboCache STATIC_MESHES = new StaticMachineVboCache();
-    private static final ModelResourceLocation WORLD = MachineModelRenderer.standalone("block/machine_diesel_world");
+    private static final ModelResourceLocation GENERATOR = MachineModelRenderer.standalone("block/machine_diesel_generator");
+    private static final ModelResourceLocation ENGINE = MachineModelRenderer.standalone("block/machine_diesel_engine");
     private static final AABB[] LOCAL_BOUNDS = buildDieselGeneratorBounds();
 
     public DieselGeneratorBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
-        event.register(WORLD);
+        event.register(GENERATOR);
+        event.register(ENGINE);
     }
 
     @Override
@@ -29,14 +32,21 @@ public class DieselGeneratorBlockEntityRenderer implements LongRangeBlockEntityR
         Direction facing = dieselGeneratorFacing(state);
         poseStack.pushPose();
         applyDieselGeneratorTransform(poseStack, facing);
+        STATIC_MESHES.render(GENERATOR, poseStack, state, packedLight, packedOverlay);
+
+        poseStack.pushPose();
         if (diesel.hasAcceptableFuel() && diesel.fuelTank().amount() > 0) {
+            // Match RenderDieselGen: only the Engine group moves, using the
+            // original wall-clock periods and 0.005-block amplitude.
+            long timeMillis = Util.getMillis();
             poseStack.translate(
-                    Math.sin((diesel.getLevel() == null ? 0L : diesel.getLevel().getGameTime()) / 2.5D) * 0.005D,
+                    Math.sin(timeMillis / 25.0D) * 0.005D,
                     0.0D,
-                    Math.sin((diesel.getLevel() == null ? 0L : diesel.getLevel().getGameTime()) / 5.0D) * 0.005D
+                    Math.sin(timeMillis / 50.0D) * 0.005D
             );
         }
-        STATIC_MESHES.render(WORLD, poseStack, state, packedLight, packedOverlay);
+        STATIC_MESHES.render(ENGINE, poseStack, state, packedLight, packedOverlay);
+        poseStack.popPose();
         poseStack.popPose();
     }
 

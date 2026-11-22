@@ -62,7 +62,10 @@ public final class SirenClientSounds {
             this.looping = track.playback() == SirenTrackItem.Playback.LOOP;
             this.delay = 0;
             this.attenuation = SoundInstance.Attenuation.NONE;
-            this.volume = 0.0F;
+            // SoundManager rejects sounds whose initial volume is zero. The
+            // legacy siren sound also started at full volume and applied its
+            // distance-based volume on the first tick.
+            this.volume = 1.0F;
             updatePosition();
         }
 

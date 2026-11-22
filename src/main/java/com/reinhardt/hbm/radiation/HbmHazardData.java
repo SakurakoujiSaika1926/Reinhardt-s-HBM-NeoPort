@@ -5,12 +5,18 @@ public record HbmHazardData(
         double contaminating,
         double digamma,
         double hot,
-        double blinding
+        double blinding,
+        double neutron
 ) {
     public static final HbmHazardData EMPTY = new HbmHazardData(0.0D, 0.0D, 0.0D, 0.0D, 0.0D);
 
+    public HbmHazardData(double radiation, double contaminating, double digamma, double hot, double blinding) {
+        this(radiation, contaminating, digamma, hot, blinding, 0.0D);
+    }
+
     public boolean isEmpty() {
-        return radiation <= 0.0D && contaminating <= 0.0D && digamma <= 0.0D && hot <= 0.0D && blinding <= 0.0D;
+        return radiation <= 0.0D && contaminating <= 0.0D && digamma <= 0.0D
+                && hot <= 0.0D && blinding <= 0.0D && neutron <= 0.0D;
     }
 
     public HbmHazardData multiply(double multiplier) {
@@ -22,7 +28,8 @@ public record HbmHazardData(
                 contaminating * multiplier,
                 digamma * multiplier,
                 hot * multiplier,
-                blinding * multiplier
+                blinding * multiplier,
+                neutron * multiplier
         );
     }
 
@@ -38,7 +45,8 @@ public record HbmHazardData(
                 this.contaminating + other.contaminating,
                 this.digamma + other.digamma,
                 this.hot + other.hot,
-                this.blinding + other.blinding
+                this.blinding + other.blinding,
+                this.neutron + other.neutron
         );
     }
 }

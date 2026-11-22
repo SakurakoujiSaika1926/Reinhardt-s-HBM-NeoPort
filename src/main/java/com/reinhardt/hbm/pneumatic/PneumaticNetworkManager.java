@@ -2,6 +2,8 @@ package com.reinhardt.hbm.pneumatic;
 
 import com.reinhardt.hbm.block.PneumaticStorageBlock;
 import com.reinhardt.hbm.block.PneumaticTubeBlock;
+import com.reinhardt.hbm.block.PipeAnchorBlock;
+import com.reinhardt.hbm.blockentity.PipeAnchorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -199,8 +201,21 @@ public final class PneumaticNetworkManager {
             for (Direction direction : Direction.values()) {
                 BlockPos adjacent = current.relative(direction);
                 if (!members.contains(adjacent.asLong()) && level.hasChunkAt(adjacent)
-                        && isPneumatic(level.getBlockState(adjacent))) {
+                        && canTraverse(level, current, direction)) {
                     queue.addLast(adjacent.immutable());
+                }
+            }
+            if (level.getBlockEntity(current) instanceof PipeAnchorBlockEntity anchor
+                    && anchor.kind() == PipeAnchorBlock.Kind.PNEUMATIC) {
+                for (BlockPos link : anchor.networkLinks()) {
+                    if (members.contains(link.asLong()) || !level.hasChunkAt(link)) {
+                        continue;
+                    }
+                    if (level.getBlockEntity(link) instanceof PipeAnchorBlockEntity remote
+                            && remote.kind() == PipeAnchorBlock.Kind.PNEUMATIC
+                            && remote.networkLinks().contains(current)) {
+                        queue.addLast(link.immutable());
+                    }
                 }
             }
         }
@@ -228,7 +243,25 @@ public final class PneumaticNetworkManager {
     }
 
     private static boolean isPneumatic(BlockState state) {
-        return state.getBlock() instanceof PneumaticTubeBlock || state.getBlock() instanceof PneumaticStorageBlock;
+        return state.getBlock() instanceof PneumaticTubeBlock
+                || state.getBlock() instanceof PneumaticStorageBlock
+                || state.getBlock() instanceof PipeAnchorBlock anchor
+                && anchor.kind() == PipeAnchorBlock.Kind.PNEUMATIC;
+    }
+
+    /** Both endpoints must expose the side that physically faces the link. */
+    private static boolean canTraverse(ServerLevel level, BlockPos origin, Direction direction) {
+        BlockPos target = origin.relative(direction);
+        return acceptsConnection(level.getBlockState(origin), direction)
+                && acceptsConnection(level.getBlockState(target), direction.getOpposite());
+    }
+
+    private static boolean acceptsConnection(BlockState state, Direction side) {
+        if (state.getBlock() instanceof PipeAnchorBlock anchor) {
+            return anchor.kind() == PipeAnchorBlock.Kind.PNEUMATIC
+                    && state.getValue(PipeAnchorBlock.FACING).getOpposite() == side;
+        }
+        return isPneumatic(state);
     }
 
     private static LevelState state(ServerLevel level) {

@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.molyChip",
+  "duration": 100,
+  "power": 1500,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:powder_molysite" }, "count": 1 },
+    { "ingredient": { "tag": "c:billets/red_copper" }, "count": 1 },
+    { "ingredient": { "tag": "c:wires/gold" }, "count": 1 }
+  ],
+  "result": { "id": "reinhardtshbm:circuit_molychip" }
+}

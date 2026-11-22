@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer",
+  "ingredient": { "tag": "c:ingots/malachite" },
+  "acid": { "fluid": "coppersulfate", "amount": 350 },
+  "duration": 600,
+  "productivity": 0.1,
+  "result": { "id": "reinhardtshbm:crystal_copper" }
+}

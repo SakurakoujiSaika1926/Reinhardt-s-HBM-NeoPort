@@ -108,8 +108,8 @@ public class DfcInjectorBlockEntity extends DfcInventoryBlockEntity implements M
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return switch (slot) {
-            case INPUT_0 -> HbmFluidContainerTransfer.canDrainIntoTank(stack, this.tanks[0], DfcCoreBlockEntity::isValidFuel, output -> canPlaceOutput(OUTPUT_0, output));
-            case INPUT_1 -> HbmFluidContainerTransfer.canDrainIntoTank(stack, this.tanks[1], DfcCoreBlockEntity::isValidFuel, output -> canPlaceOutput(OUTPUT_1, output));
+            case INPUT_0 -> HbmFluidContainerTransfer.canInsertIntoInputSlot(stack, this.tanks[0], DfcCoreBlockEntity::isValidFuel, output -> canPlaceOutput(OUTPUT_0, output));
+            case INPUT_1 -> HbmFluidContainerTransfer.canInsertIntoInputSlot(stack, this.tanks[1], DfcCoreBlockEntity::isValidFuel, output -> canPlaceOutput(OUTPUT_1, output));
             default -> false;
         };
     }

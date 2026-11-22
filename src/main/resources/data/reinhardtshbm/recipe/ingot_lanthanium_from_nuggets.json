@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped", "category": "misc",
+  "pattern": [ "###", "###", "###" ],
+  "key": { "#": { "tag": "c:nuggets/lanthanium" } },
+  "result": { "id": "reinhardtshbm:ingot_lanthanium" }
+}

@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{ "type": "reinhardtshbm:enable_expensive_mode" }],
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.orbitalstationport",
+  "blueprint_pools": ["528.stainless"],
+  "duration": 400,
+  "power": 100,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_stainless_beam" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:motor" }, "count": 4 },
+    { "ingredient": { "tag": "c:glass_blocks" }, "count": 8 },
+    { "ingredient": { "tag": "c:ingots/plastic" }, "count": 8 },
+    { "ingredient": { "item": "reinhardtshbm:item_expensive_circuit" }, "count": 2 }
+  ],
+  "result": { "id": "reinhardtshbm:orbital_station_port" }
+}

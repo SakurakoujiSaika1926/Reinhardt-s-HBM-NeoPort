@@ -53,7 +53,7 @@ public final class HbmArmorMaterials {
             "alloy", 3, 6, 8, 3, 12, 0.0F, commonTag("ingots/advanced_alloy")
     );
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> COBALT = register(
-            "cobalt", 3, 6, 8, 3, 25, 2.0F, Ingredient::of
+            "cobalt", 3, 6, 8, 3, 60, 2.0F, Ingredient::of
     );
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SECURITY = register(
             "security", 3, 6, 8, 3, 15, 2.0F, commonTag("plates/kevlar")
@@ -71,7 +71,7 @@ public final class HbmArmorMaterials {
             "cmb", 3, 6, 8, 3, 50, 2.0F, commonTag("ingots/combine_steel")
     );
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SCHRABIDIUM = register(
-            "schrabidium", 3, 6, 8, 3, 50, 2.0F, commonTag("ingots/schrabidium")
+            "schrabidium", 3, 6, 8, 3, 50, 0.0F, commonTag("ingots/schrabidium")
     );
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> BISMUTH = register(
             "bismuth", 3, 6, 8, 3, 100, 0.0F, commonTag("plates/bismuth")

@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.network;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MissileAssemblyMachineBlockEntity;
 import com.reinhardt.hbm.menu.MissileAssemblyMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -26,7 +26,7 @@ public record MissileAssemblyControlPayload(BlockPos pos) implements CustomPacke
                 || !(player.containerMenu instanceof MissileAssemblyMenu menu)
                 || !menu.blockPos().equals(payload.pos())) return;
         BlockEntity entity = player.level().getBlockEntity(payload.pos());
-        if (entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_missile_assembly")) {
+        if (entity instanceof MissileAssemblyMachineBlockEntity machine) {
             machine.constructMissile();
             player.containerMenu.broadcastChanges();
         }

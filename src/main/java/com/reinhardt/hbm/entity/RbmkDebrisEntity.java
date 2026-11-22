@@ -110,6 +110,7 @@ public class RbmkDebrisEntity extends Entity {
         double motionX = motion.x;
         double motionY = motion.y;
         double motionZ = motion.z;
+        boolean landed = motion.y < 0.0D && collided(motion.y, actual.y);
         // Match 1.7.10 EntityDebrisBase#moveEntity: horizontal impacts rebound,
         // vertical impacts zero the vertical speed before the onGround damping
         // below.  Vanilla Entity#move keeps the requested delta vector, which
@@ -125,7 +126,10 @@ public class RbmkDebrisEntity extends Entity {
         }
 
         this.lastRot = this.rot;
-        if (onGround()) {
+        // The legacy debris base derived onGround directly from a downward
+        // movement being clipped. Keep that collision-derived signal as a
+        // fallback so a settled piece cannot keep spinning its airborne pose.
+        if (onGround() || landed) {
             motionX *= 0.85D;
             motionZ *= 0.85D;
             motionY *= -0.5D;

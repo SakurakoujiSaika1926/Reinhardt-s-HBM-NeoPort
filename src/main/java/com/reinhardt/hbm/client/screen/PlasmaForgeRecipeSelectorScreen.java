@@ -2,7 +2,7 @@ package com.reinhardt.hbm.client.screen;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.client.screen.widget.SearchEditBox;
-import com.reinhardt.hbm.menu.FusionMachineMenu;
+import com.reinhardt.hbm.menu.FusionPlasmaForgeMenu;
 import com.reinhardt.hbm.recipe.PlasmaForgeRecipe;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,8 +26,8 @@ public class PlasmaForgeRecipeSelectorScreen extends Screen {
     private static final int IMAGE_WIDTH = 176;
     private static final int IMAGE_HEIGHT = 132;
 
-    private final FusionMachineScreen previousScreen;
-    private final FusionMachineMenu menu;
+    private final FusionPlasmaForgeScreen previousScreen;
+    private final FusionPlasmaForgeMenu menu;
     private final List<RecipeHolder<PlasmaForgeRecipe>> originRecipes;
     private final List<RecipeHolder<PlasmaForgeRecipe>> recipes = new ArrayList<>();
 
@@ -40,7 +40,7 @@ public class PlasmaForgeRecipeSelectorScreen extends Screen {
     private int pageCount;
     private boolean dirty;
 
-    public PlasmaForgeRecipeSelectorScreen(FusionMachineScreen previousScreen, FusionMachineMenu menu) {
+    public PlasmaForgeRecipeSelectorScreen(FusionPlasmaForgeScreen previousScreen, FusionPlasmaForgeMenu menu) {
         super(Component.translatable("container.reinhardtshbm.fusion_plasma_forge.recipe_selector"));
         this.previousScreen = previousScreen;
         this.menu = menu;

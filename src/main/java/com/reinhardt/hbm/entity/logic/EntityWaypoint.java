@@ -13,8 +13,6 @@ import com.reinhardt.hbm.registry.HbmParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 
-import java.util.UUID;
-
 /**
  * Server-side task marker used by the 1.7.10 Glyphid task system.
  *
@@ -30,7 +28,6 @@ public final class EntityWaypoint extends Entity {
     private boolean highPriority;
     private boolean additionalSpawned;
     private EntityWaypoint additional;
-    private UUID additionalUuid;
 
     public EntityWaypoint(EntityType<? extends EntityWaypoint> type, Level level) {
         super(type, level);
@@ -79,7 +76,6 @@ public final class EntityWaypoint extends Entity {
 
     public void setAdditionalWaypoint(EntityWaypoint waypoint) {
         additional = waypoint;
-        additionalUuid = waypoint == null ? null : waypoint.getUUID();
     }
 
     @Override
@@ -107,7 +103,6 @@ public final class EntityWaypoint extends Entity {
                 return;
             }
 
-            resolveAdditionalWaypoint(serverLevel);
             for (GlyphidEntity glyphid : serverLevel.getEntitiesOfClass(GlyphidEntity.class, area)) {
                 if (additional != null && !additionalSpawned) {
                     serverLevel.addFreshEntity(additional);
@@ -137,22 +132,12 @@ public final class EntityWaypoint extends Entity {
             double z = area.minZ + (random.nextDouble() - 0.5D) * (area.maxZ - area.minZ);
             int color = getColor();
             level().addParticle(
-                    HbmParticleTypes.LEGACY_MIST.get(),
+                    HbmParticleTypes.MIST.get(),
                     x, y, z,
                     ((color >>> 16) & 0xFF) / 255.0D,
                     ((color >>> 8) & 0xFF) / 255.0D,
                     (color & 0xFF) / 255.0D
             );
-        }
-    }
-
-    private void resolveAdditionalWaypoint(ServerLevel level) {
-        if (additional != null || additionalUuid == null) {
-            return;
-        }
-        Entity entity = level.getEntity(additionalUuid);
-        if (entity instanceof EntityWaypoint waypoint) {
-            additional = waypoint;
         }
     }
 
@@ -163,21 +148,14 @@ public final class EntityWaypoint extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        // The 1.7.10 waypoint serialized only its task type. Age, radius,
+        // priority and chained waypoint references returned to defaults on
+        // reload, so retain that persistence behavior.
         setWaypointType(tag.getInt("type"));
-        maxAge = Math.max(1, tag.getInt("maxAge"));
-        radius = Math.max(0, tag.getInt("radius"));
-        highPriority = tag.getBoolean("highPriority");
-        additionalUuid = tag.hasUUID("additional") ? tag.getUUID("additional") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("type", getWaypointType());
-        tag.putInt("maxAge", maxAge);
-        tag.putInt("radius", radius);
-        tag.putBoolean("highPriority", highPriority);
-        if (additionalUuid != null) {
-            tag.putUUID("additional", additionalUuid);
-        }
     }
 }

@@ -290,23 +290,15 @@ public final class LegacyHbmContent {
             "machine_rtg_furnace_on",
             "machine_schrabidium_battery",
             "machine_turbine",
-            "stone_depth",
-            "stone_depth_nether",
             "depth_brick",
             "depth_dnt",
             "depth_tiles",
             "depth_nether_brick",
             "depth_nether_tiles",
-            "cluster_depth_iron",
-            "cluster_depth_titanium",
-            "cluster_depth_tungsten",
-            "ore_depth_borax",
             "ore_depth_cinnabar",
-            "ore_depth_zirconium",
-            "ore_depth_nether_neodymium",
             "ore_depth_nether_nitan",
             "ore_cinnebar",
-            "ore_depth_cinnebar",
+
             "ore_deepslate_cinnebar"
     );
 

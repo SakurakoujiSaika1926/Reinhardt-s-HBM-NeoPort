@@ -39,6 +39,10 @@ public class ExposureChamberBlockItem extends BlockItem {
         Direction facing = placeContext.getHorizontalDirection().getOpposite();
         BlockPos clickedPos = placeContext.getClickedPos();
         BlockPos corePos = ExposureChamberBlock.legacyCorePos(clickedPos, facing);
+        corePos = LargeMachinePlacement.alignCore(
+                context, corePos, facing, ExposureChamberBlock.occupiedPositions(corePos, facing));
+        clickedPos = corePos.relative(facing, 2);
+        placeContext = LargeMachinePlacement.targetPlaceContext(context, clickedPos);
 
         if (!ExposureChamberBlock.canPlaceLegacyAt(level, clickedPos, facing, placeContext)) {
             return InteractionResult.FAIL;

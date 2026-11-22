@@ -67,13 +67,16 @@ public final class LegacyEmitterBlock extends Block implements EntityBlock {
     public enum Kind {
         GEYSER_CHLORINE,
         GEYSER_NETHER,
+        GEYSER_ELECTRIC,
+        /** Tekto's separate 1.7.10 dichloromethane geyser. */
+        GEYSER_CHLORIC,
         VENT_CHLORINE,
         VENT_CLOUD,
         VENT_PINK_CLOUD,
         VENT_CHLORINE_SEAL;
 
         public boolean isGeyser() {
-            return this == GEYSER_CHLORINE || this == GEYSER_NETHER;
+            return this == GEYSER_CHLORINE || this == GEYSER_NETHER || this == GEYSER_ELECTRIC;
         }
 
         public boolean isVent() {

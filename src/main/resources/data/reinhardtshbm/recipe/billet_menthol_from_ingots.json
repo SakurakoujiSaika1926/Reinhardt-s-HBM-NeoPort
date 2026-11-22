@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": { "item": "reinhardtshbm:ingot_menthol" }
+  },
+  "result": {
+    "id": "reinhardtshbm:billet_menthol",
+    "count": 3
+  }
+}

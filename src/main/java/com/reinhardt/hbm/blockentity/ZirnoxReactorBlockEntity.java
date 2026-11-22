@@ -66,7 +66,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
     public static final int CO2_OUTPUT_SLOT = 26;
     public static final int WATER_OUTPUT_SLOT = 27;
     public static final int SLOT_COUNT = 28;
-    public static final int DATA_COUNT = 13;
+    public static final int DATA_COUNT = 14;
     public static final int MAX_HEAT = 100_000;
     public static final int MAX_PRESSURE = 100_000;
     public static final int STEAM_CAPACITY = 8_000;
@@ -119,6 +119,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
                 case 10 -> ZirnoxReactorBlockEntity.this.carbonDioxide.capacity();
                 case 11 -> ZirnoxReactorBlockEntity.this.water.amount();
                 case 12 -> ZirnoxReactorBlockEntity.this.water.capacity();
+                case 13 -> ZirnoxReactorBlockEntity.this.disabledRodLoadingSlots;
                 default -> 0;
             };
         }
@@ -505,6 +506,11 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
                 index -> this.worldPosition.offset(-2 + index / 3 * 2, -1, -2 + index % 3 * 2),
                 true, HbmConfig.machineGravity());
         setupTanks();
+        // The 1.7.10 reactor flushed its steam ports before processing fuel
+        // and deciding whether the steam tank had room for another cycle.
+        // Keep that order so a full tank with a connected outlet still cools
+        // this tick instead of taking the no-steam-space fallback.
+        sendSteam(level);
         if (this.redstonePowered) {
             this.active = true;
         }
@@ -525,7 +531,10 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
         this.pressure = this.carbonDioxide.amount() * 2
                 + (int) (this.heat * (this.carbonDioxide.amount() / (float) Math.max(1, this.carbonDioxide.capacity())));
 
-        if (this.heat > 0 && this.heat < MAX_HEAT) {
+        // Exactly at MAX_HEAT the reactor must still cool: with the strict
+        // "heat < MAX_HEAT" guard it neither cooled nor melted down and sat at
+        // 800 C forever. Above MAX_HEAT the meltdown check below still applies.
+        if (this.heat > 0 && this.heat <= MAX_HEAT) {
             if (level instanceof ServerLevel serverLevel && level.getGameTime() % 100L == 0L) {
                 com.reinhardt.hbm.satellite.SatelliteEventTracker.reportRay(
                         serverLevel, this.worldPosition,
@@ -533,7 +542,10 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
             }
             if (this.water.amount() > 0 && this.carbonDioxide.amount() > 0 && this.steam.amount() < this.steam.capacity()) {
                 generateSteam();
-                this.heat -= (int) (this.heat * this.pressure / 1_000_000.0F);
+                // Float math like 1.7.10: heat * pressure overflows a Java int
+                // once heat passes roughly 31,600 with a CO2 tank (the wrapped
+                // product went negative and turned cooling into heating).
+                this.heat -= (int) ((float) this.heat * (float) this.pressure / 1_000_000.0F);
             } else {
                 this.heat -= 10;
             }
@@ -542,7 +554,6 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
             }
         }
 
-        sendSteam(level);
         if (this.pressure > MAX_PRESSURE || this.heat > MAX_HEAT) {
             meltdown(level);
             return;
@@ -792,7 +803,7 @@ public class ZirnoxReactorBlockEntity extends BlockEntity
 
     private boolean canDrainFluid(ItemStack stack, HbmFluidDefinition fluid) {
         HbmFluidTank target = fluid == water() ? this.water : this.carbonDioxide;
-        return HbmFluidContainerTransfer.canDrainIntoTank(stack, target, candidate -> candidate == fluid, output -> true);
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(stack, target, candidate -> candidate == fluid, output -> true);
     }
 
     private static boolean canFillFluidContainer(ItemStack stack) {

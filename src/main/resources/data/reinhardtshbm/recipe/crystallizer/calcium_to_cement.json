@@ -1,0 +1,17 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer.cement",
+  "ingredient": {
+    "tag": "c:dusts/calcium"
+  },
+  "acid": {
+    "fluid": "redmud",
+    "amount": 75
+  },
+  "duration": 100,
+  "productivity": 0.1,
+  "result": {
+    "id": "reinhardtshbm:powder_cement",
+    "count": 8
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "reinhardtshbm:block/spike_cacti_cact",
+  "overrides": [
+    { "predicate": { "minecraft:custom_model_data": 1 }, "model": "reinhardtshbm:block/spike_cacti_bush" },
+    { "predicate": { "minecraft:custom_model_data": 2 }, "model": "reinhardtshbm:block/spike_cacti_flower" }
+  ]
+}

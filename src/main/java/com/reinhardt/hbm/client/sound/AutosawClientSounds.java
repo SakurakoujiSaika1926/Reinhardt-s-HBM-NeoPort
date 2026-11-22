@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.client.sound;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.MachineAudioState;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -22,13 +22,16 @@ public final class AutosawClientSounds {
     private AutosawClientSounds() {
     }
 
-    public static void tick(LegacyMachineBlockEntity autosaw) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null || !autosaw.autosawOn() || autosaw.autosawSuspended()) {
-            stop(autosaw.getBlockPos());
+    public static void tick(BlockEntity blockEntity) {
+        if (!(blockEntity instanceof MachineAudioState state)) {
             return;
         }
-        BlockPos pos = autosaw.getBlockPos().immutable();
+        Minecraft minecraft = Minecraft.getInstance();
+        BlockPos pos = blockEntity.getBlockPos().immutable();
+        if (minecraft.level == null || minecraft.player == null || !state.audioWorking() || state.audioSuspended()) {
+            stop(pos);
+            return;
+        }
         if (minecraft.player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) >= START_DISTANCE * START_DISTANCE) {
             stop(pos);
             return;
@@ -76,9 +79,8 @@ public final class AutosawClientSounds {
                 return;
             }
             BlockEntity blockEntity = minecraft.level.getBlockEntity(this.pos);
-            if (!(blockEntity instanceof LegacyMachineBlockEntity autosaw)
-                    || !autosaw.machineId().equals("machine_autosaw")
-                    || !autosaw.autosawOn() || autosaw.autosawSuspended()) {
+            if (!(blockEntity instanceof MachineAudioState state)
+                    || !state.audioWorking() || state.audioSuspended()) {
                 requestStop();
                 return;
             }

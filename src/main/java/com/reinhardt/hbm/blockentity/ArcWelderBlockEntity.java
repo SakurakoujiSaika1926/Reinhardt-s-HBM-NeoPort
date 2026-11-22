@@ -604,16 +604,21 @@ public class ArcWelderBlockEntity extends BlockEntity implements PowerEndpoint, 
     }
 
     private void consumeGroup(List<ArcWelderRecipe.CountedIngredient> ingredients, int start, int end) {
-        for (ArcWelderRecipe.CountedIngredient ingredient : ingredients) {
-            for (int slot = start; slot < end; slot++) {
-                ItemStack stack = this.items.get(slot);
-                if (!stack.isEmpty() && stack.getCount() >= ingredient.count() && ingredient.ingredient().test(stack)) {
-                    stack.shrink(ingredient.count());
-                    if (stack.isEmpty()) {
-                        this.items.set(slot, ItemStack.EMPTY);
-                    }
-                    break;
-                }
+        List<ItemStack> stacks = stacks(start, end);
+        int[] consumption = ArcWelderRecipe.plannedConsumption(stacks, ingredients).orElse(null);
+        if (consumption == null) {
+            return;
+        }
+        for (int index = 0; index < consumption.length; index++) {
+            int amount = consumption[index];
+            if (amount <= 0) {
+                continue;
+            }
+            int slot = start + index;
+            ItemStack stack = this.items.get(slot);
+            stack.shrink(amount);
+            if (stack.isEmpty()) {
+                this.items.set(slot, ItemStack.EMPTY);
             }
         }
     }

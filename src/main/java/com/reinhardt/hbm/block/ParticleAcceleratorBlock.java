@@ -93,12 +93,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = sourceCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : sourcePositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -109,12 +109,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = beamlineCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : beamlinePositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -125,12 +125,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = rfcCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : rfcPositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -141,12 +141,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = quadrupoleCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : quadrupolePositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -157,12 +157,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = dipoleCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : dipolePositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -173,12 +173,12 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos corePos = detectorCorePos(context.getClickedPos());
         if (!context.getLevel().getWorldBorder().isWithinBounds(corePos)
-                || !context.getLevel().getBlockState(corePos).canBeReplaced(context)) {
+                || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), corePos, context)) {
             return null;
         }
         for (BlockPos pos : detectorPositions(corePos, facing)) {
             if (!pos.equals(corePos) && (!context.getLevel().getWorldBorder().isWithinBounds(pos)
-                    || !context.getLevel().getBlockState(pos).canBeReplaced(context))) {
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context))) {
                 return null;
             }
         }
@@ -379,14 +379,16 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
     }
 
     private boolean canPlaceCurrentKind(Level level, BlockPos corePos, Direction facing, BlockPlaceContext context) {
-        if (!level.getWorldBorder().isWithinBounds(corePos) || !level.getBlockState(corePos).canBeReplaced(context)) {
+        if (!level.getWorldBorder().isWithinBounds(corePos)
+                || !LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, context)) {
             return false;
         }
         for (BlockPos pos : currentPositions(corePos, facing)) {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getWorldBorder().isWithinBounds(pos) || !level.getBlockState(pos).canBeReplaced(context)) {
+            if (!level.getWorldBorder().isWithinBounds(pos)
+                    || !LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }
@@ -402,6 +404,10 @@ public class ParticleAcceleratorBlock extends LargeMachineBlock implements Entit
             case DIPOLE -> dipolePositions(corePos, facing);
             case DETECTOR -> detectorPositions(corePos, facing);
         };
+    }
+
+    public List<BlockPos> occupiedPositions(BlockPos corePos, Direction facing) {
+        return currentPositions(corePos, facing);
     }
 
     private static Footprint footprint(Kind kind) {

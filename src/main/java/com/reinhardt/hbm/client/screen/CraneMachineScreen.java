@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -17,6 +18,8 @@ import java.util.List;
 
 /** Functional, asset-independent GUI for the complete legacy crane family. */
 public final class CraneMachineScreen extends AbstractContainerScreen<CraneMachineMenu> {
+    private static final ResourceLocation EXTRACTOR_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+            "reinhardtshbm", "textures/gui/storage/gui_crane_ejector.png");
     private static final int PANEL = 0xFFC6C6C6;
     private static final int PANEL_DARK = 0xFF555555;
     private static final int PANEL_LIGHT = 0xFFFFFFFF;
@@ -50,7 +53,9 @@ public final class CraneMachineScreen extends AbstractContainerScreen<CraneMachi
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderButtons(graphics, mouseX, mouseY);
+        if (menu.kind() != CraneMachineBlock.Kind.EXTRACTOR) {
+            renderButtons(graphics, mouseX, mouseY);
+        }
         if (hoveredSlot != null && menu.isFilterSlot(hoveredSlot)) {
             String mode = menu.filterMode(hoveredSlot.index);
             if (mode != null) {
@@ -73,6 +78,15 @@ public final class CraneMachineScreen extends AbstractContainerScreen<CraneMachi
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        if (menu.kind() == CraneMachineBlock.Kind.EXTRACTOR) {
+            graphics.blit(EXTRACTOR_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+            if (menu.maxEject()) {
+                graphics.blit(EXTRACTOR_TEXTURE, leftPos + 187, topPos + 34, 212, 0, 18, 18, 256, 256);
+            }
+            graphics.blit(EXTRACTOR_TEXTURE, leftPos + 139, topPos + (menu.primaryMode() != 0 ? 33 : 47),
+                    212, 18, 3, 6, 256, 256);
+            return;
+        }
         bevel(graphics, leftPos, topPos, imageWidth, imageHeight, PANEL);
         for (Slot slot : menu.slots) {
             bevel(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, SLOT);
@@ -91,7 +105,7 @@ public final class CraneMachineScreen extends AbstractContainerScreen<CraneMachi
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, 6, 0x404040, false);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
-        if (menu.kind() != CraneMachineBlock.Kind.ROUTER) {
+        if (menu.kind() != CraneMachineBlock.Kind.ROUTER && menu.kind() != CraneMachineBlock.Kind.EXTRACTOR) {
             CraneMachineMenu.DirectionPair pair = menu.directions();
             Component directions = Component.translatable("container.reinhardtshbm.crane.directions",
                     directionName(pair.inputOrdinal()), directionName(pair.outputOrdinal()));

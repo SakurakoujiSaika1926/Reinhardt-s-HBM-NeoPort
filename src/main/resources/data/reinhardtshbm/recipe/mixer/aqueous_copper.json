@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.aqueous_copper",
+  "output": { "fluid": "aqueous_copper", "amount": 1000 },
+  "duration": 80,
+  "input1": { "fluid": "brine", "amount": 250 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:chunk_ore_malachite" }, "count": 1 }
+}

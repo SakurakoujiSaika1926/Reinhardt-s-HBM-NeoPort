@@ -201,8 +201,11 @@ public class MachineDummyBlockEntity extends BlockEntity implements WorldlyConta
         if (core instanceof RotaryFurnaceBlockEntity furnace) {
             return furnace.getSlotsForAccessor(this.worldPosition, side);
         }
-        if (core instanceof LegacyMachineBlockEntity machine) {
-            return machine.allowsItemAutomationPort(this.worldPosition)
+        if (core instanceof CyclotronBlockEntity cyclotron) {
+            return cyclotron.getSlotsForAccessor(this.worldPosition, side);
+        }
+        if (core instanceof AbstractMachineBlockEntity machine) {
+            return machine.allowsAutomationPort(this.worldPosition)
                     ? machine.getSlotsForFace(side) : NO_SLOTS;
         }
         return core == null ? NO_SLOTS : core.getSlotsForFace(side);
@@ -249,8 +252,13 @@ public class MachineDummyBlockEntity extends BlockEntity implements WorldlyConta
             return containsSlot(furnace.getSlotsForAccessor(this.worldPosition, side), slot)
                     && furnace.canPlaceItemThroughFace(slot, stack, side);
         }
-        if (core instanceof LegacyMachineBlockEntity machine) {
-            return machine.allowsItemAutomationPort(this.worldPosition)
+        if (core instanceof CyclotronBlockEntity cyclotron) {
+            return cyclotron.isItemAutomationPort(this.worldPosition)
+                    && containsSlot(cyclotron.getSlotsForAccessor(this.worldPosition, side), slot)
+                    && cyclotron.canPlaceItemThroughFace(slot, stack, side);
+        }
+        if (core instanceof AbstractMachineBlockEntity machine) {
+            return machine.allowsAutomationPort(this.worldPosition)
                     && containsSlot(machine.getSlotsForFace(side), slot)
                     && machine.canPlaceItemThroughFace(slot, stack, side);
         }
@@ -298,8 +306,13 @@ public class MachineDummyBlockEntity extends BlockEntity implements WorldlyConta
             return containsSlot(furnace.getSlotsForAccessor(this.worldPosition, side), slot)
                     && furnace.canTakeItemThroughFace(slot, stack, side);
         }
-        if (core instanceof LegacyMachineBlockEntity machine) {
-            return machine.allowsItemAutomationPort(this.worldPosition)
+        if (core instanceof CyclotronBlockEntity cyclotron) {
+            return cyclotron.isItemAutomationPort(this.worldPosition)
+                    && containsSlot(cyclotron.getSlotsForAccessor(this.worldPosition, side), slot)
+                    && cyclotron.canTakeItemThroughFace(slot, stack, side);
+        }
+        if (core instanceof AbstractMachineBlockEntity machine) {
+            return machine.allowsAutomationPort(this.worldPosition)
                     && containsSlot(machine.getSlotsForFace(side), slot)
                     && machine.canTakeItemThroughFace(slot, stack, side);
         }

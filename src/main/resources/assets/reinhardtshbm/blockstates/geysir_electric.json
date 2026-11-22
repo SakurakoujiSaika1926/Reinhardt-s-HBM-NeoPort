@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "active=false": { "model": "reinhardtshbm:block/geysir_electric" },
+    "active=true": { "model": "reinhardtshbm:block/geysir_electric" }
+  }
+}

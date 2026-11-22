@@ -1,0 +1,13 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.ammonia",
+  "duration": 50,
+  "power": 100,
+  "input_items": [],
+  "input_fluids": [
+    { "fluid": "nitrogen", "amount": 600 },
+    { "fluid": "water", "amount": 1000 }
+  ],
+  "output_items": [],
+  "output_fluids": [ { "fluid": "ammonia", "amount": 800 } ]
+}

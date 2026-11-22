@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.FrackingTowerBlockEntity;
-import com.reinhardt.hbm.blockentity.MachineInventory;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -113,8 +112,9 @@ public class FrackingTowerBlock extends LargeMachineBlock implements EntityBlock
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         boolean removed = !state.is(newState.getBlock());
-        if (removed && level.getBlockEntity(pos) instanceof MachineInventory inventory) {
-            inventory.dropContents(level, pos);
+        if (removed && level.getBlockEntity(pos) instanceof FrackingTowerBlockEntity tower) {
+            tower.releaseChunkTicket();
+            tower.dropContents(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
         if (removed) {

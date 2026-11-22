@@ -100,7 +100,7 @@ public final class BrickFurnaceBlockEntity extends BlockEntity implements Machin
         if (stack.is(Items.CLAY_BALL) || stack.is(HbmItems.BALL_FIRECLAY.get()) || stack.is(Items.NETHERRACK)) {
             return 4;
         }
-        if (stack.is(Items.COBBLESTONE) || stack.is(Items.SAND) || isLegacyLog(stack)) {
+        if (stack.is(Items.COBBLESTONE) || stack.is(Items.SAND) || isLog(stack)) {
             return 2;
         }
         return 1;
@@ -427,7 +427,7 @@ public final class BrickFurnaceBlockEntity extends BlockEntity implements Machin
         return AshType.MISC;
     }
 
-    private static boolean isLegacyLog(ItemStack stack) {
+    private static boolean isLog(ItemStack stack) {
         return stack.is(Items.OAK_LOG)
                 || stack.is(Items.SPRUCE_LOG)
                 || stack.is(Items.BIRCH_LOG)

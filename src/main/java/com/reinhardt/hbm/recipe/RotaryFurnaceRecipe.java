@@ -42,6 +42,12 @@ public record RotaryFurnaceRecipe(
         if (input.size() < 3) {
             return false;
         }
+        // Recipes sharing the same solid inputs may require different additives.  Select
+        // against the actual tank content here so an earlier, incompatible recipe cannot
+        // shadow the valid one and leave the rotary furnace permanently stalled.
+        if (this.hasFluid() && input.additive() != this.fluid.fluid()) {
+            return false;
+        }
         java.util.ArrayList<CountedIngredient> remaining = new java.util.ArrayList<>(this.inputs);
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
@@ -138,7 +144,7 @@ public record RotaryFurnaceRecipe(
         }
     }
 
-    public record Input(ItemStack first, ItemStack second, ItemStack third) implements RecipeInput {
+    public record Input(ItemStack first, ItemStack second, ItemStack third, HbmFluidDefinition additive) implements RecipeInput {
         @Override
         public ItemStack getItem(int index) {
             return switch (index) {

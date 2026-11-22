@@ -50,3 +50,7 @@ runs
 run-data
 src/generated/resources
 repo
+
+# local deploy backups
+deployment-backups
+run-recipe-audit

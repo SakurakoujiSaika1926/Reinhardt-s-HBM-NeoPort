@@ -174,7 +174,10 @@ foreach ($recipe in $recipes) {
 }
 
 $expectedExpensivePartitions = [ordered]@{
-    "$modId`:assembly_machine" = [pscustomobject]@{ Groups = 90; ExpensiveFiles = 92 }
+    # Latest-space parity adds the star tracker plus the three orbital-station
+    # facilities and their avionics component group to the old expensive pool;
+    # the source-backed milk-reformer normal/expensive pair adds one group.
+    "$modId`:assembly_machine" = [pscustomobject]@{ Groups = 97; ExpensiveFiles = 99 }
     "$modId`:plasma_forge" = [pscustomobject]@{ Groups = 13; ExpensiveFiles = 15 }
     "$modId`:precision_assembler" = [pscustomobject]@{ Groups = 2; ExpensiveFiles = 2 }
     "$modId`:exposure_chamber" = [pscustomobject]@{ Groups = 1; ExpensiveFiles = 1 }

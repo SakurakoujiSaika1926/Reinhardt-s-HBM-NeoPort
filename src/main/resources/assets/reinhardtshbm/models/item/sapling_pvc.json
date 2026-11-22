@@ -1,0 +1,6 @@
+{
+  "parent": "reinhardtshbm:block/sapling_vinyl",
+  "overrides": [
+    { "predicate": { "minecraft:custom_model_data": 1 }, "model": "reinhardtshbm:block/sapling_pvc" }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.integration.jei;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import com.reinhardt.hbm.foundry.FoundryMaterial;
 import com.reinhardt.hbm.item.ScrapsItem;
 import com.reinhardt.hbm.recipe.CrucibleRecipe;
 import com.reinhardt.hbm.registry.HbmBlocks;
@@ -56,6 +57,12 @@ public class CrucibleRecipeCategory implements IRecipeCategory<RecipeHolder<Cruc
             int y = 6 + (index / 3) * 18;
             builder.addInputSlot(x, y)
                     .addItemStack(ScrapsItem.create(value.input().get(index).stack(), true));
+
+            ItemStack stoneResource = stoneResourceFor(value.input().get(index).material());
+            if (!stoneResource.isEmpty()) {
+                builder.addInvisibleIngredients(RecipeIngredientRole.INPUT)
+                        .addItemStack(stoneResource);
+            }
         }
 
         builder.addSlot(RecipeIngredientRole.CATALYST, 75, 42)
@@ -70,5 +77,18 @@ public class CrucibleRecipeCategory implements IRecipeCategory<RecipeHolder<Cruc
                 slot.addItemStack(value.icon().copy());
             }
         }
+    }
+
+    /**
+     * Stone-resource ore blocks enter the crucible through the foundry-material
+     * conversion path, so they are valid JEI search focuses even though the
+     * recipe's exact input is displayed as foundry scraps.
+     */
+    private static ItemStack stoneResourceFor(FoundryMaterial material) {
+        return switch (material.name()) {
+            case "hematite" -> new ItemStack(HbmBlocks.STONE_RESOURCE_HEMATITE.get());
+            case "malachite" -> new ItemStack(HbmBlocks.STONE_RESOURCE_MALACHITE.get());
+            default -> ItemStack.EMPTY;
+        };
     }
 }

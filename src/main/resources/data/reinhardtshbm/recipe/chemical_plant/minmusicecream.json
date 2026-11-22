@@ -1,0 +1,18 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.minmusicecream",
+  "duration": 150,
+  "power": 100,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:butter" }, "count": 4 },
+    { "ingredient": { "item": "reinhardtshbm:minmus_smooth" }, "count": 2 },
+    { "ingredient": { "item": "reinhardtshbm:minmus_stone" }, "count": 2 }
+  ],
+  "input_fluids": [
+    { "fluid": "cream", "amount": 1000 }
+  ],
+  "output_items": [
+    { "id": "reinhardtshbm:min_cream", "count": 4 }
+  ],
+  "output_fluids": []
+}

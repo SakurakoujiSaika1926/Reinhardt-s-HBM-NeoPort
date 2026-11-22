@@ -230,6 +230,7 @@ public abstract class DfcInventoryBlockEntity extends BlockEntity implements Mac
         // renderer's exact PoseStack.  This is intentionally not a hand-maintained OBJ
         // envelope: resource reloads/model changes cannot silently invalidate it.
         DfcComponentClientHooks.GeometryResult geometry = FMLEnvironment.dist.isClient()
+                && hasClientBeamModelGeometry()
                 ? DfcComponentClientHooks.staticModelGeometry(this, state, direction)
                 : null;
         AABB bounds = geometry != null ? geometry.bounds()
@@ -243,6 +244,11 @@ public abstract class DfcInventoryBlockEntity extends BlockEntity implements Mac
         }
         return new BeamRenderSnapshot(state, direction, length, beamColor(), geometryToken,
                 bounds, modelRevision);
+    }
+
+    /** Whether this inventory-backed device has one of the static component models used by its beam renderer. */
+    protected boolean hasClientBeamModelGeometry() {
+        return true;
     }
 
     private int beamColor() {

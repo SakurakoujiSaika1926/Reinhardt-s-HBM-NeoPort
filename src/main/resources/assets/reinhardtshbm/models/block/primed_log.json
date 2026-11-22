@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "reinhardtshbm:block/primed_log_top",
+    "side": "reinhardtshbm:block/primed_log_side"
+  }
+}

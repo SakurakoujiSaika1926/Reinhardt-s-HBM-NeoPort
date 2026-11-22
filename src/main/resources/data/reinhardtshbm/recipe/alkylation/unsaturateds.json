@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:alkylation",
+  "group": "alkylation.unsaturateds",
+  "input": { "fluid": "unsaturateds", "amount": 100 },
+  "reagent": { "fluid": "none", "amount": 0 },
+  "output1": { "fluid": "aromatics", "amount": 70 },
+  "output2": { "fluid": "petroleum", "amount": 30 },
+  "power": 4000
+}

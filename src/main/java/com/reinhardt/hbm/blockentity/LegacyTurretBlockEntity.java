@@ -7,7 +7,7 @@ import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.entity.LegacyArtilleryShellEntity;
 import com.reinhardt.hbm.entity.LegacyBulletEntity;
 import com.reinhardt.hbm.entity.LegacyHimarsRocketEntity;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.entity.LegacyTurretTargeting;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -155,6 +155,12 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
     private double rotationPitch;
     private double prevRotationYaw;
     private double prevRotationPitch;
+    // The authoritative rotation arrives asynchronously in block-entity packets.
+    // Keep it separate from the two render samples so a delayed packet cannot
+    // restart interpolation from an already-obsolete angle every client tick.
+    private double clientSyncedRotationYaw;
+    private double clientSyncedRotationPitch;
+    private boolean clientRotationInitialized;
     private volatile RenderSnapshot renderSnapshot;
     private long clientConnectorMask;
     @Nullable
@@ -202,10 +208,12 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
                 case 5 -> LegacyTurretBlockEntity.this.targetMobs = value != 0;
                 case 6 -> LegacyTurretBlockEntity.this.targetMachines = value != 0;
                 case 7 -> LegacyTurretBlockEntity.this.stattrak = value;
-                case 8 -> LegacyTurretBlockEntity.this.rotationYaw = Math.toRadians(value / 100.0D);
-                case 9 -> LegacyTurretBlockEntity.this.rotationPitch = Math.toRadians(value / 100.0D);
-                case 10 -> LegacyTurretBlockEntity.this.prevRotationYaw = Math.toRadians(value / 100.0D);
-                case 11 -> LegacyTurretBlockEntity.this.prevRotationPitch = Math.toRadians(value / 100.0D);
+                case 8 -> LegacyTurretBlockEntity.this.acceptMenuSyncedYaw(Math.toRadians(value / 100.0D));
+                case 9 -> LegacyTurretBlockEntity.this.acceptMenuSyncedPitch(Math.toRadians(value / 100.0D));
+                // Angles 10/11 are retained for wire compatibility with open
+                // menus, but must not overwrite the renderer's prior sample.
+                case 10, 11 -> {
+                }
                 case 12 -> LegacyTurretBlockEntity.this.mode = value;
                 case 13 -> LegacyTurretBlockEntity.this.loaded = value;
                 case 14 -> LegacyTurretBlockEntity.this.spareAmmo = value;
@@ -292,6 +300,17 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
     }
 
     private void tickClient() {
+        // Match the legacy turret packet path: packets only replace the target,
+        // while the client promotes that target to a new render sample at a
+        // stable tick boundary.  Directly overwriting rotationYaw in
+        // loadAdditional left previousYaw stale between packets and produced a
+        // visible back-and-forth judder whenever packet delivery skipped a tick.
+        if (this.clientRotationInitialized) {
+            this.prevRotationYaw = this.rotationYaw;
+            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = this.clientSyncedRotationYaw;
+            this.rotationPitch = this.clientSyncedRotationPitch;
+        }
         if (Math.abs(this.prevRotationYaw - this.rotationYaw) > Math.PI) {
             if (this.prevRotationYaw < this.rotationYaw) {
                 this.prevRotationYaw += Math.PI * 2.0D;
@@ -346,6 +365,22 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
             this.artilleryBarrelPos = Math.max(0.0D, this.artilleryBarrelPos - 0.05D);
         }
         publishRenderSnapshot(true);
+    }
+
+    private void acceptMenuSyncedYaw(double yaw) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationYaw = yaw;
+        } else {
+            this.rotationYaw = yaw;
+        }
+    }
+
+    private void acceptMenuSyncedPitch(double pitch) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationPitch = pitch;
+        } else {
+            this.rotationPitch = pitch;
+        }
     }
 
     private void tickServer(Level level) {
@@ -456,7 +491,7 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
             return;
         }
         ItemStack stack = this.items.get(slot);
-        LegacyProjectileUtil.HimarsType type = LegacyProjectileUtil.himarsType(stack);
+        ProjectileUtil.HimarsType type = ProjectileUtil.himarsType(stack);
         this.spareAmmo = type.modelData();
         this.loaded = type.amount();
         stack.shrink(1);
@@ -778,7 +813,7 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
         Vec3 vec = barrelVector(type().barrelLength());
         Vec3 muzzle = pos.add(vec);
         Vec3 velocity = vec.normalize().scale(this.mode == 1 ? 20.0D : 50.0D);
-        int shellType = LegacyProjectileUtil.artyType(shellStack).modelData();
+        int shellType = ProjectileUtil.artyType(shellStack).modelData();
         Vec3 legacyTarget = new Vec3((int) targetPos.x, (int) targetPos.y, (int) targetPos.z);
         LegacyArtilleryShellEntity shell = new LegacyArtilleryShellEntity(level, muzzle, velocity, shellType, legacyTarget, this.mode != 1);
         if (level instanceof ServerLevel serverLevel) {
@@ -800,7 +835,7 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
 
     private void damageTarget(DamageSource source, float damage) {
         if (this.target != null) {
-            LegacyProjectileUtil.hurtNoIFrame(this.target, source, Math.max(0.0F, damage));
+            ProjectileUtil.hurtNoIFrame(this.target, source, Math.max(0.0F, damage));
         }
     }
 
@@ -1654,7 +1689,7 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
     @Override
     public Component getPowerStatus() {
         LegacyTurretType type = type();
-        return Component.translatable("message.reinhardtshbm.power.legacy_turret", currentConsumption(type), this.power, type.maxPower());
+        return Component.translatable("message.reinhardtshbm.power.turret", currentConsumption(type), this.power, type.maxPower());
     }
 
     @Override
@@ -1831,10 +1866,8 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
         this.spareAmmo = tag.getInt("spare_ammo");
         float oldCrane = this.crane;
         this.crane = tag.getFloat("crane");
-        double oldYaw = this.rotationYaw;
-        double oldPitch = this.rotationPitch;
-        this.rotationYaw = tag.getDouble("rotation_yaw");
-        this.rotationPitch = tag.getDouble("rotation_pitch");
+        double syncedYaw = tag.getDouble("rotation_yaw");
+        double syncedPitch = tag.getDouble("rotation_pitch");
         if (tag.contains("tracking_target")) {
             this.trackingTarget = tag.getBoolean("tracking_target");
             this.targetX = tag.getDouble("target_x");
@@ -1845,8 +1878,15 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
             }
         }
         if (this.level != null && this.level.isClientSide) {
-            this.prevRotationYaw = oldYaw;
-            this.prevRotationPitch = oldPitch;
+            this.clientSyncedRotationYaw = syncedYaw;
+            this.clientSyncedRotationPitch = syncedPitch;
+            if (!this.clientRotationInitialized) {
+                this.rotationYaw = syncedYaw;
+                this.rotationPitch = syncedPitch;
+                this.prevRotationYaw = syncedYaw;
+                this.prevRotationPitch = syncedPitch;
+                this.clientRotationInitialized = true;
+            }
             this.lastCrane = oldCrane;
             if (tag.getBoolean("did_shoot_left")) {
                 this.retractingLeft = true;
@@ -1861,8 +1901,10 @@ public class LegacyTurretBlockEntity extends BlockEntity implements PowerEndpoin
                 this.beamTicks = type() == LegacyTurretType.MAXWELL ? 5 : 3;
             }
         } else {
-            this.prevRotationYaw = this.rotationYaw;
-            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = syncedYaw;
+            this.rotationPitch = syncedPitch;
+            this.prevRotationYaw = syncedYaw;
+            this.prevRotationPitch = syncedPitch;
             this.lastCrane = this.crane;
         }
         if (tag.contains("tank")) {

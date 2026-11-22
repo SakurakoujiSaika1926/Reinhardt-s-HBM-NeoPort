@@ -12,6 +12,7 @@ public final class FoundryMaterialShapes {
             "advanced_alloy",
             "aluminium",
             "steel",
+            "stainless",
             "lead",
             "dura_steel",
             "combine_steel",
@@ -34,12 +35,12 @@ public final class FoundryMaterialShapes {
     );
     private static final Set<String> CAST_PLATE_MATERIALS = Set.of(
             "iron", "gold", "schrabidium", "schrabidate", "titanium", "copper",
-            "tungsten", "aluminium", "lead", "zirconium", "osmiridium", "steel",
+            "tungsten", "aluminium", "lead", "zirconium", "osmiridium", "steel", "stainless",
             "dura_steel", "desh", "starmetal", "ferrouranium", "tcalloy", "cdalloy",
             "bismuth_bronze", "arsenic_bronze", "combine_steel", "weaponsteel", "saturnite"
     );
     private static final Set<String> WELDED_PLATE_MATERIALS = Set.of(
-            "iron", "titanium", "copper", "tungsten", "aluminium", "zirconium", "steel",
+            "iron", "titanium", "copper", "tungsten", "aluminium", "zirconium", "steel", "stainless",
             "tcalloy", "cdalloy", "combine_steel", "osmiridium"
     );
     private static final Set<String> SHELL_MATERIALS = Set.of(

@@ -1,0 +1,7 @@
+{
+  "parent": "reinhardtshbm:block/rubber_plant_grass",
+  "overrides": [
+    { "predicate": { "minecraft:custom_model_data": 1 }, "model": "reinhardtshbm:block/rubber_plant_fern" },
+    { "predicate": { "minecraft:custom_model_data": 2 }, "model": "reinhardtshbm:block/rubber_plant_shrub" }
+  ]
+}

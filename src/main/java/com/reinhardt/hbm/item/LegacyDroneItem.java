@@ -3,6 +3,7 @@ package com.reinhardt.hbm.item;
 import com.reinhardt.hbm.entity.LegacyDeliveryDroneEntity;
 import com.reinhardt.hbm.registry.HbmEntityTypes;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -90,8 +91,18 @@ public final class LegacyDroneItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<net.minecraft.network.chat.Component> tooltip,
                                 TooltipFlag flag) {
+        if (!Screen.hasShiftDown()) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("desc.reinhardtshbm.tooltip.hold_shift")
+                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            return;
+        }
         Type type = Type.fromStack(stack);
-        tooltip.add(net.minecraft.network.chat.Component.translatable(
-                "tooltip.reinhardtshbm.drone." + type.name().toLowerCase()).withStyle(ChatFormatting.YELLOW));
+        String description = net.minecraft.network.chat.Component.translatable(
+                "item.reinhardtshbm.drone." + type.name().toLowerCase() + ".desc").getString();
+        for (String line : description.split("\\$", -1)) {
+            if (!line.isBlank()) {
+                tooltip.add(net.minecraft.network.chat.Component.literal(line).withStyle(ChatFormatting.YELLOW));
+            }
+        }
     }
 }

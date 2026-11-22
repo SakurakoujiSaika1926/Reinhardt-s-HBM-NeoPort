@@ -114,7 +114,7 @@ public class SolarMirrorBlockEntityRenderer implements LongRangeBlockEntityRende
         poseStack.translate(0.0D, 1.0D, 0.0D);
         if (valid) {
             poseStack.mulPose(new Quaternionf(new AxisAngle4f(yawRadians, 0.0F, 1.0F, 0.0F)));
-            poseStack.mulPose(new Quaternionf(new AxisAngle4f(pitchRadians, 0.0F, 0.0F, 1.0F)));
+            poseStack.mulPose(new Quaternionf(new AxisAngle4f(pitchRadians, 1.0F, 0.0F, 0.0F)));
         }
         poseStack.translate(0.0D, -1.0D, 0.0D);
     }
@@ -173,13 +173,16 @@ public class SolarMirrorBlockEntityRenderer implements LongRangeBlockEntityRende
         int dy = target.getY() - pos.getY();
         int dz = target.getZ() - pos.getZ();
         double distance = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
-        if (target.getY() < pos.getY() || distance <= 0.0001D) {
+        // The 1.7.10 renderer left the mirror at its model-authored pose when
+        // the target was level with or below the mirror. Keep that special
+        // case and the legacy X-then-Y rotation convention.
+        if (target.getY() <= pos.getY() || distance <= 0.0001D) {
             return Rotation.invalid();
         }
-        double pitch = Math.toDegrees(-Math.asin((dy + 0.5D) / distance)) + 90.0D;
-        double yaw = Math.toDegrees(-Math.atan2(dz, dx)) + 180.0D;
-        float yawRadians = (float) Math.toRadians(yaw);
-        float pitchRadians = (float) Math.toRadians(pitch);
+        double pitch = -Math.asin((double) dy / distance) + Math.PI / 2.0D;
+        double yaw = -Math.atan2(dz, dx) - Math.PI / 2.0D;
+        float yawRadians = (float) yaw;
+        float pitchRadians = (float) pitch;
         return Float.isFinite(yawRadians) && Float.isFinite(pitchRadians)
                 ? new Rotation(true, yawRadians, pitchRadians)
                 : Rotation.invalid();

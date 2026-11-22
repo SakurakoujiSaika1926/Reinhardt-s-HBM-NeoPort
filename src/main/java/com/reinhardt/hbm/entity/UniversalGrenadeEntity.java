@@ -223,19 +223,19 @@ public final class UniversalGrenadeEntity extends Entity {
             case DEMO -> explosion(center, 5.0F, 10.0F, true);
             case INC -> {
                 explosion(center, 3.0F, 10.0F, false);
-                linger(center, LegacyLingeringFireEntity.FireType.DIESEL, 6.0F, 2.0F, 200);
+                linger(center, LingeringFireEntity.FireType.DIESEL, 6.0F, 2.0F, 200);
                 igniteCube(center, 2);
             }
             case WP -> {
                 explosion(center, 3.0F, 10.0F, false);
-                linger(center, LegacyLingeringFireEntity.FireType.PHOSPHORUS, 6.0F, 2.0F, 600);
+                linger(center, LingeringFireEntity.FireType.PHOSPHORUS, 6.0F, 2.0F, 600);
                 igniteCube(center, 3);
             }
             case CLUSTER -> {
                 explosion(center, 7.5F, 15.0F, false);
                 spawnFragments(shell() == UniversalGrenadeItem.Shell.FRAG ? 37 : 30, 0.5D, 0.75D);
             }
-            case EMP -> energyBlast(center, 3.0F, 15.0F, HbmDamageTypes.ELECTRICITY, 5.0D);
+            case EMP -> energyBlast(center, 3.0F, 15.0F, HbmDamageTypes.ELECTRIC, 5.0D);
             case PLASMA -> energyBlast(center, 5.0F, 50.0F, HbmDamageTypes.SEDNA_EXPLOSIVE, 0.0D);
             case LASER -> laserBurst(center);
             case CLUSTER_HEAVY -> {
@@ -283,7 +283,7 @@ public final class UniversalGrenadeEntity extends Entity {
     }
 
     private void explosion(Vec3 center, float radius, float damage, boolean breakBlocks) {
-        LegacyProjectileUtil.fixedDamageExplosion(level(), this, center, radius, damage, breakBlocks);
+        ProjectileUtil.fixedDamageExplosion(level(), this, center, radius, damage, breakBlocks);
     }
 
     private void energyBlast(Vec3 center, float radius, float damage,
@@ -316,8 +316,8 @@ public final class UniversalGrenadeEntity extends Entity {
         }
     }
 
-    private void linger(Vec3 center, LegacyLingeringFireEntity.FireType type, float width, float height, int duration) {
-        level().addFreshEntity(new LegacyLingeringFireEntity(level(), center, type, width, height, duration));
+    private void linger(Vec3 center, LingeringFireEntity.FireType type, float width, float height, int duration) {
+        level().addFreshEntity(new LingeringFireEntity(level(), center, type, width, height, duration));
     }
 
     private void igniteCube(Vec3 center, int radius) {
@@ -333,7 +333,7 @@ public final class UniversalGrenadeEntity extends Entity {
         for (int index = 0; index < count; index++) {
             Vec3 motion = randomDirection().scale(1.5D);
             motion = new Vec3(motion.x * horizontalScale, Math.abs(motion.y) * verticalScale, motion.z * horizontalScale);
-            level().addFreshEntity(new LegacyShrapnelEntity(level(), getX(), getY() + 0.05D, getZ(), motion, false));
+            level().addFreshEntity(new ShrapnelEntity(level(), getX(), getY() + 0.05D, getZ(), motion, false));
         }
     }
 

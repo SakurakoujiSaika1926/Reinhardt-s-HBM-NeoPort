@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:arc_welder",
+  "group": "arc_welder.plate_welded",
+  "duration": 250,
+  "consumption": 20000,
+  "inputs": [{ "ingredient": { "item": "reinhardtshbm:plate_cast_stainless" }, "count": 2 }],
+  "result": { "id": "reinhardtshbm:plate_welded_stainless" }
+}

@@ -1,9 +1,8 @@
 package com.reinhardt.hbm.block;
 
-/** Raw ICF laser parts. Variants retain the six 1.7.10 EnumICFPart ordinals. */
-public final class IcfLaserComponentBlock extends LegacyVariantBlock {
-    public IcfLaserComponentBlock(Properties properties) {
-        super(properties, Part.values().length - 1);
+/** Legacy ICF laser-part ordinals, retained only for structure logic and old save migration. */
+public final class IcfLaserComponentBlock {
+    private IcfLaserComponentBlock() {
     }
 
     public enum Part {

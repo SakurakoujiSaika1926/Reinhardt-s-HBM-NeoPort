@@ -1,48 +1,50 @@
 # recipe type	normal mode count	528 mode count	audited source
+reinhardtshbm:alkylation	6	6	Exact count for the six individually transcribed source-machine recipes
 reinhardtshbm:ammo_press	32	32	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:arc_furnace	78	78	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:arc_welder	42	42	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:assembly_machine	671	661	Frozen runtime registry count after separating the independent expensive-mode inputItemsEx branches from 528 progression; includes the low-pressure-steam fluid-pack fill/drain pair in both modes, while 528 removes only the ten legacy assembly routes moved to the precision assembler and the latest upstream sat_dock route remains present in both modes
-reinhardtshbm:blast_furnace	21	21	Runtime count without optional Immersive Engineering; two extra alloy routes load only when that soft dependency is present
+reinhardtshbm:arc_welder	44	44	Frozen runtime count after restoring the exact legacy space-avionics circuit route and independently audited legacy welding routes
+reinhardtshbm:assembly_machine	799	789	Frozen runtime count after Dairy Processing Tank, vanilla-milk/coffee/dairy, and 30 source-space fluid pack/unpack pairs; 528 removes only ten legacy routes moved to precision assembler
+reinhardtshbm:blast_furnace	22	22	Runtime count without optional Immersive Engineering after audited legacy alloy-route restoration; optional IE adds two more alloy routes
 reinhardtshbm:blast_furnace_fuel	13	13	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:breeder_reactor	32	32	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:centrifuge	166	166	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:chemical_plant	77	77	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:coking	33	33	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:centrifuge	172	172	Frozen runtime count after audited latest-legacy material and planetary-resource recovery routes
+reinhardtshbm:chemical_plant	102	102	Frozen runtime count including source-verified dairy and recursively migrated Space Travel fluid recipes
+reinhardtshbm:coking	34	34	Frozen runtime count after audited latest-legacy organic and planetary byproduct routes
 reinhardtshbm:combination_oven	53	53	Exact latest-upstream table including coal, lignite and wood briquette coking routes
 reinhardtshbm:compressor	5	5	Exact latest-legacy table guarded by validateLegacyRecipes
 reinhardtshbm:custom_machine	1	1	Exact latest-legacy custom-machine table; paper press recipe from _hbmCustomMachines.json
-reinhardtshbm:cracking	12	12	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:crucible	14	14	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:crystallizer	319	319	Frozen runtime registry count after restoring the latest-legacy cadmium-and-fish-oil rubber route
-reinhardtshbm:cyclotron	42	42	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:electrolyzer_fluid	8	8	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:cracking	15	15	Frozen runtime count including source-verified Space Travel fluid cracking routes
+reinhardtshbm:crucible	16	16	Frozen runtime count after restoring exact legacy gallium-arsenide and audited material routes
+reinhardtshbm:crystallizer	333	333	Frozen runtime count including recursively migrated Space Travel fluid crystallization routes and the restored legacy borax-to-boron crystallizer route
+reinhardtshbm:cyclotron	43	43	Frozen runtime count including exact Space Travel euphemium plus bf_log to eu_log route
+reinhardtshbm:electrolyzer_fluid	13	13	Frozen runtime count including source-verified Space Travel acid and salt electrolysis routes
 reinhardtshbm:electrolyzer_metal	36	36	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:exposure_chamber	5	5	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:fraction_tower	19	19	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:fraction_tower	22	22	Frozen runtime count including source-verified Space Travel fractional-distillation routes
 reinhardtshbm:fuel_pool	31	31	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:fusion	10	10	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:fusion_breeder_fluid	3	3	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:fusion_breeder_item	2	2	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:gas_centrifuge	7	7	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:hydrotreating	6	6	Exact latest-legacy table guarded by validateLegacyRecipes
+reinhardtshbm:gas_centrifuge	8	8	Frozen runtime count including the source-verified Space Travel isotope-fluid route
+reinhardtshbm:hydrotreating	9	9	Exact legacy table including source-verified Space Travel hydrotreating routes
 reinhardtshbm:liquefaction	35	35	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:mixer	50	50	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:mixer	68	68	Frozen runtime count including recursively migrated source-space fluid production routes
+reinhardtshbm:milk_reformer	1	1	One vanilla milk-bucket input recipe; legacy TileEntityMachineMilkReformer refine() yields the three verified dairy streams
 reinhardtshbm:particle_accelerator	11	11	Exact latest-legacy table guarded by validateLegacyRecipes
-reinhardtshbm:plasma_forge	56	56	Frozen runtime registry count; its thirteen inputItemsEx groups belong exclusively to the independent expensive-mode toggle and do not change under 528 mode
+reinhardtshbm:plasma_forge	61	61	Frozen runtime registry count including the five audited latest-1.7.10 Dyson plasma-forge routes; expensive mode and 528 mode do not alter this family
 reinhardtshbm:precision_assembler	8	48	Frozen runtime registry count; forty precision recipes are intentionally 528-only
-reinhardtshbm:press	48	48	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:press	52	52	Frozen runtime count after restoring exact legacy GaAs circuit and audited material routes
 reinhardtshbm:purex	57	57	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:pyrolysis	13	13	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:pyrolysis	14	14	Frozen runtime count including the source-verified Space Travel pyrolysis route
 reinhardtshbm:rbmk_outgasser	19	19	Frozen runtime registry count; source parity is reviewed independently
 reinhardtshbm:refinery	4	4	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:reforming	9	9	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:reforming	11	11	Frozen runtime count including source-verified Space Travel petroleum reforming routes
 reinhardtshbm:rock_mill	10	10	Frozen runtime registry count for the latest-upstream rock-mill family
-reinhardtshbm:rotary_furnace	12	12	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:shredder	317	317	Frozen runtime registry count after removing five non-legacy plate-recycling shortcuts; latest-upstream colored steel-scaffold recycling remains present
-reinhardtshbm:silex	267	267	Frozen runtime registry count; source parity is reviewed independently
-reinhardtshbm:soldering_station	27	14	Frozen runtime registry count; thirteen normal-mode fallback recipes are hidden in 528 mode
-reinhardtshbm:solidification	47	47	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:rotary_furnace	13	13	Frozen runtime count including the source-verified Space Travel fluid reduction route
+reinhardtshbm:shredder	333	333	Frozen runtime count including exact PVC and mineral-ore source-space recovery routes plus the restored 1.7.10 rare-earth chunk-to-Desh blend recipe
+reinhardtshbm:silex	307	307	Frozen runtime registry count; includes upstream Space Travel BK247/LECm/MECm/HECm pellet variants
+reinhardtshbm:soldering_station	30	17	Frozen runtime count after restoring audited source-space soldering recipes; thirteen normal-mode fallback recipes remain hidden in 528 mode
+reinhardtshbm:solidification	48	48	Frozen runtime count including the source-verified Space Travel fluid casting route
 reinhardtshbm:supercomputer	18	18	Frozen runtime registry count for the latest-upstream supercomputer family
 reinhardtshbm:space_assembler	1	1	Exact latest-legacy orbital assembler table exported from hbmSpaceAssembler.json
-reinhardtshbm:vacuum_distill	2	2	Frozen runtime registry count; source parity is reviewed independently
+reinhardtshbm:vacuum_distill	3	3	Frozen runtime count including source-verified Space Travel vacuum distillation

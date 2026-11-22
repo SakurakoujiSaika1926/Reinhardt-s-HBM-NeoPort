@@ -143,8 +143,8 @@ public final class LegacyGrenadeEntity extends Entity {
         Vec3 detonation = position();
         if (kind() == Kind.DYNAMITE) {
             // ItemGrenadeDynamite: VNT radius 5, player range modifier 15, weapon SFX.
-            LegacyProjectileUtil.standardExplosion(this, detonation, 5.0F, 15.0F, true, true, false);
-            LegacyProjectileUtil.sendSmallExplosionEffect(level(), detonation, 10, 2.5F, 1.0F);
+            ProjectileUtil.standardExplosion(this, detonation, 5.0F, 15.0F, true, true, false);
+            ProjectileUtil.sendSmallExplosionEffect(level(), detonation, 10, 2.5F, 1.0F);
         } else {
             // ItemGrenadeFishing: vanilla radius 3, explicitly no fire or terrain damage.
             level().explode(this, getX(), getY() + 0.25D, getZ(), 3.0F, false, Level.ExplosionInteraction.NONE);

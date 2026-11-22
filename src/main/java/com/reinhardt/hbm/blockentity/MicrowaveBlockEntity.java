@@ -2,7 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.MicrowaveBlock;
 import com.reinhardt.hbm.item.BatteryPackItem;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import com.reinhardt.hbm.menu.MicrowaveMenu;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
@@ -103,7 +103,7 @@ public final class MicrowaveBlockEntity extends BlockEntity implements PowerEndp
         if (this.canProcess(level)) {
             if (this.speed >= MAX_SPEED) {
                 level.removeBlock(this.worldPosition, false);
-                LegacyProjectileUtil.fixedDamageExplosion(level, null,
+                ProjectileUtil.fixedDamageExplosion(level, null,
                         this.worldPosition.getCenter(), 5.0F, 50.0F, false);
                 return;
             }

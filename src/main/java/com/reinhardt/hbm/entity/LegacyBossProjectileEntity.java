@@ -2,7 +2,7 @@ package com.reinhardt.hbm.entity;
 
 import com.reinhardt.hbm.registry.HbmEntityTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
-import com.reinhardt.hbm.explosion.LegacyMukeExplosion;
+import com.reinhardt.hbm.explosion.MukeExplosion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -38,6 +38,12 @@ public final class LegacyBossProjectileEntity extends Entity {
             SynchedEntityData.defineId(LegacyBossProjectileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE =
             SynchedEntityData.defineId(LegacyBossProjectileEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> COLOR =
+            SynchedEntityData.defineId(LegacyBossProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> BREAK_CHANCE =
+            SynchedEntityData.defineId(LegacyBossProjectileEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> INCENDIARY =
+            SynchedEntityData.defineId(LegacyBossProjectileEntity.class, EntityDataSerializers.BOOLEAN);
 
     private UUID ownerUuid;
     private UUID targetUuid;
@@ -75,11 +81,26 @@ public final class LegacyBossProjectileEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(TYPE, Type.WORM_BOLT.ordinal());
         builder.define(DAMAGE, 15.0F);
+        builder.define(COLOR, 0xFFFFFF);
+        builder.define(BREAK_CHANCE, 0.0F);
+        builder.define(INCENDIARY, false);
     }
 
     public Type projectileType() {
         int id = entityData.get(TYPE);
         return id >= 0 && id < Type.values().length ? Type.values()[id] : Type.WORM_BOLT;
+    }
+
+    public int projectileColor() {
+        return entityData.get(COLOR);
+    }
+
+    public void configureSiegeLaser(float damage, int color, float breakChance, boolean incendiary) {
+        entityData.set(TYPE, Type.SIEGE_LASER.ordinal());
+        entityData.set(DAMAGE, damage);
+        entityData.set(COLOR, color);
+        entityData.set(BREAK_CHANCE, Math.max(0.0F, Math.min(1.0F, breakChance)));
+        entityData.set(INCENDIARY, incendiary);
     }
 
     @Override
@@ -140,7 +161,7 @@ public final class LegacyBossProjectileEntity extends Entity {
                     SoundSource.HOSTILE, 5.0F, 0.9F + level().random.nextFloat() * 0.2F);
             level().playSound(null, hit.x, hit.y, hit.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                     SoundSource.HOSTILE, 5.0F, 0.5F);
-            LegacyMukeExplosion.detonateUfoRocket((ServerLevel) level(), this, hit);
+            MukeExplosion.detonateUfoRocket((ServerLevel) level(), this, hit);
             if (level() instanceof ServerLevel serverLevel) {
                 for (int index = 0; index < 3; index++) {
                     serverLevel.sendParticles(com.reinhardt.hbm.registry.HbmParticleTypes.LEGACY_PLASMA_BLAST.get(),
@@ -148,7 +169,23 @@ public final class LegacyBossProjectileEntity extends Entity {
                 }
             }
         } else if (directHit != null) {
-            directHit.hurt(damageSources().indirectMagic(this, owner()), entityData.get(DAMAGE));
+            if (directHit.hurt(damageSources().indirectMagic(this, owner()), entityData.get(DAMAGE))
+                    && entityData.get(INCENDIARY)) {
+                directHit.setRemainingFireTicks(60);
+            }
+        } else if (projectileType() == Type.SIEGE_LASER && level() instanceof ServerLevel serverLevel) {
+            BlockPos blockPos = BlockPos.containing(hit);
+            if (entityData.get(INCENDIARY)) {
+                net.minecraft.core.Direction face = net.minecraft.core.Direction.getNearest(
+                        getDeltaMovement().x, getDeltaMovement().y, getDeltaMovement().z);
+                BlockPos firePos = blockPos.relative(face);
+                if (serverLevel.getBlockState(firePos).isAir()) {
+                    serverLevel.setBlockAndUpdate(firePos, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState());
+                }
+            }
+            if (random.nextFloat() < entityData.get(BREAK_CHANCE)) {
+                serverLevel.destroyBlock(blockPos, false, this);
+            }
         }
         discard();
     }
@@ -225,6 +262,9 @@ public final class LegacyBossProjectileEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("type", entityData.get(TYPE));
         tag.putFloat("damage", entityData.get(DAMAGE));
+        tag.putInt("color", entityData.get(COLOR));
+        tag.putFloat("breakChance", entityData.get(BREAK_CHANCE));
+        tag.putBoolean("incendiary", entityData.get(INCENDIARY));
         if (ownerUuid != null) tag.putUUID("owner", ownerUuid);
         if (targetUuid != null) tag.putUUID("target", targetUuid);
     }
@@ -233,6 +273,9 @@ public final class LegacyBossProjectileEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(TYPE, tag.getInt("type"));
         entityData.set(DAMAGE, tag.getFloat("damage"));
+        entityData.set(COLOR, tag.contains("color") ? tag.getInt("color") : 0xFFFFFF);
+        entityData.set(BREAK_CHANCE, tag.getFloat("breakChance"));
+        entityData.set(INCENDIARY, tag.getBoolean("incendiary"));
         ownerUuid = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         targetUuid = tag.hasUUID("target") ? tag.getUUID("target") : null;
     }
@@ -242,7 +285,9 @@ public final class LegacyBossProjectileEntity extends Entity {
         WORM_LASER(1.0D, 100, 35.0F, 60.0F, 0.0D),
         UFO_LASER(2.0D, 100, 35.0F, 60.0F, 0.0D),
         UFO_ROCKET(2.0D, 300, 10.0F, 15.0F, 0.005D),
-        CHOPPER_BULLET(3.0D, 250, 3.0F, 7.0F, 0.0D);
+        CHOPPER_BULLET(3.0D, 250, 3.0F, 7.0F, 0.0D),
+        // Appended to preserve the stored ordinals of the existing projectile types.
+        SIEGE_LASER(1.0D, 60, 2.0F, 2.0F, 0.0D);
 
         private final double speed;
         private final int maxAge;

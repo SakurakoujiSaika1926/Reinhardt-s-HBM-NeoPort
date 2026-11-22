@@ -1,0 +1,15 @@
+{
+  "random_sequence": "reinhardtshbm:blocks/ore_plutonium",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "name": "reinhardtshbm:ore_plutonium",
+          "type": "minecraft:item"
+        }
+      ]
+    }
+  ],
+  "type": "minecraft:block"
+}

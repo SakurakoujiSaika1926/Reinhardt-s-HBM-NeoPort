@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.ethanol",
+  "output": { "fluid": "ethanol", "amount": 450 },
+  "duration": 30,
+  "input1": { "fluid": "chloroethane", "amount": 250 },
+  "input2": { "fluid": "redmud", "amount": 300 }
+}

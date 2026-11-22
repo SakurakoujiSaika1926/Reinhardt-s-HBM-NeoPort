@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.elbowgrease",
+  "output": { "fluid": "elbowgrease", "amount": 1000 },
+  "duration": 50,
+  "input1": { "fluid": "reformgas", "amount": 500 },
+  "input2": { "fluid": "syngas", "amount": 500 }
+}

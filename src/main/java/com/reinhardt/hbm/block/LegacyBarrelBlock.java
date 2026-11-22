@@ -198,7 +198,9 @@ public class LegacyBarrelBlock extends Block {
         primeFromBlock(server, pos, igniter);
     }
 
-    public boolean canDropFromExplosion(net.minecraft.world.level.Explosion explosion) {
+    @Override
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos,
+                                        net.minecraft.world.level.Explosion explosion) {
         return false;
     }
 

@@ -113,8 +113,11 @@ public final class SupercomputerScreen extends AbstractContainerScreen<Supercomp
         graphics.renderItemDecorations(this.font, icon, this.leftPos + 8, this.topPos + 81);
 
         renderInputGhosts(graphics);
-        drawHorizontalFluid(graphics, 8, 70, this.menu.inputScaled(52), 16, this.menu.inputFluid());
-        drawHorizontalFluid(graphics, 80, 70, this.menu.outputScaled(52), 16, this.menu.outputFluid());
+        // The old tank renderer treated y=70 as the bottom edge and subtracted
+        // the 16px height internally. GuiGraphics uses a top-left origin, so
+        // draw the fluid from y=54 to keep it inside the texture's tank slots.
+        drawHorizontalFluid(graphics, 8, 54, this.menu.inputScaled(52), 16, this.menu.inputFluid());
+        drawHorizontalFluid(graphics, 80, 54, this.menu.outputScaled(52), 16, this.menu.outputFluid());
     }
 
     @Override

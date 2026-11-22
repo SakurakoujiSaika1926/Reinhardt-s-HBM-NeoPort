@@ -2,7 +2,6 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.BlastDoorDummyBlock;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
-import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -28,7 +27,9 @@ public class BlastDoorDummyBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, BlastDoorDummyBlockEntity dummy) {
-        if (!level.isClientSide && !level.getBlockState(dummy.corePos).is(HbmBlocks.BLAST_DOOR.get())) {
+        if (!level.isClientSide
+                && level.hasChunkAt(dummy.corePos)
+                && !BlastDoorDummyBlock.hasValidCoreLink(level, pos, dummy)) {
             BlastDoorDummyBlock.runWithoutCoreDestroy(() -> level.destroyBlock(pos, false));
         }
     }

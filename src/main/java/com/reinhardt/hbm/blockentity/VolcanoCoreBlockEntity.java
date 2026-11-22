@@ -1,8 +1,8 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.VolcanoCoreBlock;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
-import com.reinhardt.hbm.entity.LegacyShrapnelEntity;
+import com.reinhardt.hbm.entity.ProjectileUtil;
+import com.reinhardt.hbm.entity.ShrapnelEntity;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmParticleTypes;
@@ -66,12 +66,14 @@ public final class VolcanoCoreBlockEntity extends BlockEntity {
         Vec3 first = new Vec3(pos.getX() + 0.5D,
                 pos.getY() + level.random.nextInt(15) + 1.5D,
                 pos.getZ() + 0.5D);
-        LegacyProjectileUtil.volcanicTerrainExplosion(level, first, 7.0F, lava(radioactive));
+        ProjectileUtil.volcanicTerrainExplosion(level, first, 7.0F, lava(radioactive));
 
+        int minY = level.getMinBuildHeight();
+        int yRange = Math.max(1, pos.getY() - minY + 1);
         Vec3 second = new Vec3(pos.getX() + 0.5D + level.random.nextGaussian() * 3.0D,
-                level.random.nextInt(pos.getY() + 1),
+                minY + level.random.nextInt(yRange),
                 pos.getZ() + 0.5D + level.random.nextGaussian() * 3.0D);
-        LegacyProjectileUtil.volcanicTerrainExplosion(level, second, 10.0F, lava(radioactive));
+        ProjectileUtil.volcanicTerrainExplosion(level, second, 10.0F, lava(radioactive));
     }
 
     private void blastMagmaChamber(ServerLevel level, BlockPos pos, double size, boolean radioactive) {
@@ -81,7 +83,7 @@ public final class VolcanoCoreBlockEntity extends BlockEntity {
                     pos.getX() + 0.5D + level.random.nextGaussian() * distance,
                     pos.getY() + 0.5D + level.random.nextGaussian() * distance,
                     pos.getZ() + 0.5D + level.random.nextGaussian() * distance);
-            LegacyProjectileUtil.volcanicTerrainExplosion(level, center, 7.0F, lava(radioactive));
+            ProjectileUtil.volcanicTerrainExplosion(level, center, 7.0F, lava(radioactive));
         }
     }
 
@@ -125,7 +127,7 @@ public final class VolcanoCoreBlockEntity extends BlockEntity {
 
     private void spawnBlobs(ServerLevel level, BlockPos pos, boolean radioactive) {
         for (int i = 0; i < 3; i++) {
-            LegacyShrapnelEntity fragment = new LegacyShrapnelEntity(
+            ShrapnelEntity fragment = new ShrapnelEntity(
                     level, pos.getX() + 0.5D, pos.getY() + 1.5D, pos.getZ() + 0.5D,
                     new Vec3(level.random.nextGaussian() * 0.2D,
                             1.0D + level.random.nextDouble(),

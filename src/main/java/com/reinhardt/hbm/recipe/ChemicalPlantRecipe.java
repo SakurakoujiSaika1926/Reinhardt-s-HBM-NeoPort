@@ -197,7 +197,12 @@ public record ChemicalPlantRecipe(
 
         private static ChemicalFluidStack fromName(String name, int amount, int pressure,
                                                    boolean pressure528Only, String type528Name) {
-            HbmFluidDefinition fluid = HbmFluids.byName(name).orElse(HbmFluids.none());
+            // Recipes that consume the vanilla milk fluid must keep its canonical
+            // registry ID in JSON; internally HBM still uses its milk metadata
+            // definition to bridge the native fluid capability.
+            HbmFluidDefinition fluid = HbmFluids.byName(
+                    "minecraft:milk".equals(name) ? "milk" : name
+            ).orElse(HbmFluids.none());
             return new ChemicalFluidStack(fluid, amount, pressure, pressure528Only, type528Name);
         }
 

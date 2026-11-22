@@ -26,8 +26,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class T51ArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>>
         extends RenderLayer<T, M> {
-    private static final LegacyEntityObjMesh MODEL =
-            LegacyEntityObjMesh.load(ReinhardtsHBM.id("models/obj/armor/t51.obj"));
+    private static final EntityObjMesh MODEL =
+            EntityObjMesh.load(ReinhardtsHBM.id("models/obj/armor/t51.obj"));
     private static final ResourceLocation HELMET_TEXTURE =
             ReinhardtsHBM.id("textures/armor/t51_helmet.png");
     private static final ResourceLocation CHEST_TEXTURE =

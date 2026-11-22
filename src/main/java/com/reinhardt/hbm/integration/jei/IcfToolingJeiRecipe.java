@@ -1,7 +1,6 @@
 package com.reinhardt.hbm.integration.jei;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
-import com.reinhardt.hbm.item.LegacyVariantBlockItem;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmItems;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,8 +36,7 @@ public record IcfToolingJeiRecipe(
     }
 
     private static ItemStack component(int variant) {
-        LegacyVariantBlockItem item = (LegacyVariantBlockItem) HbmBlocks.ICF_COMPONENT.get().asItem();
-        return LegacyVariantBlockItem.stackFor(item, variant);
+        return new ItemStack(HbmBlocks.icfConstructionPart(variant).get());
     }
 
     private static ItemStack material(String path, int count) {

@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadiolysisMachineBlockEntity;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.RtgPelletItem;
@@ -29,17 +29,17 @@ public final class RadiolysisMenu extends AbstractContainerMenu {
 
     public RadiolysisMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()),
-                new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new SimpleContainerData(RadiolysisMachineBlockEntity.DATA_COUNT));
     }
 
-    public RadiolysisMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public RadiolysisMenu(int containerId, Inventory inventory, RadiolysisMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private RadiolysisMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.RADIOLYSIS.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, RadiolysisMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity be ? be.getBlockPos().immutable() : BlockPos.ZERO;
@@ -108,7 +108,7 @@ public final class RadiolysisMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_radiolysis")
+        return entity instanceof RadiolysisMachineBlockEntity machine && machine.machineId().equals("machine_radiolysis")
                 ? machine : new SimpleContainer(MACHINE_SLOTS);
     }
 

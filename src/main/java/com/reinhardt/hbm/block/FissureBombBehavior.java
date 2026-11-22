@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.explosion.LegacyMukeExplosion;
+import com.reinhardt.hbm.explosion.MukeExplosion;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +15,7 @@ public final class FissureBombBehavior {
     }
 
     public static void detonate(ServerLevel level, Entity source, Vec3 center) {
-        LegacyMukeExplosion.detonateMediumMiniNuke(level, source, center);
+        MukeExplosion.detonateMediumMiniNuke(level, source, center);
         int range = 5;
         boolean crater = level.getBiome(BlockPos.containing(center)).unwrapKey()
                 .map(key -> key.location().getPath().contains("crater"))

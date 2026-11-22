@@ -3,6 +3,7 @@ package com.reinhardt.hbm.radiation;
 import com.mojang.serialization.Codec;
 import com.reinhardt.hbm.network.PlayerInformPayload;
 import com.reinhardt.hbm.config.HbmConfig;
+import com.reinhardt.hbm.integration.touhoulittlemaid.HbmTouhouLittleMaidCompat;
 import com.reinhardt.hbm.registry.HbmDamageTypes;
 import com.reinhardt.hbm.registry.HbmDataAttachments;
 import net.minecraft.nbt.CompoundTag;
@@ -10,6 +11,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class HbmLivingHazards {
@@ -55,6 +57,10 @@ public class HbmLivingHazards {
         entity.setData(HbmDataAttachments.LIVING_HAZARDS, data);
     }
 
+    public static boolean isLungDiseaseTarget(LivingEntity entity) {
+        return entity instanceof Player || HbmTouhouLittleMaidCompat.isMaid(entity);
+    }
+
     public static void clear(LivingEntity entity) {
         HbmLivingHazards data = get(entity);
         data.setAsbestos(entity, 0);
@@ -82,7 +88,7 @@ public class HbmLivingHazards {
     }
 
     public void addAsbestos(LivingEntity entity, int amount) {
-        if (!HbmConfig.ENABLE_ASBESTOS.get()) {
+        if (!isLungDiseaseTarget(entity) || !HbmConfig.ENABLE_ASBESTOS.get()) {
             return;
         }
         setAsbestos(entity, this.asbestos + amount);
@@ -113,7 +119,7 @@ public class HbmLivingHazards {
     }
 
     public void addBlackLung(LivingEntity entity, int amount) {
-        if (!HbmConfig.ENABLE_COAL_DUST.get()) {
+        if (!isLungDiseaseTarget(entity) || !HbmConfig.ENABLE_COAL_DUST.get()) {
             return;
         }
         setBlackLung(entity, this.blackLung + amount);

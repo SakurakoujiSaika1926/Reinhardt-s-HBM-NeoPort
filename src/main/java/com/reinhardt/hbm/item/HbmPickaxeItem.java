@@ -31,6 +31,9 @@ public class HbmPickaxeItem extends PickaxeItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+        if (this.profile.hasCyclableAbilities()) {
+            return HbmToolBehavior.use(level, player, usedHand, this.profile);
+        }
         if (!canOperate(player.getItemInHand(usedHand))) {
             return super.use(level, player, usedHand);
         }
@@ -41,7 +44,10 @@ public class HbmPickaxeItem extends PickaxeItem {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         InteractionResult result = HbmToolBehavior.useOn(context, this.profile);
-        return result.consumesAction() ? result : super.useOn(context);
+        if (result.consumesAction()) {
+            return result;
+        }
+        return super.useOn(context);
     }
 
     @Override
@@ -88,6 +94,11 @@ public class HbmPickaxeItem extends PickaxeItem {
 
     protected boolean canOperate(ItemStack stack) {
         return true;
+    }
+
+    /** Tier access for legacy blocks whose old implementation queried ItemToolAbility. */
+    public HbmToolTier hbmTier() {
+        return this.profile.tier();
     }
 
     protected void consumeOperation(ItemStack stack) {

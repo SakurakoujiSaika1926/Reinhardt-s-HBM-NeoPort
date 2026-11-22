@@ -544,12 +544,7 @@ public class VacuumDistillBlockEntity extends BlockEntity implements PowerEndpoi
             return false;
         }
         HbmFluidTank tank = this.outputTanks[index];
-        int resultSlot = OUTPUT_CONTAINER_RESULT_START + index * 2;
-        return HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                tank,
-                output -> canPlaceOutput(resultSlot, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, tank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

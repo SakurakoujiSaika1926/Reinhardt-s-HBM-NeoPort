@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.reinhardt.hbm.blockentity.LegacyTurretBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyTurretType;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -65,9 +65,9 @@ public class LegacyTurretBlockEntityRenderer implements LongRangeBlockEntityRend
     private static final ModelResourceLocation HIMARS_CAP_STANDARD_6 = model("turret_himars_cap_standard_6");
     private static final ModelResourceLocation HIMARS_TUBE_SINGLE = model("turret_himars_tube_single");
     private static final ModelResourceLocation HIMARS_CAP_SINGLE = model("turret_himars_cap_single");
-    private static final ModelResourceLocation[] HIMARS_TUBES = new ModelResourceLocation[LegacyProjectileUtil.HimarsType.values().length];
-    private static final ModelResourceLocation[] HIMARS_SINGLE_CAPS = new ModelResourceLocation[LegacyProjectileUtil.HimarsType.values().length];
-    private static final ModelResourceLocation[][] HIMARS_STANDARD_CAPS = new ModelResourceLocation[LegacyProjectileUtil.HimarsType.values().length][6];
+    private static final ModelResourceLocation[] HIMARS_TUBES = new ModelResourceLocation[ProjectileUtil.HimarsType.values().length];
+    private static final ModelResourceLocation[] HIMARS_SINGLE_CAPS = new ModelResourceLocation[ProjectileUtil.HimarsType.values().length];
+    private static final ModelResourceLocation[][] HIMARS_STANDARD_CAPS = new ModelResourceLocation[ProjectileUtil.HimarsType.values().length][6];
     private static final ModelResourceLocation SENTRY_BASE = model("turret_sentry_base");
     private static final ModelResourceLocation SENTRY_PIVOT = model("turret_sentry_pivot");
     private static final ModelResourceLocation SENTRY_BODY = model("turret_sentry_body");
@@ -84,7 +84,7 @@ public class LegacyTurretBlockEntityRenderer implements LongRangeBlockEntityRend
     private static final List<ModelResourceLocation> ALL_MODELS;
 
     static {
-        for (LegacyProjectileUtil.HimarsType type : LegacyProjectileUtil.HimarsType.values()) {
+        for (ProjectileUtil.HimarsType type : ProjectileUtil.HimarsType.values()) {
             int modelData = type.modelData();
             if (type.modelType() == 0) {
                 HIMARS_TUBES[modelData] = model("turret_himars_tube_standard_" + type.id());
@@ -339,10 +339,10 @@ public class LegacyTurretBlockEntityRenderer implements LongRangeBlockEntityRend
                                          MultiBufferSource bufferSource, BlockState state,
                                          int packedLight, int packedOverlay) {
         int modelData = snapshot.spareAmmoModelData();
-        if (modelData < 0 || modelData >= LegacyProjectileUtil.HimarsType.values().length) {
+        if (modelData < 0 || modelData >= ProjectileUtil.HimarsType.values().length) {
             return;
         }
-        LegacyProjectileUtil.HimarsType type = LegacyProjectileUtil.HimarsType.byModelData(modelData);
+        ProjectileUtil.HimarsType type = ProjectileUtil.HimarsType.byModelData(modelData);
         ModelResourceLocation tube = HIMARS_TUBES[modelData];
         if (tube == null) {
             return;
@@ -870,7 +870,7 @@ public class LegacyTurretBlockEntityRenderer implements LongRangeBlockEntityRend
                 SENTRY_BASE, SENTRY_PIVOT, SENTRY_BODY, SENTRY_DRUM, SENTRY_BARREL_L, SENTRY_BARREL_R,
                 SENTRY_DAMAGED_BASE, SENTRY_DAMAGED_PIVOT, SENTRY_DAMAGED_BODY, SENTRY_DAMAGED_DRUM, SENTRY_DAMAGED_BARREL_L, SENTRY_DAMAGED_BARREL_R
         ));
-        for (LegacyProjectileUtil.HimarsType type : LegacyProjectileUtil.HimarsType.values()) {
+        for (ProjectileUtil.HimarsType type : ProjectileUtil.HimarsType.values()) {
             int modelData = type.modelData();
             if (type.modelType() == 0) {
                 models.add(HIMARS_TUBES[modelData]);

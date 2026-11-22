@@ -93,6 +93,10 @@ public class TurretChekhovBlockEntity extends BlockEntity implements PowerEndpoi
     private double rotationPitch;
     private double prevRotationYaw;
     private double prevRotationPitch;
+    // Keep asynchronous packet targets independent from the render samples.
+    private double clientSyncedRotationYaw;
+    private double clientSyncedRotationPitch;
+    private boolean clientRotationInitialized;
     private float spin;
     private float prevSpin;
     private float spinAccel;
@@ -130,10 +134,12 @@ public class TurretChekhovBlockEntity extends BlockEntity implements PowerEndpoi
                 case 5 -> TurretChekhovBlockEntity.this.targetMobs = value != 0;
                 case 6 -> TurretChekhovBlockEntity.this.targetMachines = value != 0;
                 case 7 -> TurretChekhovBlockEntity.this.stattrak = value;
-                case 8 -> TurretChekhovBlockEntity.this.rotationYaw = Math.toRadians(value / 100.0D);
-                case 9 -> TurretChekhovBlockEntity.this.rotationPitch = Math.toRadians(value / 100.0D);
-                case 10 -> TurretChekhovBlockEntity.this.prevRotationYaw = Math.toRadians(value / 100.0D);
-                case 11 -> TurretChekhovBlockEntity.this.prevRotationPitch = Math.toRadians(value / 100.0D);
+                case 8 -> TurretChekhovBlockEntity.this.acceptMenuSyncedYaw(Math.toRadians(value / 100.0D));
+                case 9 -> TurretChekhovBlockEntity.this.acceptMenuSyncedPitch(Math.toRadians(value / 100.0D));
+                // Retained for menu protocol compatibility only.  Do not allow
+                // a menu sync to reset the renderer's interpolation baseline.
+                case 10, 11 -> {
+                }
                 default -> {
                 }
             }
@@ -197,6 +203,15 @@ public class TurretChekhovBlockEntity extends BlockEntity implements PowerEndpoi
     }
 
     private void tickClient() {
+        // Older HBM first stored packet rotation as a sync target, then advanced
+        // the visual samples on the next client tick.  Mirroring that ordering
+        // prevents packet jitter from restarting yaw/pitch interpolation.
+        if (this.clientRotationInitialized) {
+            this.prevRotationYaw = this.rotationYaw;
+            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = this.clientSyncedRotationYaw;
+            this.rotationPitch = this.clientSyncedRotationPitch;
+        }
         if (Math.abs(this.prevRotationYaw - this.rotationYaw) > Math.PI) {
             if (this.prevRotationYaw < this.rotationYaw) {
                 this.prevRotationYaw += Math.PI * 2.0D;
@@ -210,6 +225,22 @@ public class TurretChekhovBlockEntity extends BlockEntity implements PowerEndpoi
         if (this.spin >= 360.0F) {
             this.spin -= 360.0F;
             this.prevSpin -= 360.0F;
+        }
+    }
+
+    private void acceptMenuSyncedYaw(double yaw) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationYaw = yaw;
+        } else {
+            this.rotationYaw = yaw;
+        }
+    }
+
+    private void acceptMenuSyncedPitch(double pitch) {
+        if (this.level != null && this.level.isClientSide) {
+            this.clientSyncedRotationPitch = pitch;
+        } else {
+            this.rotationPitch = pitch;
         }
     }
 
@@ -765,19 +796,26 @@ public class TurretChekhovBlockEntity extends BlockEntity implements PowerEndpoi
         this.searchTimer = tag.getInt("search_timer");
         this.timer = tag.getInt("timer");
         this.stattrak = tag.getInt("stattrak");
-        double oldYaw = this.rotationYaw;
-        double oldPitch = this.rotationPitch;
-        this.rotationYaw = tag.getDouble("rotation_yaw");
-        this.rotationPitch = tag.getDouble("rotation_pitch");
+        double syncedYaw = tag.getDouble("rotation_yaw");
+        double syncedPitch = tag.getDouble("rotation_pitch");
         if (tag.contains("tracking_target")) {
             this.trackingTarget = tag.getBoolean("tracking_target");
         }
         if (this.level != null && this.level.isClientSide) {
-            this.prevRotationYaw = oldYaw;
-            this.prevRotationPitch = oldPitch;
+            this.clientSyncedRotationYaw = syncedYaw;
+            this.clientSyncedRotationPitch = syncedPitch;
+            if (!this.clientRotationInitialized) {
+                this.rotationYaw = syncedYaw;
+                this.rotationPitch = syncedPitch;
+                this.prevRotationYaw = syncedYaw;
+                this.prevRotationPitch = syncedPitch;
+                this.clientRotationInitialized = true;
+            }
         } else {
-            this.prevRotationYaw = this.rotationYaw;
-            this.prevRotationPitch = this.rotationPitch;
+            this.rotationYaw = syncedYaw;
+            this.rotationPitch = syncedPitch;
+            this.prevRotationYaw = syncedYaw;
+            this.prevRotationPitch = syncedPitch;
         }
     }
 

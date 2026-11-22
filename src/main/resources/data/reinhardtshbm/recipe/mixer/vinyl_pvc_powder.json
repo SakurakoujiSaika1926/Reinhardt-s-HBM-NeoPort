@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.vinyl",
+  "output": { "fluid": "vinyl", "amount": 500 },
+  "duration": 20,
+  "input1": { "fluid": "radiosolvent", "amount": 125 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:powder_pvc" }, "count": 1 }
+}

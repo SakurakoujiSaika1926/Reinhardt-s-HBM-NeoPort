@@ -1,0 +1,6 @@
+{
+  "type": "reinhardtshbm:crystallizer", "group": "crystallizer",
+  "ingredient": { "tag": "c:raw_materials/niobium" }, "input_count": 4,
+  "acid": { "fluid": "sulfuric_acid", "amount": 500 }, "duration": 600,
+  "result": { "id": "reinhardtshbm:crystal_niobium", "count": 3 }
+}

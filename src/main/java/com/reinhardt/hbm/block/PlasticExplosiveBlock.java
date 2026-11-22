@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -55,7 +55,9 @@ public final class PlasticExplosiveBlock extends Block {
         detonate(level, pos, owner);
     }
 
-    public boolean canDropFromExplosion(net.minecraft.world.level.Explosion explosion) {
+    @Override
+    public boolean canDropFromExplosion(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                        BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         return false;
     }
 
@@ -64,7 +66,7 @@ public final class PlasticExplosiveBlock extends Block {
             return;
         }
         level.removeBlock(pos, false);
-        LegacyProjectileUtil.detonatePlasticExplosive(server, pos.getCenter(), owner);
+        ProjectileUtil.detonatePlasticExplosive(server, pos.getCenter(), owner);
     }
 
     @Override

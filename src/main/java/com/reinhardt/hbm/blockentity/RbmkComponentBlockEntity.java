@@ -2,6 +2,7 @@ package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.RbmkComponentBlock;
 import com.reinhardt.hbm.block.MachineDummyBlock;
+import com.reinhardt.hbm.client.sound.RbmkAutoloaderClientSounds;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -10,6 +11,7 @@ import com.reinhardt.hbm.fluid.HbmThermalConversions;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.RbmkFuelRodItem;
 import com.reinhardt.hbm.menu.RbmkComponentMenu;
+import com.reinhardt.hbm.network.RbmkRenderSyncPayload;
 import com.reinhardt.hbm.recipe.RbmkOutgasserRecipe;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
@@ -82,7 +84,8 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
     public static final int AUTOLOADER_OUTPUT_START = 9;
     public static final int AUTOLOADER_OUTPUT_END = 18;
     public static final int SLOT_COUNT = 18;
-    public static final int DATA_COUNT = 21;
+    public static final int OUTGASSER_GAS_TYPE_DATA = 21;
+    public static final int DATA_COUNT = OUTGASSER_GAS_TYPE_DATA + 1;
     public static final int WATER_CAPACITY = 10_000;
     public static final int STEAM_CAPACITY = 1_000_000;
     public static final int HEATER_TANK_CAPACITY = 16_000;
@@ -153,6 +156,19 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
     private int reasimSteam;
     private int craneIndicator;
     private LidType lidType = LidType.NONE;
+    /**
+     * The client receives a compact column-render packet instead of the
+     * complete persistent block-entity tag.  Fuel/lid visuals must therefore
+     * not depend on the client inventory copy being current.
+     */
+    private boolean clientColumnVisualsReceived;
+    private boolean clientVisualHasLid;
+    private boolean clientVisualHasFuel;
+    private LidType clientVisualLidType = LidType.NONE;
+    private int clientVisualFuelChannelColor = 0x304825;
+    @Nullable
+    private RbmkRenderSyncPayload lastRenderSyncPayload;
+    private long lastRenderSyncGameTime = Long.MIN_VALUE;
     private final int[] consoleKinds = new int[CONSOLE_COLUMN_COUNT];
     private final int[] consoleHeat = new int[CONSOLE_COLUMN_COUNT];
     // The legacy console retained each column's raw double values in its
@@ -263,6 +279,12 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
                 case 18 -> (int) Math.round(autoHeatLower);
                 case 19 -> autoControlFunction.ordinal();
                 case 20 -> colorGroup;
+                // An irradiation channel is not limited to tritium: the
+                // legacy tank is retargeted by the matched recipe (e.g.
+                // chlorinated petroleum wax -> high-performance solvent).
+                // Keep the type alongside the amount so the client GUI can
+                // report the actual contents rather than assuming tritium.
+                case OUTGASSER_GAS_TYPE_DATA -> outgasserGas.type().oldId();
                 default -> 0;
             };
         }
@@ -634,12 +656,14 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
         if (kind == RbmkComponentBlock.Kind.OUTGASSER) {
             player.displayClientMessage(Component.translatable(
                     "rbmk.outgasser.gas",
+                    Component.translatable(outgasserGas.type().translationKey()),
                     outgasserGas.amount(),
                     outgasserGas.capacity()
             ).append(Component.literal("  ")).append(Component.translatable(
                     "rbmk.outgasser.progress",
                     Math.round(outgasserProgress),
-                    OUTGASSER_DURATION
+                    OUTGASSER_DURATION,
+                    outgasserProgressPercent()
             )), true);
             return;
         }
@@ -2469,6 +2493,12 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
 
     private void clientTick(Level level, BlockPos pos) {
         RbmkComponentBlock.Kind kind = kind();
+        // Column snapshots are updated by the compact server render packet.
+        // Re-publishing every client tick allocated two immutable snapshots
+        // per channel even while a reactor was visually unchanged.
+        if (kind.isColumn()) {
+            return;
+        }
         if (kind == RbmkComponentBlock.Kind.CRANE_CONSOLE) {
             // TileEntityCraneConsole reset the visual tilt on every client
             // tick, then applied the local operator's key state.  Position,
@@ -2491,15 +2521,9 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
             publishRenderSnapshot(false);
             return;
         }
-        double previous = autoloaderLastPiston;
         autoloaderLastPiston = autoloaderPiston;
-        boolean wasMoving = Math.abs(previous - autoloaderPiston) > 0.0001D;
         boolean isMoving = autoloaderPiston > 0.01D && autoloaderPiston < 0.99D;
-        if (isMoving && !wasMoving) {
-            level.playLocalSound(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, HbmSoundEvents.WGH_START.get(), SoundSource.BLOCKS, 0.75F, 1.0F, false);
-        } else if (!isMoving && wasMoving) {
-            level.playLocalSound(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, HbmSoundEvents.WGH_STOP.get(), SoundSource.BLOCKS, 2.0F, 1.0F, false);
-        }
+        RbmkAutoloaderClientSounds.tick(this, isMoving);
         if (autoloaderPiston > 0.99D) {
             for (int i = 0; i < 3; i++) {
                 level.addParticle(
@@ -2686,6 +2710,14 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
         }
         outgasserProgress = 0.0D;
         if (recipe.hasFluidOutput()) {
+            // canProcessOutgasser() has already rejected a non-empty tank
+            // with another fluid type.  Retarget an empty tank once more at
+            // the commit point so recipe reloads or a stale menu can never
+            // turn every irradiation result into the constructor's default
+            // tritium type.
+            if (outgasserGas.amount() == 0) {
+                outgasserGas.setType(recipe.fluidOutput().fluid());
+            }
             outgasserGas.fill(recipe.fluidOutput().fluid(), recipe.fluidOutput().amount(), false);
         }
         if (recipe.hasItemOutput()) {
@@ -2697,6 +2729,14 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
             }
         }
         setChangedAndSync();
+    }
+
+    private int outgasserProgressPercent() {
+        return Mth.clamp(
+                (int) Math.floor(outgasserProgress * 100.0D / OUTGASSER_DURATION),
+                0,
+                100
+        );
     }
 
     private void diffuseHeat(Level level, BlockPos pos) {
@@ -3621,7 +3661,12 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
     public enum LidType {
         NONE,
         NORMAL,
-        GLASS
+        GLASS;
+
+        public static LidType byOrdinal(int ordinal) {
+            LidType[] values = values();
+            return ordinal < 0 || ordinal >= values.length ? NONE : values[ordinal];
+        }
     }
 
     public enum ConsoleScreenType {
@@ -3723,12 +3768,69 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
     private void setChangedAndSync() {
         setChanged();
         if (level != null) {
-            BlockState state = getBlockState();
             if (level.isClientSide) {
                 publishRenderSnapshot(true);
+            } else if (kind().isColumn()) {
+                syncColumnRenderState();
+            } else {
+                BlockState state = getBlockState();
+                level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
             }
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
         }
+    }
+
+    /**
+     * Mirrors {@code TileEntityLoadedBase.networkPackNT}: send immediately
+     * when the compact visual state changes, and once per second otherwise so
+     * a client that re-enters range cannot remain at its default state.
+     */
+    private void syncColumnRenderState() {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        RbmkRenderSyncPayload payload = new RbmkRenderSyncPayload(
+                worldPosition,
+                heat,
+                lastFlux,
+                controlLevel,
+                reasimWater,
+                reasimSteam,
+                craneIndicator,
+                fuelChannelColor(),
+                colorGroup,
+                lidType.ordinal(),
+                hasLid(),
+                hasFuelRod()
+        );
+        long gameTime = serverLevel.getGameTime();
+        if (payload.equals(lastRenderSyncPayload) && gameTime - lastRenderSyncGameTime < 20L) {
+            return;
+        }
+        lastRenderSyncPayload = payload;
+        lastRenderSyncGameTime = gameTime;
+        RbmkRenderSyncPayload.sendToTracking(serverLevel, payload);
+    }
+
+    /** Applies the legacy-style compact render packet on the logical client. */
+    public void applyClientRenderSync(RbmkRenderSyncPayload payload) {
+        if (level == null || !level.isClientSide || !kind().isColumn()) {
+            return;
+        }
+        heat = payload.heat();
+        lastFlux = payload.flux();
+        lastControlLevel = controlLevel;
+        controlLevel = Math.max(0.0D, Math.min(1.0D, payload.controlLevel()));
+        reasimWater = Math.max(0, Math.min(REASIM_INTERNAL_CAPACITY, payload.reasimWater()));
+        reasimSteam = Math.max(0, Math.min(REASIM_INTERNAL_CAPACITY, payload.reasimSteam()));
+        craneIndicator = Math.max(0, payload.craneIndicator());
+        colorGroup = payload.colorGroup() < 0 ? -1 : Math.min(4, payload.colorGroup());
+        clientColumnVisualsReceived = true;
+        clientVisualHasLid = payload.hasLid();
+        clientVisualHasFuel = payload.hasFuel();
+        clientVisualLidType = LidType.byOrdinal(payload.lidType());
+        clientVisualFuelChannelColor = payload.fuelChannelColor();
+        redstoneLevel = Math.max(0, Math.min(15, (int) Math.round(heat / 100.0D)));
+        publishRenderSnapshot(false);
     }
 
     private void publishRenderSnapshot(boolean rebuildClientSection) {
@@ -3787,6 +3889,7 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
         BlockState state = getBlockState();
         RbmkComponentBlock.Kind snapshotKind = state.getBlock() instanceof RbmkComponentBlock block
                 ? block.kind() : RbmkComponentBlock.Kind.BLANK;
+        boolean useClientColumnVisuals = queryClientWorld && clientColumnVisualsReceived && snapshotKind.isColumn();
         Direction facing = state.hasProperty(RbmkComponentBlock.FACING)
                 ? state.getValue(RbmkComponentBlock.FACING) : Direction.NORTH;
         int columnHeight = RbmkComponentBlock.columnHeight();
@@ -3804,7 +3907,11 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
                 craneLoadedHeat, craneLoadedEnrichment,
                 this.clientHiddenHorizontalFaceMask,
                 lastControlLevel, controlLevel,
-                hasLid(), lidType(), hasFuelRod(), fuelChannelColor(), lastFlux, colorGroup,
+                useClientColumnVisuals ? clientVisualHasLid : hasLid(),
+                useClientColumnVisuals ? clientVisualLidType : lidType(),
+                useClientColumnVisuals ? clientVisualHasFuel : hasFuelRod(),
+                useClientColumnVisuals ? clientVisualFuelChannelColor : fuelChannelColor(),
+                lastFlux, colorGroup,
                 null, zeroVolumeBounds(worldPosition), clientRenderSnapshotRevision
         );
     }
@@ -4381,6 +4488,15 @@ public class RbmkComponentBlockEntity extends BlockEntity implements MachineInve
         craneLoadedItem = ItemStack.parseOptional(registries,
                 tag.contains("craneLoadedItem") ? tag.getCompound("craneLoadedItem") : tag.getCompound("held"));
         if (level == null || level.isClientSide) {
+            if (level != null && level.isClientSide && kind().isColumn()) {
+                // Chunk-load data remains the authoritative initial visual
+                // state. Subsequent per-tick updates use the compact packet.
+                clientColumnVisualsReceived = true;
+                clientVisualHasLid = hasLid();
+                clientVisualHasFuel = hasFuelRod();
+                clientVisualLidType = lidType;
+                clientVisualFuelChannelColor = fuelChannelColor();
+            }
             publishRenderSnapshot(true);
         }
     }

@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.SawmillMachineBlockEntity;
+import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -9,7 +10,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,10 +27,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /** Exact 1.7.10 MachineSawmill collision boxes and missing-blade item state. */
-public final class SawmillBlock extends LegacyMachineBlock {
+public final class SawmillBlock extends LegacyMachineBlock implements net.minecraft.world.level.block.EntityBlock {
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
         Direction facing = context.getHorizontalDirection().getOpposite();
@@ -76,10 +86,55 @@ public final class SawmillBlock extends LegacyMachineBlock {
     }
 
     @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new SawmillMachineBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                BlockEntityType<T> type) {
+        if (type != HbmBlockEntities.SAWMILL_MACHINE.get()) {
+            return null;
+        }
+        // Server-only: the client interpolates the synced rotation fields.
+        if (level.isClientSide) {
+            return null;
+        }
+        return (tickerLevel, tickerPos, tickerState, blockEntity) ->
+                SawmillMachineBlockEntity.tick(tickerLevel, tickerPos, tickerState,
+                        (SawmillMachineBlockEntity) blockEntity);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hitResult) {
+        if (level.getBlockEntity(pos) instanceof SawmillMachineBlockEntity sawmill) {
+            if (!level.isClientSide) {
+                sawmill.handleEmptyHandInteraction(player);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (level.getBlockEntity(pos) instanceof SawmillMachineBlockEntity sawmill) {
+            if (!level.isClientSide) {
+                sawmill.handleItemInteraction(player, stack);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LegacyMachineBlockEntity sawmill) {
-            sawmill.setSawmillHasBlade(hasBlade(stack));
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof SawmillMachineBlockEntity sawmill) {
+            sawmill.setHasBlade(hasBlade(stack));
         }
     }
 
@@ -87,7 +142,7 @@ public final class SawmillBlock extends LegacyMachineBlock {
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity blockEntity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         ItemStack drop = new ItemStack(this);
-        if (blockEntity instanceof LegacyMachineBlockEntity sawmill && !sawmill.sawmillHasBlade()) {
+        if (blockEntity instanceof SawmillMachineBlockEntity sawmill && !sawmill.hasBlade()) {
             markBladeMissing(drop);
         }
         return List.of(drop);

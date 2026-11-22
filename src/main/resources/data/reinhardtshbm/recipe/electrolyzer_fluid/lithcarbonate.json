@@ -1,0 +1,11 @@
+{
+  "type": "reinhardtshbm:electrolyzer_fluid",
+  "input": { "fluid": "lithcarbonate", "amount": 1000 },
+  "output1": { "fluid": "oxygen", "amount": 12000 },
+  "output2": { "fluid": "none", "amount": 0 },
+  "duration": 10,
+  "byproducts": [
+    { "id": "reinhardtshbm:powder_lithium", "count": 1 },
+    { "id": "reinhardtshbm:ingot_graphite", "count": 1 }
+  ]
+}

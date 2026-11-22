@@ -1,0 +1,25 @@
+# HBM Soyuz Authentic skin bindings, matching the legacy SoyuzPronter texture set.
+newmtl engineblock
+map_Kd reinhardtshbm:models/soyuz_authentic/engineblock
+newmtl bottomstage
+map_Kd reinhardtshbm:models/soyuz_authentic/bottomstage
+newmtl topstage
+map_Kd reinhardtshbm:models/soyuz_authentic/topstage
+newmtl payload
+map_Kd reinhardtshbm:models/soyuz_authentic/payload
+newmtl payloadblocks
+map_Kd reinhardtshbm:models/soyuz_authentic/payloadblocks
+newmtl les
+map_Kd reinhardtshbm:models/soyuz_authentic/les
+newmtl lesthrusters
+map_Kd reinhardtshbm:models/soyuz_authentic/lesthrusters
+newmtl mainengines
+map_Kd reinhardtshbm:models/soyuz_authentic/mainengines
+newmtl sideengines
+map_Kd reinhardtshbm:models/soyuz_authentic/sideengines
+newmtl booster
+map_Kd reinhardtshbm:models/soyuz_authentic/booster
+newmtl boosterside
+map_Kd reinhardtshbm:models/soyuz_authentic/boosterside
+newmtl memento
+map_Kd reinhardtshbm:item/polaroid_memento

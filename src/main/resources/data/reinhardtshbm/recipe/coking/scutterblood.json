@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:coking",
+  "group": "coking.scutterblood",
+  "input": { "fluid": "scutterblood", "amount": 16000 },
+  "output": { "id": "reinhardtshbm:coke_petroleum" },
+  "byproduct": { "fluid": "gas_coker", "amount": 1600 }
+}

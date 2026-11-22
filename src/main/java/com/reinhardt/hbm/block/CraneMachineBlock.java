@@ -44,8 +44,10 @@ import java.util.List;
  * enabled state in block state so the blocks remain useful in structures and
  * redstone contraptions even when no menu is installed.
  */
-public final class CraneMachineBlock extends Block implements EntityBlock {
+public class CraneMachineBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final DirectionProperty INPUT_SIDE = DirectionProperty.create("input_side");
+    public static final DirectionProperty OUTPUT_SIDE = DirectionProperty.create("output_side");
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
     public enum Kind {
@@ -58,9 +60,13 @@ public final class CraneMachineBlock extends Block implements EntityBlock {
     public CraneMachineBlock(Properties properties, Kind kind) {
         super(properties.noOcclusion());
         this.kind = kind;
-        registerDefaultState(stateDefinition.any()
+        BlockState defaultState = stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(ACTIVE, true));
+                .setValue(ACTIVE, true);
+        if (kind == Kind.EXTRACTOR) {
+            defaultState = defaultState.setValue(INPUT_SIDE, Direction.NORTH).setValue(OUTPUT_SIDE, Direction.SOUTH);
+        }
+        registerDefaultState(defaultState);
     }
 
     public Kind kind() {
@@ -91,7 +97,9 @@ public final class CraneMachineBlock extends Block implements EntityBlock {
     }
 
     private BlockState extractorStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        Direction input = context.getHorizontalDirection().getOpposite();
+        return defaultBlockState().setValue(FACING, input).setValue(INPUT_SIDE, input)
+                .setValue(OUTPUT_SIDE, input.getOpposite());
     }
 
     private BlockState grabberStateForPlacement(BlockPlaceContext context) {

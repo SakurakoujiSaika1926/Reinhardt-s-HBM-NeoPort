@@ -6,9 +6,7 @@ import com.reinhardt.hbm.fluid.HbmFluidStack;
 import com.reinhardt.hbm.item.DrillbitItem;
 import com.reinhardt.hbm.registry.HbmFluids;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -35,14 +33,6 @@ public class BedrockOreBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof BedrockOreBlockEntity ore) {
-            player.displayClientMessage(ore.statusLine(), true);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
@@ -60,17 +50,21 @@ public class BedrockOreBlock extends Block implements EntityBlock {
                 // 1.7.10 writes the held drillbit's actual tier, rather than incrementing the node.
                 ore.setTier(DrillbitItem.typeOf(stack).tier());
             } else if (FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent()) {
-                FluidUtil.getFluidHandler(stack.copyWithCount(1)).ifPresent(handler -> {
-                    net.neoforged.neoforge.fluids.FluidStack fluid = handler.drain(Integer.MAX_VALUE, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
-                    if (!fluid.isEmpty()) {
-                        HbmFluidDefinition type = HbmFluids.fromNeoFluid(fluid.getFluid()).orElse(HbmFluids.none());
-                        ore.setAcidRequirement(type.isNone() ? HbmFluidStack.EMPTY : new HbmFluidStack(type, fluid.getAmount()));
-                    }
-                });
+                net.neoforged.neoforge.fluids.FluidStack fluid = FluidUtil.getFluidHandler(stack.copyWithCount(1))
+                        .orElseThrow()
+                        .drain(Integer.MAX_VALUE, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+                if (fluid.isEmpty()) {
+                    // In 1.7.10 an empty vanilla bucket fell through to the
+                    // resource selector because it had no registered fluid.
+                    ore.configure(stack.copy(), ore.acidRequirement(), ore.color(), ore.tier(), level.random.nextInt(10));
+                } else {
+                    HbmFluidDefinition type = HbmFluids.fromNeoFluid(fluid.getFluid()).orElse(HbmFluids.none());
+                    ore.setAcidRequirement(type.isNone() ? HbmFluidStack.EMPTY : new HbmFluidStack(type, fluid.getAmount()));
+                }
             } else {
                 ore.configure(stack.copy(), ore.acidRequirement(), ore.color(), ore.tier(), level.random.nextInt(10));
             }
-            player.displayClientMessage(Component.translatable("message.reinhardtshbm.bedrock_ore.updated"), true);
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

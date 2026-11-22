@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 public final class HbmArmorProtection {
+    private static final String LEGACY_SPECIAL_RAD_RESISTANCE_UUID = "c95fdfd3-bea7-4255-a44b-d21bc3df95e3";
     private static final Set<HazardClass> FULL_NO_LIGHT = EnumSet.of(
             HazardClass.PARTICLE_COARSE,
             HazardClass.PARTICLE_FINE,
@@ -242,7 +243,7 @@ public final class HbmArmorProtection {
      * Exact 1.7.10 ArmorUtil.checkForHazmat check used by full-body toxin
      * entries such as mustard gas blistering effects.
      */
-    public static boolean hasLegacyHazmatProtection(LivingEntity entity) {
+    public static boolean hasHazmatProtection(LivingEntity entity) {
         for (List<String> armorSet : LEGACY_HAZMAT_ARMOR_SETS) {
             if (isWearingExactSet(entity, armorSet)) {
                 return true;
@@ -306,6 +307,26 @@ public final class HbmArmorProtection {
                 nextRadiationMultiplierFallbackTick(player, gameTime)
         ));
         return multiplier;
+    }
+
+    /**
+     * Returns the total coefficient displayed by the old Geiger counter.
+     * HazmatRegistry added the special-player bonus, armor pieces, then Rad-X
+     * (0.2 each); preserve that ordering and float accumulation for the legacy
+     * two-decimal readout.
+     */
+    public static float playerRadiationResistance(Player player) {
+        float resistance = LEGACY_SPECIAL_RAD_RESISTANCE_UUID.equals(player.getUUID().toString())
+                ? 0.4F : 0.0F;
+        for (EquipmentSlot slot : List.of(EquipmentSlot.FEET, EquipmentSlot.LEGS,
+                EquipmentSlot.CHEST, EquipmentSlot.HEAD)) {
+            resistance += (float) pieceResistance(
+                    player.getItemBySlot(slot), slot, player.registryAccess());
+        }
+        if (player.hasEffect(HbmMobEffects.RADX)) {
+            resistance += 0.2F;
+        }
+        return resistance;
     }
 
     public static void invalidateRadiationMultiplier(LivingEntity entity) {

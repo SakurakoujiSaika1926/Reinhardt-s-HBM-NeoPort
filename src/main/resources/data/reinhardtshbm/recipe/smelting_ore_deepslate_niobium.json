@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:smelting", "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:ore_deepslate_niobium" },
+  "result": { "id": "reinhardtshbm:ingot_niobium" }, "experience": 4.0, "cookingtime": 200
+}

@@ -43,8 +43,8 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
     private static final int PULL_PER_PORT = 1_000;
     private static final int PUSH_PER_PORT = 1_000;
 
-    private final HbmFluidTank waterTank = new HbmFluidTank(water(), EXTRACTOR_WATER_CAPACITY);
-    private final HbmFluidTank heavyWaterTank = new HbmFluidTank(heavyWater(), EXTRACTOR_HEAVY_WATER_CAPACITY);
+    private final HbmFluidTank waterTank = new HbmFluidTank(inputFluid(), EXTRACTOR_WATER_CAPACITY);
+    private final HbmFluidTank heavyWaterTank = new HbmFluidTank(outputFluid(), EXTRACTOR_HEAVY_WATER_CAPACITY);
     private long power;
     private long lastInput;
     private boolean active;
@@ -105,7 +105,7 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
     }
 
     public List<Port> ports() {
-        if (kind() == Kind.TOWER) {
+        if (kind() == Kind.TOWER || kind() == Kind.ATMO_TOWER) {
             return towerPorts(this.worldPosition, getBlockState());
         }
         ArrayList<Port> ports = new ArrayList<>(Direction.values().length);
@@ -249,8 +249,8 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         if (convert <= 0) {
             return false;
         }
-        this.waterTank.drain(water(), convert * WATER_PER_HEAVY_WATER, false);
-        this.heavyWaterTank.fill(heavyWater(), convert, false);
+        this.waterTank.drain(inputFluid(), convert * WATER_PER_HEAVY_WATER, false);
+        this.heavyWaterTank.fill(outputFluid(), convert, false);
         this.power -= powerPerOperation();
         return true;
     }
@@ -268,13 +268,13 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
                     level,
                     port.connectorPos(),
                     port.face().getOpposite(),
-                    water(),
+                    inputFluid(),
                     Math.min(PULL_PER_PORT, space),
                     this.worldPosition,
                     true
             );
             if (!drained.isEmpty()) {
-                this.waterTank.fill(water(), drained.getAmount(), false);
+                this.waterTank.fill(inputFluid(), drained.getAmount(), false);
             }
         }
     }
@@ -287,7 +287,7 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
             if (this.heavyWaterTank.amount() <= 0) {
                 break;
             }
-            FluidStack stack = HbmFluids.toNeoStack(heavyWater(), Math.min(PUSH_PER_PORT, this.heavyWaterTank.amount()));
+            FluidStack stack = HbmFluids.toNeoStack(outputFluid(), Math.min(PUSH_PER_PORT, this.heavyWaterTank.amount()));
             int accepted = HbmFluidNetworks.fillInto(
                     level,
                     port.connectorPos(),
@@ -297,7 +297,7 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
                     true
             );
             if (accepted > 0) {
-                this.heavyWaterTank.drain(heavyWater(), accepted, false);
+                this.heavyWaterTank.drain(outputFluid(), accepted, false);
             }
         }
     }
@@ -311,7 +311,7 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         return false;
     }
 
-    private Kind kind() {
+    protected Kind kind() {
         return getBlockState().is(HbmBlocks.MACHINE_DEUTERIUM_TOWER.get()) ? Kind.TOWER : Kind.EXTRACTOR;
     }
 
@@ -319,11 +319,11 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         Kind kind = kind();
         this.waterTank.setCapacity(kind.waterCapacity());
         this.heavyWaterTank.setCapacity(kind.heavyWaterCapacity());
-        if (this.waterTank.amount() == 0 && this.waterTank.type() != water()) {
-            this.waterTank.setType(water());
+        if (this.waterTank.amount() == 0 && this.waterTank.type() != inputFluid()) {
+            this.waterTank.setType(inputFluid());
         }
-        if (this.heavyWaterTank.amount() == 0 && this.heavyWaterTank.type() != heavyWater()) {
-            this.heavyWaterTank.setType(heavyWater());
+        if (this.heavyWaterTank.amount() == 0 && this.heavyWaterTank.type() != outputFluid()) {
+            this.heavyWaterTank.setType(outputFluid());
         }
     }
 
@@ -331,11 +331,11 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    private static HbmFluidDefinition water() {
+    protected HbmFluidDefinition inputFluid() {
         return HbmFluids.byName("water").orElse(HbmFluids.none());
     }
 
-    private static HbmFluidDefinition heavyWater() {
+    protected HbmFluidDefinition outputFluid() {
         return HbmFluids.byName("heavywater").orElse(HbmFluids.none());
     }
 
@@ -349,9 +349,10 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         }
     }
 
-    private enum Kind {
+    protected enum Kind {
         EXTRACTOR(EXTRACTOR_WATER_CAPACITY, EXTRACTOR_HEAVY_WATER_CAPACITY, EXTRACTOR_MAX_POWER),
-        TOWER(TOWER_WATER_CAPACITY, TOWER_HEAVY_WATER_CAPACITY, TOWER_MAX_POWER);
+        TOWER(TOWER_WATER_CAPACITY, TOWER_HEAVY_WATER_CAPACITY, TOWER_MAX_POWER),
+        ATMO_TOWER(50_000, 5_000, 1_000_000L);
 
         private final int waterCapacity;
         private final int heavyWaterCapacity;
@@ -376,7 +377,8 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
         }
 
         long powerPerOperation() {
-            return this.maxPower / 20L;
+            // 1.7.10 TileEntityDeuteriumExtractor consumed maxPower / 100.
+            return this.maxPower / 100L;
         }
     }
 
@@ -410,7 +412,7 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && HbmFluids.fromNeoFluid(stack.getFluid()).filter(fluid -> fluid == water()).isPresent();
+            return tank == 0 && HbmFluids.fromNeoFluid(stack.getFluid()).filter(fluid -> fluid == inputFluid()).isPresent();
         }
 
         @Override
@@ -419,10 +421,10 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
                 return 0;
             }
             HbmFluidDefinition type = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            if (type != water()) {
+            if (type != inputFluid()) {
                 return 0;
             }
-            return waterTank.fill(water(), resource.getAmount(), action.simulate());
+            return waterTank.fill(inputFluid(), resource.getAmount(), action.simulate());
         }
 
         @Override
@@ -431,16 +433,16 @@ public class DeuteriumExtractorBlockEntity extends BlockEntity implements PowerE
                 return FluidStack.EMPTY;
             }
             HbmFluidDefinition type = HbmFluids.fromNeoFluid(resource.getFluid()).orElse(HbmFluids.none());
-            if (type != heavyWater()) {
+            if (type != outputFluid()) {
                 return FluidStack.EMPTY;
             }
-            HbmFluidStack drained = heavyWaterTank.drain(heavyWater(), resource.getAmount(), action.simulate());
+            HbmFluidStack drained = heavyWaterTank.drain(outputFluid(), resource.getAmount(), action.simulate());
             return drained.isEmpty() ? FluidStack.EMPTY : HbmFluids.toNeoStack(drained.type(), drained.amount());
         }
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            HbmFluidStack drained = heavyWaterTank.drain(heavyWater(), maxDrain, action.simulate());
+            HbmFluidStack drained = heavyWaterTank.drain(outputFluid(), maxDrain, action.simulate());
             return drained.isEmpty() ? FluidStack.EMPTY : HbmFluids.toNeoStack(drained.type(), drained.amount());
         }
     }

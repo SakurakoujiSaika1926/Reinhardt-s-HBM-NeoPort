@@ -26,16 +26,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
 
 public final class HbmAnvilRecipes {
     private static final List<AnvilSmithingRecipe> SMITHING = new ArrayList<>();
     private static final List<AnvilConstructionRecipe> CONSTRUCTION = new ArrayList<>();
-    private static final Set<String> NON_STANDARD_PLATE_MATERIALS = Set.of("desh");
     private static boolean initialized;
 
     private enum MoldReferenceShape {
@@ -164,7 +161,6 @@ public final class HbmAnvilRecipes {
     }
 
     private static void registerConstruction() {
-        Set<String> plateMaterials = new LinkedHashSet<>();
         addLegacyBat9000RecyclingRecipe();
         addLegacyDecorationApplianceRecyclingRecipes();
         addLegacyMachineAndReactorRecyclingRecipes();
@@ -172,9 +168,59 @@ public final class HbmAnvilRecipes {
         addRedCopperCableBoxRecipes();
         addFluidDuctBoxRecipes();
         addExhaustDuctRecipes();
-        addPlateRecipe(plateMaterials, "iron", 3, mc("iron_ingot"));
-        addPlateRecipe(plateMaterials, "gold", 3, mc("gold_ingot"));
-        addPlateRecipe(plateMaterials, "copper", 3, mc("copper_ingot"));
+        // Literal ports of the 1.7.10 AnvilRecipes entries. Do not infer
+        // additional plate recipes from the registered ingot/plate items.
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("iron", 1, mc("iron_ingot")).orElseThrow(),
+                item("plate_iron", 1).orElseThrow(),
+                3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("gold", 1, mc("gold_ingot")).orElseThrow(),
+                item("plate_gold", 1).orElseThrow(),
+                3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("titanium", 1).orElseThrow(), item("plate_titanium", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("nickel", 1).orElseThrow(), item("plate_nickel", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("aluminium", 1).orElseThrow(), item("plate_aluminium", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("steel", 1).orElseThrow(), item("plate_steel", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("stainless", 1).orElseThrow(), item("plate_stainless", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("lead", 1).orElseThrow(), item("plate_lead", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("copper", 1, mc("copper_ingot")).orElseThrow(),
+                item("plate_copper", 1).orElseThrow(),
+                3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("gunmetal", 1).orElseThrow(), item("plate_gunmetal", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("weaponsteel", 1).orElseThrow(), item("plate_weaponsteel", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("saturnite", 1).orElseThrow(), item("plate_saturnite", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("dura_steel", 1).orElseThrow(), item("plate_dura_steel", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("schrabidium", 1).orElseThrow(), item("plate_schrabidium", 1).orElseThrow(), 3
+        ));
+        CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(
+                ingotIngredient("combine_steel", 1).orElseThrow(), item("plate_combine_steel", 1).orElseThrow(), 3
+        ));
         // Latest upstream exposes the complete fine-wire conversion family on
         // the tier-four smithing page. These routes are independent from the
         // press recipes and therefore must not be inferred from them.
@@ -201,23 +247,6 @@ public final class HbmAnvilRecipes {
                 blockItem("machine_sawmill", 1),
                 2
         );
-
-        for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            if (!ReinhardtsHBM.MOD_ID.equals(id.getNamespace())) {
-                continue;
-            }
-            String path = id.getPath();
-            if (!path.startsWith("ingot_")) {
-                continue;
-            }
-
-            String material = path.substring("ingot_".length());
-            if (NON_STANDARD_PLATE_MATERIALS.contains(material)) {
-                continue;
-            }
-            addPlateRecipe(plateMaterials, material, 3, id);
-        }
 
         addOneToOne("powder_coal", new ItemStack(Items.COAL), 3);
         addOneToOne("powder_quartz", new ItemStack(Items.QUARTZ), 3);
@@ -250,6 +279,7 @@ public final class HbmAnvilRecipes {
         addConstruction(List.of(ingotIngredient("lead", 1)), blockItem("deco_lead", 4), 1);
         addConstruction(List.of(ingotIngredient("red_copper", 1)), blockItem("deco_red_copper", 4), 1);
         addConstruction(List.of(ingotIngredient("steel", 1)), blockItem("deco_steel", 4), 1);
+        addConstruction(List.of(ingotIngredient("stainless", 1)), blockItem("deco_stainless", 4), 1);
         addConstruction(List.of(ingotIngredient("titanium", 1)), blockItem("deco_titanium", 4), 1);
         addConstruction(List.of(ingotIngredient("tungsten", 1)), blockItem("deco_tungsten", 4), 1);
         addConstruction(List.of(ingotIngredient("asbestos", 1)), blockItem("deco_asbestos", 4), 1);
@@ -326,6 +356,43 @@ public final class HbmAnvilRecipes {
                 ),
                 blockItem("machine_deuterium_tower", 1),
                 4
+        );
+        // AnvilRecipes#registerConstructionRecipes in the latest 1.7.10
+        // space-travel source.  The atmospheric tower is part of the
+        // off-world atmosphere-processing chain, not an uncraftable display
+        // block.
+        addConstruction(
+                List.of(
+                        foundryShapeIngredient(FoundryShape.SHELL, "steel", 6),
+                        plateIngredient("stainless", 8),
+                        ingredient("concrete_smooth", 4),
+                        ingredient("heater_heatex", 1)
+                ),
+                blockItem("machine_atmo_tower", 1),
+                2
+        );
+        // Literal AnvilRecipes constructions for the two atmospheric
+        // terraforming machines.  Keep the distinct cast stainless plate and
+        // the broad legacy plastic-dictionary input on the emitter.
+        addConstruction(
+                List.of(
+                        foundryShapeIngredient(FoundryShape.SHELL, "steel", 4),
+                        plateIngredient("stainless", 4),
+                        ingredient("concrete_smooth", 4),
+                        ingredient("turbine_titanium", 1)
+                ),
+                blockItem("machine_atmo_vent", 1),
+                2
+        );
+        addConstruction(
+                List.of(
+                        tagIngredient(commonTag("pipes/steel"), 6, hbm("pipe_steel")),
+                        foundryShapeIngredient(FoundryShape.CAST_PLATE, "stainless", 8),
+                        tagIngredient(commonTag("ingots/plastic"), 4, hbm("ingot_polymer")),
+                        ingredient("turbine_titanium", 1)
+                ),
+                blockItem("machine_atmo_emitter", 1),
+                2
         );
         addConstruction(
                 List.of(
@@ -984,18 +1051,6 @@ public final class HbmAnvilRecipes {
         });
     }
 
-    private static void addPlateRecipe(Set<String> registeredMaterials, String material, int tier, ResourceLocation... inputIds) {
-        if (!registeredMaterials.add(material)) {
-            return;
-        }
-
-        Optional<AnvilIngredient> input = AnvilIngredient.ofExisting(1, inputIds);
-        Optional<ItemStack> output = stack(hbm("plate_" + material), 1);
-        if (input.isPresent() && output.isPresent()) {
-            CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(input.get(), output.get(), tier));
-        }
-    }
-
     private static void addOneToOne(String inputId, ItemStack output, int tier) {
         ingredientOptional(inputId, 1).ifPresent(input -> CONSTRUCTION.add(AnvilConstructionRecipe.oneToOne(input, output, tier)));
     }
@@ -1081,6 +1136,11 @@ public final class HbmAnvilRecipes {
                 Optional.of(AnvilIngredient.of(HbmBlocks.DECO_STEEL.get(), 4)),
                 1,
                 List.of(output("ingot_steel", 1))
+        );
+        addLegacyRecyclingRecipe(
+                Optional.of(AnvilIngredient.of(HbmBlocks.DECO_STAINLESS.get(), 4)),
+                1,
+                List.of(output("ingot_stainless", 1))
         );
         addLegacyRecyclingRecipe(
                 Optional.of(AnvilIngredient.of(HbmBlocks.DECO_RUSTY_STEEL.get(), 8)),

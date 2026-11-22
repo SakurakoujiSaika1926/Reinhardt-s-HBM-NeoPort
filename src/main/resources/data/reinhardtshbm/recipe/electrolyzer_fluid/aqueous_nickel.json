@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:electrolyzer_fluid",
+  "input": { "fluid": "aqueous_nickel", "amount": 300 },
+  "output1": { "fluid": "none", "amount": 0 },
+  "output2": { "fluid": "none", "amount": 0 },
+  "duration": 40,
+  "byproducts": [
+    { "id": "reinhardtshbm:powder_nickel", "count": 2 },
+    { "id": "reinhardtshbm:powder_iron", "count": 2 },
+    { "id": "reinhardtshbm:sulfur", "count": 4 }
+  ]
+}

@@ -622,7 +622,8 @@ public class SmallBoilerBlockEntity extends BlockEntity implements MachineInvent
         if (stack.isEmpty()) {
             return false;
         }
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
+        return HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)
+                || FluidUtil.getFluidHandler(stack.copyWithCount(1))
                 .map(handler -> handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE))
                 .filter(fluidStack -> !fluidStack.isEmpty())
                 .flatMap(fluidStack -> HbmFluids.fromNeoFluid(fluidStack.getFluid()))
@@ -634,14 +635,7 @@ public class SmallBoilerBlockEntity extends BlockEntity implements MachineInvent
         if (stack.isEmpty()) {
             return false;
         }
-        HbmFluidDefinition fluid = this.outputTank.type().isNone() ? defaultOutput() : this.outputTank.type();
-        if (fluid.isNone()) {
-            return false;
-        }
-        return FluidUtil.getFluidHandler(stack.copyWithCount(1))
-                .map(handler -> handler.fill(HbmFluids.toNeoStack(fluid, Math.max(1, this.outputTank.capacity())),
-                        IFluidHandler.FluidAction.SIMULATE) > 0)
-                .orElse(false);
+        return HbmFluidContainerTransfer.canFillFromTank(stack, this.outputTank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

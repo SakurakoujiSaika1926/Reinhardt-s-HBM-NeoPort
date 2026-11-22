@@ -115,7 +115,7 @@ public class ExposureChamberBlock extends LargeMachineBlock implements EntityBlo
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return false;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(context)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, context)) {
             return false;
         }
         return canPlaceOldFootprintAt(level, corePos, facing, context);
@@ -131,7 +131,7 @@ public class ExposureChamberBlock extends LargeMachineBlock implements EntityBlo
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }
@@ -181,7 +181,7 @@ public class ExposureChamberBlock extends LargeMachineBlock implements EntityBlo
         }
     }
 
-    private static List<BlockPos> oldFootprintPositions(BlockPos corePos, Direction facing) {
+    public static List<BlockPos> occupiedPositions(BlockPos corePos, Direction facing) {
         Set<BlockPos> authoredOffsets = new LinkedHashSet<>();
         addSouthFill(authoredOffsets, BlockPos.ZERO, new int[]{4, 0, 2, 2, 2, 2});
         addSouthFill(authoredOffsets, BlockPos.ZERO, new int[]{3, 0, 0, 0, -3, 8});
@@ -202,6 +202,10 @@ public class ExposureChamberBlock extends LargeMachineBlock implements EntityBlo
             positions.add(corePos.offset(mapExposureChamberOffset(facing, offset)).immutable());
         }
         return List.copyOf(positions);
+    }
+
+    private static List<BlockPos> oldFootprintPositions(BlockPos corePos, Direction facing) {
+        return occupiedPositions(corePos, facing);
     }
 
     private static void addSouthFill(Set<BlockPos> offsets, BlockPos origin, int[] dim) {

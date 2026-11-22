@@ -1,4 +1,4 @@
-﻿{
+{
     "type":  "reinhardtshbm:electrolyzer_metal",
     "group":  "electrolyzer_bedrock_ore",
     "ingredient":  {
@@ -29,7 +29,8 @@
                                               "minecraft:custom_data":  {
                                                                             "grade":  "crumbs",
                                                                             "type":  "heavy"
-                                                                        }
+                                                                        },
+                                              "minecraft:custom_model_data": 79
                                           }
                        }
                    ]

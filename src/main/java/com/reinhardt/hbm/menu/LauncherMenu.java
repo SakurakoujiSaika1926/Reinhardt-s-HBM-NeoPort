@@ -81,9 +81,9 @@ public final class LauncherMenu extends AbstractContainerMenu {
         } else if (BatteryPackItem.isBattery(source)) moved = moveItemStackTo(source, 2, 3, false);
         else if (launcher.validMissile(source)) moved = moveItemStackTo(source, 0, 1, false);
         else if (itemIs(source, "fluid_barrel_infinite")) moved = moveItemStackTo(source, 3, 4, false) || moveItemStackTo(source, 5, 6, false);
-        else if (HbmFluidContainerTransfer.canDrainIntoTank(source, launcher.fuelTank(), f -> f == launcher.fuelTank().type(), out -> true))
+        else if (HbmFluidContainerTransfer.canInsertIntoInputSlot(source, launcher.fuelTank(), f -> f == launcher.fuelTank().type(), out -> true))
             moved = moveItemStackTo(source, 3, 4, false);
-        else if (HbmFluidContainerTransfer.canDrainIntoTank(source, launcher.oxidizerTank(), f -> f == launcher.oxidizerTank().type(), out -> true))
+        else if (HbmFluidContainerTransfer.canInsertIntoInputSlot(source, launcher.oxidizerTank(), f -> f == launcher.oxidizerTank().type(), out -> true))
             moved = moveItemStackTo(source, 5, 6, false);
         else moved = LauncherBlockEntity.isDesignator(source) && moveItemStackTo(source, 1, 2, false);
         if (!moved) return ItemStack.EMPTY;
@@ -145,7 +145,7 @@ public final class LauncherMenu extends AbstractContainerMenu {
 
         private static boolean acceptsFluidContainer(ItemStack stack, com.reinhardt.hbm.fluid.HbmFluidTank tank) {
             return itemIs(stack, "fluid_barrel_infinite")
-                    || HbmFluidContainerTransfer.canDrainIntoTank(stack, tank,
+                    || HbmFluidContainerTransfer.canInsertIntoInputSlot(stack, tank,
                     fluid -> fluid == tank.type(), output -> true);
         }
     }

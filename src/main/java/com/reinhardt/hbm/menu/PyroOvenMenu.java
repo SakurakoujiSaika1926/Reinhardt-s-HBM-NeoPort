@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.PyroOvenMachineBlockEntity;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmMenus;
@@ -31,17 +31,17 @@ public final class PyroOvenMenu extends AbstractContainerMenu {
 
     public PyroOvenMenu(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, playerInventory, getContainer(playerInventory, buffer.readBlockPos()),
-                new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new SimpleContainerData(PyroOvenMachineBlockEntity.DATA_COUNT));
     }
 
-    public PyroOvenMenu(int containerId, Inventory playerInventory, LegacyMachineBlockEntity machine) {
+    public PyroOvenMenu(int containerId, Inventory playerInventory, PyroOvenMachineBlockEntity machine) {
         this(containerId, playerInventory, machine, machine.menuData());
     }
 
     private PyroOvenMenu(int containerId, Inventory playerInventory, Container container, ContainerData data) {
         super(HbmMenus.PYRO_OVEN.get(), containerId);
         checkContainerSize(container, MACHINE_SLOT_COUNT);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, PyroOvenMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
 
@@ -157,7 +157,7 @@ public final class PyroOvenMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
-        return blockEntity instanceof LegacyMachineBlockEntity machine ? machine : new SimpleContainer(MACHINE_SLOT_COUNT);
+        return blockEntity instanceof PyroOvenMachineBlockEntity machine ? machine : new SimpleContainer(MACHINE_SLOT_COUNT);
     }
 
     private static final class ValidatedSlot extends Slot {

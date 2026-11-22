@@ -16,10 +16,14 @@
                    "#c:ores/gold",
                    "#c:ores/hematite",
                    "#c:ores/iron",
+    "#c:ores/iodine",
                    "#c:ores/lead",
+    "#c:ores/lanthanium",
     "#c:ores/lignite",
     "#c:ores/lithium",
     "#c:ores/malachite",
+    "#c:ores/nickel",
+    "#c:ores/niobium",
     "#c:ores/neodymium",
     "#c:ores/niter",
     "#c:ores/plutonium",
@@ -30,6 +34,7 @@
                    "#c:ores/titanium",
                    "#c:ores/tungsten",
                    "#c:ores/uranium",
-                   "#c:ores/zirconium"
+                   "#c:ores/zirconium",
+                   "#c:ores/zinc"
                ]
 }

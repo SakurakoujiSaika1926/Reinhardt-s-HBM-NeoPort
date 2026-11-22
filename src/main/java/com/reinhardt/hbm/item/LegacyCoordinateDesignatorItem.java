@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.registry.HbmSoundEvents;
+import com.reinhardt.hbm.registry.HbmBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -28,6 +29,13 @@ public final class LegacyCoordinateDesignatorItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         ItemStack stack = context.getItemInHand();
+        // All three old LaunchPad block variants deliberately rejected this
+        // interaction so their own block activation could run.
+        if (context.getLevel().getBlockState(context.getClickedPos()).is(HbmBlocks.LAUNCH_PAD.get())
+                || context.getLevel().getBlockState(context.getClickedPos()).is(HbmBlocks.LAUNCH_PAD_LARGE.get())
+                || context.getLevel().getBlockState(context.getClickedPos()).is(HbmBlocks.LAUNCH_PAD_RUSTED.get())) {
+            return InteractionResult.PASS;
+        }
         if (!context.getLevel().isClientSide) {
             BlockPos target = context.getClickedPos();
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

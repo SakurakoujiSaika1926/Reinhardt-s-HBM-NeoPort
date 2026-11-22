@@ -7,6 +7,8 @@ import com.reinhardt.hbm.menu.CentrifugeMenu;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.CentrifugeRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
@@ -313,8 +315,8 @@ public class CentrifugeBlockEntity extends BlockEntity implements PowerEndpoint,
         this.power = BatteryPackItem.dischargeIntoMachine(this.items.get(BATTERY_SLOT), this.power, MAX_POWER);
         updateUpgrades();
 
-        Optional<RecipeHolder<CentrifugeRecipe>> holder = recipeFor(this.items.get(INPUT_SLOT));
-        if (holder.isEmpty() || !canProcess(holder.get().value())) {
+        Optional<CentrifugeRecipe> recipeResult = recipeFor(this.items.get(INPUT_SLOT));
+        if (recipeResult.isEmpty() || !canProcess(recipeResult.get())) {
             this.progress = 0;
             setLit(false);
             return;
@@ -331,18 +333,27 @@ public class CentrifugeBlockEntity extends BlockEntity implements PowerEndpoint,
         setLit(true);
 
         if (this.progress >= BASE_PROCESSING_SPEED) {
-            finishRecipe(holder.get().value());
+            finishRecipe(recipeResult.get());
             this.progress = 0;
             this.completedCycles++;
         }
         setChanged();
     }
 
-    private Optional<RecipeHolder<CentrifugeRecipe>> recipeFor(ItemStack stack) {
+    private Optional<CentrifugeRecipe> recipeFor(ItemStack stack) {
         if (this.level == null || stack.isEmpty()) {
             return Optional.empty();
         }
-        return this.level.getRecipeManager().getRecipeFor(HbmRecipeTypes.CENTRIFUGE.get(), new CentrifugeRecipe.Input(stack), this.level);
+        Optional<CentrifugeRecipe> legacy = LegacyBedrockOreProcessing.centrifuge(stack);
+        if (legacy.isPresent()) {
+            return legacy;
+        }
+        Optional<CentrifugeRecipe> celestial = CelestialBedrockOreProcessing.centrifuge(stack);
+        if (celestial.isPresent()) {
+            return celestial;
+        }
+        return this.level.getRecipeManager().getRecipeFor(HbmRecipeTypes.CENTRIFUGE.get(), new CentrifugeRecipe.Input(stack), this.level)
+                .map(RecipeHolder::value);
     }
 
     private boolean canProcess(CentrifugeRecipe recipe) {
@@ -351,31 +362,46 @@ public class CentrifugeBlockEntity extends BlockEntity implements PowerEndpoint,
     }
 
     private boolean canFitOutputs(List<ItemStack> results) {
+        List<ItemStack> simulatedOutputs = new ArrayList<>(OUTPUT_END - OUTPUT_START);
+        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
+            simulatedOutputs.add(this.items.get(slot).copy());
+        }
+
         for (ItemStack result : results) {
-            if (!canFitOutput(result)) {
+            if (result.isEmpty()) {
+                continue;
+            }
+
+            ItemStack remaining = result.copy();
+            for (ItemStack output : simulatedOutputs) {
+                if (!ItemStack.isSameItemSameComponents(output, remaining)) {
+                    continue;
+                }
+                int moved = Math.min(remaining.getCount(), output.getMaxStackSize() - output.getCount());
+                if (moved > 0) {
+                    output.grow(moved);
+                    remaining.shrink(moved);
+                }
+                if (remaining.isEmpty()) {
+                    break;
+                }
+            }
+
+            for (int slot = 0; slot < simulatedOutputs.size() && !remaining.isEmpty(); slot++) {
+                if (!simulatedOutputs.get(slot).isEmpty()) {
+                    continue;
+                }
+                int moved = Math.min(remaining.getCount(), remaining.getMaxStackSize());
+                simulatedOutputs.set(slot, remaining.copyWithCount(moved));
+                remaining.shrink(moved);
+            }
+
+            if (!remaining.isEmpty()) {
                 return false;
             }
         }
-        return true;
-    }
 
-    private boolean canFitOutput(ItemStack result) {
-        if (result.isEmpty()) {
-            return true;
-        }
-        int remaining = result.getCount();
-        for (int slot = OUTPUT_START; slot < OUTPUT_END; slot++) {
-            ItemStack output = this.items.get(slot);
-            if (output.isEmpty()) {
-                remaining -= result.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameComponents(output, result)) {
-                remaining -= output.getMaxStackSize() - output.getCount();
-            }
-            if (remaining <= 0) {
-                return true;
-            }
-        }
-        return false;
+        return true;
     }
 
     private void finishRecipe(CentrifugeRecipe recipe) {

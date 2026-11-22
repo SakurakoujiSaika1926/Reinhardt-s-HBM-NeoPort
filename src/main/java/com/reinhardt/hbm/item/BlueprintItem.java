@@ -39,6 +39,7 @@ public class BlueprintItem extends Item {
             "discover..stone",
             "discover.radgen",
             "528.arty",
+            "528.aluminium",
             "528.bmg",
             "528.chip",
             "528.chip_bismoid",
@@ -51,6 +52,7 @@ public class BlueprintItem extends Item {
             "528.plastic",
             "528.rubber",
             "528.soyuz",
+            "528.stainless",
             "528.steel",
             "528.strontium",
             "528.tcalloy"

@@ -8,7 +8,13 @@
   ],
   "key": {
     "A": {
-      "item": "reinhardtshbm:bedrock_ore_fragment_titanium"
+      "type": "neoforge:components",
+      "items": ["reinhardtshbm:ore_byproduct"],
+      "components": {
+        "minecraft:custom_data": {
+          "byproduct_type": "titanium"
+        }
+      }
     }
   },
   "result": {

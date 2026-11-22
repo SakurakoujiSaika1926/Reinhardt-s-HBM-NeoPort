@@ -2,7 +2,7 @@ package com.reinhardt.hbm.client.screen;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.client.screen.widget.SearchEditBox;
-import com.reinhardt.hbm.menu.FusionMachineMenu;
+import com.reinhardt.hbm.menu.FusionTorusMenu;
 import com.reinhardt.hbm.recipe.FusionRecipe;
 import com.reinhardt.hbm.util.HbmFluidTooltip;
 import net.minecraft.ChatFormatting;
@@ -32,8 +32,8 @@ public final class FusionRecipeSelectorScreen extends Screen {
     private static final int IMAGE_HEIGHT = 132;
     private static final int RECIPES_PER_PAGE = 40;
 
-    private final FusionMachineScreen previousScreen;
-    private final FusionMachineMenu menu;
+    private final FusionTorusScreen previousScreen;
+    private final FusionTorusMenu menu;
     private final List<RecipeHolder<FusionRecipe>> allRecipes;
     private final List<RecipeHolder<FusionRecipe>> recipes = new ArrayList<>();
 
@@ -46,7 +46,7 @@ public final class FusionRecipeSelectorScreen extends Screen {
     private int pageCount;
     private boolean selectionChanged;
 
-    public FusionRecipeSelectorScreen(FusionMachineScreen previousScreen, FusionMachineMenu menu) {
+    public FusionRecipeSelectorScreen(FusionTorusScreen previousScreen, FusionTorusMenu menu) {
         super(Component.translatable("container.reinhardtshbm.fusion_torus.recipe_selector"));
         this.previousScreen = previousScreen;
         this.menu = menu;

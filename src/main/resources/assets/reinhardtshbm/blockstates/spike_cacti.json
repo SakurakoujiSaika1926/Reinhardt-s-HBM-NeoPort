@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "kind=cact": { "model": "reinhardtshbm:block/spike_cacti_cact" },
+    "kind=bush": { "model": "reinhardtshbm:block/spike_cacti_bush" },
+    "kind=flower": { "model": "reinhardtshbm:block/spike_cacti_flower" }
+  }
+}

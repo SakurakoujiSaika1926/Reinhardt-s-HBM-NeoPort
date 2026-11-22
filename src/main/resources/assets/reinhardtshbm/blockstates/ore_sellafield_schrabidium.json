@@ -1,10 +1,144 @@
-﻿{
+{
   "variants": {
-    "": [
-      { "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0" },
-      { "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1" },
-      { "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2" },
-      { "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3" }
+    "fallout_level=0": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=1": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=2": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=3": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=4": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=5": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=6": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=7": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=8": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
+    ],
+    "fallout_level=9": [
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_0"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_1"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_2"
+      },
+      {
+        "model": "reinhardtshbm:block/ore_sellafield_schrabidium_3"
+      }
     ]
   }
 }

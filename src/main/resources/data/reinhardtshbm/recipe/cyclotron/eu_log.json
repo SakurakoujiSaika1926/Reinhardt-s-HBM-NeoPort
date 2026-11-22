@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:cyclotron",
+  "group": "cyclotron",
+  "particle": { "item": "reinhardtshbm:block_euphemium" },
+  "input": { "item": "reinhardtshbm:bf_log" },
+  "output": { "id": "reinhardtshbm:eu_log" },
+  "antimatter": 0
+}

@@ -1,0 +1,7 @@
+{
+  "type": "reinhardtshbm:press",
+  "group": "press.plate",
+  "stamp": "plate",
+  "ingredient": { "tag": "c:ingots/stainless_steel" },
+  "result": { "id": "reinhardtshbm:plate_stainless" }
+}

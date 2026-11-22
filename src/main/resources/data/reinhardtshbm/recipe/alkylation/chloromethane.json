@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:alkylation",
+  "group": "alkylation.chloromethane",
+  "input": { "fluid": "chloromethane", "amount": 100 },
+  "reagent": { "fluid": "none", "amount": 0 },
+  "output1": { "fluid": "unsaturateds", "amount": 75 },
+  "output2": { "fluid": "chlorine", "amount": 25 },
+  "power": 4000
+}

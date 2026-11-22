@@ -29,7 +29,8 @@
         "minecraft:custom_data": {
           "grade": "crumbs",
           "type": "crystal"
-        }
+        },
+        "minecraft:custom_model_data": 83
       }
     }
   ]

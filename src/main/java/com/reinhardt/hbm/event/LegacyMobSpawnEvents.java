@@ -301,7 +301,7 @@ public final class LegacyMobSpawnEvents {
         // BossSpawnHandler called doSpecialSpawn only after spawnEntityInWorld.
         // That old event reached PollutionHandler.decorateMob, but no other
         // direct HBM spawn path did.
-        PollutionEvents.onLegacySpecialSpawn(mob, level);
+        PollutionEvents.onPollutionSpecialSpawn(mob, level);
     }
 
     private static Vec3 rotateAroundYOld(Vec3 vector, float angle) {

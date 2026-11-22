@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:electrolyzer_fluid",
+  "input": { "fluid": "brine", "amount": 400 },
+  "output1": { "fluid": "hydrogen", "amount": 200 },
+  "output2": { "fluid": "oxygen", "amount": 200 },
+  "duration": 40,
+  "byproducts": [ { "id": "reinhardtshbm:powder_sodium", "count": 2 } ]
+}

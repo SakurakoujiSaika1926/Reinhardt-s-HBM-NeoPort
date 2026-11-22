@@ -1,0 +1,18 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.strawberryicecream",
+  "duration": 150,
+  "power": 100,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:butter" }, "count": 2 },
+    { "ingredient": { "item": "minecraft:packed_ice" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:strawberry" }, "count": 4 }
+  ],
+  "input_fluids": [
+    { "fluid": "cream", "amount": 1000 }
+  ],
+  "output_items": [
+    { "id": "reinhardtshbm:s_cream", "count": 4 }
+  ],
+  "output_fluids": []
+}

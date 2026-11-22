@@ -142,14 +142,14 @@ public class MiningLaserBlock extends LegacyDirectionalBlock implements EntityBl
     }
 
     public static boolean canPlaceAt(LevelReader level, BlockPos corePos, BlockPlaceContext context) {
-        if (!level.getBlockState(corePos).canBeReplaced(context)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, context)) {
             return false;
         }
         for (BlockPos pos : MiningLaserBlockEntity.multiblockPositions(corePos)) {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }

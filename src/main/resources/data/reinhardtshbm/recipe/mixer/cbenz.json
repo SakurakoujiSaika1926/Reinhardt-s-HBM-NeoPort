@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.cbenz",
+  "output": { "fluid": "cbenz", "amount": 250 },
+  "duration": 20,
+  "input1": { "fluid": "radiosolvent", "amount": 500 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:leaf_pet" }, "count": 32 }
+}

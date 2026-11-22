@@ -1,0 +1,19 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.nmass",
+  "duration": 250,
+  "power": 10000,
+  "input_items": [
+    { "ingredient": { "item": "reinhardtshbm:pellet_charged" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:ingot_euphemium" }, "count": 1 }
+  ],
+  "input_fluids": [
+    { "fluid": "schrabidic", "amount": 650 },
+    { "fluid": "iongel", "amount": 800 }
+  ],
+  "output_items": [],
+  "output_fluids": [
+    { "fluid": "nmass", "amount": 1000 },
+    { "fluid": "wastegas", "amount": 2000 }
+  ]
+}

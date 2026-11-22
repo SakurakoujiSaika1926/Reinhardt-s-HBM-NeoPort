@@ -62,6 +62,9 @@ public class CyclotronMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= this.slots.size()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack moved = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (!slot.hasItem()) {
@@ -72,7 +75,6 @@ public class CyclotronMenu extends AbstractContainerMenu {
 
         if (index >= CyclotronBlockEntity.OUTPUT_A_SLOT && index <= CyclotronBlockEntity.OUTPUT_C_SLOT) {
             if (!moveItemStackTo(stack, PLAYER_INVENTORY_START, HOTBAR_END, true)) return ItemStack.EMPTY;
-            slot.onTake(player, stack);
         } else if (index < MACHINE_SLOT_COUNT) {
             if (!moveItemStackTo(stack, PLAYER_INVENTORY_START, HOTBAR_END, true)) return ItemStack.EMPTY;
         } else if (BatteryPackItem.isBattery(stack)) {
@@ -93,6 +95,9 @@ public class CyclotronMenu extends AbstractContainerMenu {
             slot.setByPlayer(ItemStack.EMPTY);
         } else {
             slot.setChanged();
+        }
+        if (index >= CyclotronBlockEntity.OUTPUT_A_SLOT && index <= CyclotronBlockEntity.OUTPUT_C_SLOT) {
+            slot.onTake(player, moved);
         }
         return moved;
     }

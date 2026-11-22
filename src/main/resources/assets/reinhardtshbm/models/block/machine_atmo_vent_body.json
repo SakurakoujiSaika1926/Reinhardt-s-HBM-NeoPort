@@ -1,0 +1,6 @@
+{
+  "parent": "reinhardtshbm:block/machine_atmo_vent_world",
+  "visibility": {
+    "Fan_Cylinder.001": false
+  }
+}

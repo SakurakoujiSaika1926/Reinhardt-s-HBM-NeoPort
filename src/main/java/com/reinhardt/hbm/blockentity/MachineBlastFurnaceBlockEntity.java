@@ -15,7 +15,7 @@ import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import com.reinhardt.hbm.util.HbmFluidContainerTransfer;
-import com.reinhardt.hbm.util.LegacyFurnaceFuels;
+import com.reinhardt.hbm.util.FurnaceFuelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -68,7 +68,7 @@ public class MachineBlastFurnaceBlockEntity extends BlockEntity implements Machi
     public static final int FUEL_COAL = 200 * 8;
     public static final int FUEL_RATE = 200 * 4;
     public static final int MAX_FUEL = FUEL_COAL * 24;
-    public static final int FLUE_GAS_PER_TICK = 8;
+    public static final int FLUE_GAS_PER_OPERATION = 100;
     private static final int OUTPUT_PER_PORT = 1_000;
 
     private static final int[] ACCESSIBLE_SLOTS = {
@@ -191,9 +191,9 @@ public class MachineBlastFurnaceBlockEntity extends BlockEntity implements Machi
                 return recipe.power();
             }
         }
-        int legacyOverride = LegacyFurnaceFuels.burnTime(stack);
-        if (legacyOverride > 0) {
-            return legacyOverride;
+        int hbmOverride = FurnaceFuelValues.burnTime(stack);
+        if (hbmOverride > 0) {
+            return hbmOverride;
         }
         // The 1.7.10 blast furnace delegated to TileEntityFurnace#getItemBurnTime,
         // which accepted vanilla and other mods' registered furnace fuels as well.
@@ -674,7 +674,7 @@ public class MachineBlastFurnaceBlockEntity extends BlockEntity implements Machi
                 finishProcessing(match.get());
                 this.progress = 0.0F;
                 this.fuel = Math.max(0, this.fuel - FUEL_RATE);
-                int generatedFlue = (int) (FLUE_GAS_PER_TICK * (match.get().duration() / this.speed));
+                int generatedFlue = FLUE_GAS_PER_OPERATION;
                 int accepted = this.flueTank.fill(flue(), generatedFlue, false);
                 int overflow = generatedFlue - accepted;
                 if (overflow > 0) {
@@ -914,8 +914,7 @@ public class MachineBlastFurnaceBlockEntity extends BlockEntity implements Machi
     }
 
     private boolean isDrainableAirblastContainer(ItemStack stack) {
-        return !stack.isEmpty()
-                && HbmFluidContainerTransfer.canDrainIntoTank(
+        return HbmFluidContainerTransfer.canInsertIntoInputSlot(
                 stack,
                 this.airblastTank,
                 fluid -> fluid == airblast(),
@@ -924,12 +923,7 @@ public class MachineBlastFurnaceBlockEntity extends BlockEntity implements Machi
     }
 
     private boolean isFillableFlueContainer(ItemStack stack) {
-        return !stack.isEmpty()
-                && HbmFluidContainerTransfer.canFillFromTank(
-                stack,
-                this.flueTank,
-                output -> canPlaceOutput(OUTPUT_CONTAINER_RESULT_SLOT, output)
-        );
+        return HbmFluidContainerTransfer.canFillFromTank(stack, this.flueTank);
     }
 
     private boolean canPlaceOutput(int slot, ItemStack stack) {

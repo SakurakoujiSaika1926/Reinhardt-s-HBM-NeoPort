@@ -795,6 +795,7 @@ jackt2
 jetpack_boost
 jetpack_break
 jetpack_fly
+jetpack_modular
 jetpack_tank
 jetpack_vector
 key

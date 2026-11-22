@@ -51,6 +51,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -72,6 +73,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -366,22 +368,114 @@ public final class RadiationEvents {
 
     @SubscribeEvent
     public static void onLivingHurt(LivingIncomingDamageEvent event) {
-        if (!event.getEntity().level().isClientSide && event.getEntity() instanceof Player player) {
+        if (event.getEntity().level().isClientSide) {
+            return;
+        }
+
+        if (event.getEntity() instanceof Player player) {
             // Nuclear damage is first stripped of third-party reductions at
             // LOWEST priority, then this exact HBM protection chain is replayed
             // once by NuclearTrueDamageEvents.
             if (!event.getSource().is(HbmDamageTypes.NUCLEAR_BLAST)) {
                 applyHbmDamageProtection(player, event);
             }
+        } else {
+            // The old DamageResistanceHandler applied set resistance to any
+            // living entity wearing the complete suit, not only players.
+            applySchrabidiumDamageResistance(event.getEntity(), event);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
+        if (event.getEntity().level().isClientSide
+                || event.getSource().is(HbmDamageTypes.NUCLEAR_BLAST)) {
+            return;
+        }
+
+        Resistance resistance = schrabidiumDamageResistance(event.getEntity(), event.getSource());
+        if (resistance != null) {
+            event.setNewDamage(applyDamageResistance(event.getNewDamage(), resistance));
         }
     }
 
     public static void applyHbmDamageProtection(Player player, LivingIncomingDamageEvent event) {
+        applySchrabidiumDamageResistance(player, event);
         applyRpaDamageResistance(player, event);
         HbmPlayerShield.absorb(player, event);
         applyArmorModDamage(player, event);
         applyArmorInsertDamage(player, event);
         applyLegacyArmorCombatHooks(player, event);
+    }
+
+    /**
+     * 1.7.10 DamageResistanceHandler values for a complete Schrabidium-326
+     * armor set: physical hits receive 10 DT / 65% DR; other blockable damage
+     * receives 5 DT / 50% DR. IncomingDamage mirrors the old attack-event
+     * cancellation, while LivingDamageEvent.Pre applies resistance after
+     * vanilla armor and potion reductions, as the old LivingHurtEvent did.
+     * Dedicated Sedna paths already apply these values with per-ammo
+     * penetration, so they must not be reduced a second time here.
+     */
+    private static void applySchrabidiumDamageResistance(
+            LivingEntity living,
+            LivingIncomingDamageEvent event
+    ) {
+        DamageSource source = event.getSource();
+        Resistance resistance = schrabidiumDamageResistance(living, source);
+        if (resistance == null) {
+            return;
+        }
+
+        // 1.7.10 cancelled the attack event when DT covered the incoming hit.
+        // Nuclear damage has its own true-damage pipeline and keeps its prior
+        // single-pass HBM protection calculation here.
+        if (source.is(HbmDamageTypes.NUCLEAR_BLAST)) {
+            event.setAmount(applyDamageResistance(event.getAmount(), resistance));
+            return;
+        }
+
+        if (resistance.threshold() >= event.getAmount()) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static Resistance schrabidiumDamageResistance(LivingEntity living, DamageSource source) {
+        if (!"schrabidium".equals(ArmorFSBItem.fullSetGroup(living))
+                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || source.is(HbmDamageTypes.SEDNA_PHYSICAL)
+                || source.is(HbmDamageTypes.SEDNA_EXPLOSIVE)
+                || source.is(HbmDamageTypes.SEDNA_FIRE)
+                || source.is(HbmDamageTypes.TAU)) {
+            return null;
+        }
+
+        boolean physical = !source.is(DamageTypeTags.IS_EXPLOSION)
+                && !source.is(DamageTypeTags.IS_FIRE)
+                && !isLegacyEnergyDamage(source)
+                && (source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.is(DamageTypes.CACTUS)
+                || source.getEntity() != null);
+        if (!physical && source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+            return null;
+        }
+
+        return physical ? new Resistance(10.0F, 0.65F) : new Resistance(5.0F, 0.50F);
+    }
+
+    private static float applyDamageResistance(float amount, Resistance resistance) {
+        if (resistance.threshold() >= amount) {
+            return 0.0F;
+        }
+        return (amount - resistance.threshold()) * (1.0F - resistance.fraction());
+    }
+
+    private static boolean isLegacyEnergyDamage(DamageSource source) {
+        return source.is(HbmDamageTypes.LASER)
+                || source.is(HbmDamageTypes.ELECTRICITY)
+                || source.is(HbmDamageTypes.ELECTRIC)
+                || source.is(HbmDamageTypes.MICROWAVE)
+                || source.is(HbmDamageTypes.TAU);
     }
 
     /**
@@ -777,17 +871,17 @@ public final class RadiationEvents {
     /** HbmLivingProps oil timer used by sprayed flammable liquids. */
     private static void tickLegacyOil(LivingEntity living) {
         net.minecraft.nbt.CompoundTag data = living.getPersistentData();
-        int oil = data.getInt(com.reinhardt.hbm.entity.LegacyMistEntity.OIL_TICKS_TAG);
+        int oil = data.getInt(com.reinhardt.hbm.entity.MistEntity.OIL_TICKS_TAG);
         if (oil <= 0) {
             return;
         }
         if (living.isOnFire()) {
-            data.remove(com.reinhardt.hbm.entity.LegacyMistEntity.OIL_TICKS_TAG);
+            data.remove(com.reinhardt.hbm.entity.MistEntity.OIL_TICKS_TAG);
             living.level().explode(null, living.getX(), living.getY() + living.getBbHeight() * 0.5D,
                     living.getZ(), 3.0F, false, Level.ExplosionInteraction.TNT);
             return;
         }
-        data.putInt(com.reinhardt.hbm.entity.LegacyMistEntity.OIL_TICKS_TAG, oil - 1);
+        data.putInt(com.reinhardt.hbm.entity.MistEntity.OIL_TICKS_TAG, oil - 1);
         if (living.tickCount % 5 == 0 && living.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
                     living.getX(), living.getY() + living.getBbHeight() * 0.5D, living.getZ(),
@@ -1230,7 +1324,7 @@ public final class RadiationEvents {
     private static InventoryHazardResult summarizeInventoryHazards(InventoryHazardSnapshot snapshot) {
         if (snapshot.stacks().isEmpty()) {
             return new InventoryHazardResult(snapshot.entityTick(), snapshot.inventoryHash(),
-                    0.0D, 0.0D, 0, 0, List.of(), List.of());
+                    0.0D, 0.0D, 0.0D, 0, 0, List.of(), List.of());
         }
         boolean hasReacher = false;
         for (ItemStack stack : snapshot.stacks()) {
@@ -1241,6 +1335,7 @@ public final class RadiationEvents {
         }
 
         double radiationDose = 0.0D;
+        double neutronDose = 0.0D;
         double digammaDose = 0.0D;
         int burnSeconds = 0;
         int blindnessTicks = 0;
@@ -1256,6 +1351,9 @@ public final class RadiationEvents {
                         radiation = snapshot.enable528Mode() ? radiation / 49.0D : squirt(radiation);
                     }
                     radiationDose += radiation * HbmRadiationConstants.HAZARD_RATE_TICKS;
+                }
+                if (hazards.neutron() > 0.0D) {
+                    neutronDose += hazards.neutron() / 20.0D * HbmRadiationConstants.HAZARD_RATE_TICKS;
                 }
                 if (hazards.digamma() > 0.0D) {
                     digammaDose += hazards.digamma() / 20.0D * HbmRadiationConstants.HAZARD_RATE_TICKS;
@@ -1304,7 +1402,7 @@ public final class RadiationEvents {
             }
         }
         return new InventoryHazardResult(snapshot.entityTick(), snapshot.inventoryHash(),
-                radiationDose, digammaDose, burnSeconds, blindnessTicks,
+                radiationDose, neutronDose, digammaDose, burnSeconds, blindnessTicks,
                 List.copyOf(respiratoryHazards), List.copyOf(toxicLevels));
     }
 
@@ -1315,6 +1413,11 @@ public final class RadiationEvents {
         }
         if (result.radiationDose() > 0.0D) {
             contaminateRadiation(living, data, result.radiationDose());
+        }
+        if (result.neutronDose() > 0.0D && canReceiveDose(living)) {
+            double neutron = result.neutronDose() * HbmArmorProtection.radiationMultiplier(living);
+            data.setNeutron(data.getNeutron() + (float) neutron);
+            data.addEnvironmentRadiation((float) (neutron * 10.0D));
         }
         if (result.digammaDose() > 0.0D && canReceiveDose(living) && !living.hasEffect(HbmMobEffects.STABILITY)) {
             data.addDigamma((float) result.digammaDose());
@@ -1339,15 +1442,16 @@ public final class RadiationEvents {
     }
 
     private record InventoryHazardResult(int entityTick, int inventoryHash, double radiationDose,
-                                         double digammaDose, int burnSeconds, int blindnessTicks,
+                                         double neutronDose, double digammaDose, int burnSeconds, int blindnessTicks,
                                          List<RespiratoryHazardEntry> respiratoryHazards,
                                          List<Integer> toxicLevels) {
         private static final InventoryHazardResult EMPTY =
-                new InventoryHazardResult(0, UNKNOWN_INVENTORY_HAZARD_HASH, 0.0D, 0.0D, 0, 0,
+                new InventoryHazardResult(0, UNKNOWN_INVENTORY_HAZARD_HASH, 0.0D, 0.0D, 0.0D, 0, 0,
                         List.of(), List.of());
 
         boolean isEmpty() {
             return radiationDose <= 0.0D
+                    && neutronDose <= 0.0D
                     && digammaDose <= 0.0D
                     && burnSeconds <= 0
                     && blindnessTicks <= 0
@@ -1427,7 +1531,7 @@ public final class RadiationEvents {
 
         boolean hasToxFilter = living instanceof Player && HbmArmorProtection.hasHeadProtection(
                 living, HbmArmorProtection.HazardClass.NERVE_AGENT, 1);
-        boolean hasHazmat = living instanceof Player && HbmArmorProtection.hasLegacyHazmatProtection(living);
+        boolean hasHazmat = living instanceof Player && HbmArmorProtection.hasHazmatProtection(living);
 
         if (!hasToxFilter && !hasHazmat) {
             living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 110, level - 1));
@@ -1595,6 +1699,23 @@ public final class RadiationEvents {
         }
     }
 
+    /**
+     * Applies the legacy ItemSwordAbility radiation dose to a living target.
+     * This follows ContaminationUtil.contaminate(..., CREATIVE, amount):
+     * immune entities, creative/spectator players, and newly joined players
+     * do not receive the dose; armor and Rad-X resistance reduce it.
+     */
+    public static void applyWeaponRadiation(LivingEntity living, float amount) {
+        if (living.level().isClientSide || !living.isAlive() || amount <= 0.0F
+                || isLegacyRadiationImmune(living) || !canReceiveDose(living)) {
+            return;
+        }
+
+        HbmLivingRadiation data = HbmLivingRadiation.get(living);
+        contaminateRadiation(living, data, amount);
+        HbmLivingRadiation.set(living, data);
+    }
+
     private static boolean canReceiveDose(LivingEntity living) {
         return !(living instanceof Player player && (player.isCreative() || player.isSpectator() || player.tickCount < 200));
     }
@@ -1614,6 +1735,8 @@ public final class RadiationEvents {
                 || living instanceof com.reinhardt.hbm.entity.LegacyChopperEntity
                 || living instanceof com.reinhardt.hbm.entity.LegacyWormHeadEntity
                 || living instanceof com.reinhardt.hbm.entity.LegacyWormBodyEntity
+                || living instanceof com.reinhardt.hbm.entity.LegacyMoonCowEntity
+                || living instanceof com.reinhardt.hbm.entity.LegacyTankbotEntity
                 || living instanceof com.reinhardt.hbm.entity.LegacyQuackosEntity
                 || living instanceof MushroomCow
                 || living instanceof Zombie

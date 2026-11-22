@@ -184,7 +184,7 @@ public class GasTurbineBlock extends Block implements EntityBlock {
             if (pos.equals(corePos)) {
                 continue;
             }
-            if (!context.getLevel().getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(context.getLevel(), pos, context)) {
                 return false;
             }
         }
@@ -200,14 +200,14 @@ public class GasTurbineBlock extends Block implements EntityBlock {
         if (!level.getWorldBorder().isWithinBounds(corePos)) {
             return false;
         }
-        if (!level.getBlockState(corePos).canBeReplaced(context)) {
+        if (!LargeMachineBlock.canReplaceForMachinePlacement(level, corePos, context)) {
             return false;
         }
         for (BlockPos pos : oldTurbinePositions(corePos, facing)) {
             if (pos.equals(clickedPos) || pos.equals(corePos)) {
                 continue;
             }
-            if (!level.getBlockState(pos).canBeReplaced(context)) {
+            if (!LargeMachineBlock.canReplaceForMachinePlacement(level, pos, context)) {
                 return false;
             }
         }

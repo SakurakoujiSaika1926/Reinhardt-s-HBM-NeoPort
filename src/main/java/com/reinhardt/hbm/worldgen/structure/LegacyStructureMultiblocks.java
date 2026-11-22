@@ -17,8 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Exact legacy structure support for the only 1.7.10 BlockDummyable families
- * that are actually present in shipped HBM structure NBT files.
+ * Exact legacy structure support for the 1.7.10 BlockDummyable families
+ * present in shipped HBM and HBM Space structure NBT files.
  *
  * <p>The old template format stores every occupied position as the original
  * block, with metadata 0-11 forming a chain back to a 12-15 core.  It does
@@ -32,11 +32,27 @@ final class LegacyStructureMultiblocks {
 
     enum Kind {
         NONE(""),
+        LANTERN("reinhardtshbm:lantern"),
         FLUID_TANK("reinhardtshbm:machine_fluidtank"),
         ROTARY_FURNACE("reinhardtshbm:machine_rotary_furnace"),
+        INDUSTRIAL_CHIMNEY("reinhardtshbm:chimney_industrial"),
+        CATALYTIC_CRACKER("reinhardtshbm:machine_catalytic_cracker"),
+        LEVIATHAN_TURBINE("reinhardtshbm:machine_chungus"),
+        POWERED_CONDENSER("reinhardtshbm:machine_condenser_powered"),
+        HEPHAESTUS("reinhardtshbm:machine_hephaestus"),
+        INDUSTRIAL_BOILER("reinhardtshbm:machine_industrial_boiler"),
+        LARGE_TURBINE("reinhardtshbm:machine_large_turbine"),
+        PA_RFC("reinhardtshbm:pa_rfc"),
+        RUSTED_LAUNCH_PAD("reinhardtshbm:launch_pad_rusted"),
         HOWARD_DAMAGED("reinhardtshbm:turret_howard_damaged"),
         RADIO_TELEX("reinhardtshbm:radio_telex"),
-        VENDING_MACHINE("reinhardtshbm:vending_machine");
+        VENDING_MACHINE("reinhardtshbm:vending_machine"),
+        // These four families occur in the celestial structure NBTs.  Their
+        // 1.7.10 metadata is a BlockDummyable chain, not repeated controllers.
+        SOLAR_PANEL("reinhardtshbm:machine_solar"),
+        STARDAR("reinhardtshbm:machine_stardar"),
+        RADIATOR("reinhardtshbm:machine_radiator"),
+        ATMO_TOWER("reinhardtshbm:machine_atmo_tower");
 
         private final String blockId;
 
@@ -95,6 +111,14 @@ final class LegacyStructureMultiblocks {
             case HOWARD_DAMAGED -> migrateHowardDamaged(legacy);
             case RADIO_TELEX -> migrateRadioTelex(legacy);
             case VENDING_MACHINE -> new CompoundTag();
+            case SOLAR_PANEL, STARDAR, RADIATOR, ATMO_TOWER -> new CompoundTag();
+            // These machines have no structure-specific NBT conversion in
+            // the legacy loader. Preserve their saved core payload verbatim;
+            // the important migration here is reconstructing their exact
+            // saved BlockDummyable topology.
+            case LANTERN, INDUSTRIAL_CHIMNEY, CATALYTIC_CRACKER, LEVIATHAN_TURBINE,
+                    POWERED_CONDENSER, HEPHAESTUS, INDUSTRIAL_BOILER, LARGE_TURBINE,
+                    PA_RFC, RUSTED_LAUNCH_PAD -> legacy.copy();
             case NONE -> throw new IllegalArgumentException("Cannot migrate a non-multiblock structure entry");
         };
     }

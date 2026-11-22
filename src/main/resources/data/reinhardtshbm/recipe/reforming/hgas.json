@@ -1,0 +1,9 @@
+{
+  "type": "reinhardtshbm:reforming",
+  "group": "reforming",
+  "input": { "fluid": "hgas", "amount": 100 },
+  "output1": { "fluid": "aromatics", "amount": 60 },
+  "output2": { "fluid": "chloromethane", "amount": 25 },
+  "output3": { "fluid": "hcl", "amount": 10 },
+  "power": 20000
+}

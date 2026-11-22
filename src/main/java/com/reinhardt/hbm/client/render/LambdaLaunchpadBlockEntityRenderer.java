@@ -1,14 +1,12 @@
 package com.reinhardt.hbm.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.LambdaLaunchpadBlock;
 import com.reinhardt.hbm.block.LargeMachineBlock;
 import com.reinhardt.hbm.blockentity.LambdaLaunchpadBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
@@ -26,8 +24,9 @@ public final class LambdaLaunchpadBlockEntityRenderer
             ReinhardtsHBM.id("textures/models/legacy/launchpad_lambda.png");
     private static final ResourceLocation ROCKET_TEXTURE =
             ReinhardtsHBM.id("textures/models/legacy/lambda_rocket.png");
-    private static final LegacyEntityObjMesh PAD = LegacyEntityObjMesh.load(PAD_OBJ);
-    private static final LegacyEntityObjMesh ROCKET = LegacyEntityObjMesh.load(ROCKET_OBJ);
+    private static final EntityObjMesh PAD = EntityObjMesh.load(PAD_OBJ);
+    private static final EntityObjMesh ROCKET = EntityObjMesh.load(ROCKET_OBJ);
+    private static final StaticMachineVboCache STATIC_MESHES = new StaticMachineVboCache();
 
     public LambdaLaunchpadBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -45,9 +44,6 @@ public final class LambdaLaunchpadBlockEntityRenderer
         boolean renderRocket = launchpad.erecting() || launchpad.erected();
         boolean rocketFixed = launchpad.erected();
 
-        VertexConsumer pad = buffers.getBuffer(RenderType.entityCutoutNoCull(PAD_TEXTURE));
-        VertexConsumer rocket = buffers.getBuffer(RenderType.entityCutoutNoCull(ROCKET_TEXTURE));
-
         pose.pushPose();
         pose.translate(0.5D, 0.0D, 0.5D);
         pose.mulPose(Axis.YP.rotationDegrees(rotation));
@@ -56,61 +52,61 @@ public final class LambdaLaunchpadBlockEntityRenderer
             pose.pushPose();
             pose.translate(0.0D, 2.0D, 0.0D);
             pose.mulPose(Axis.YP.rotationDegrees(-rotation));
-            ROCKET.renderAll(pose, rocket, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            ROCKET.renderCachedAll(STATIC_MESHES, ROCKET_TEXTURE, pose,
+                    packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             pose.popPose();
         }
 
-        group("Silo", pose, pad, packedLight, packedOverlay);
+        group("Silo", pose, packedLight, packedOverlay);
         pose.pushPose();
         pose.translate(0.0D, 0.0D, doors);
-        group("DoorLeft", pose, pad, packedLight, packedOverlay);
+        group("DoorLeft", pose, packedLight, packedOverlay);
         pose.popPose();
         pose.pushPose();
         pose.translate(0.0D, 0.0D, -doors);
-        group("DoorRight", pose, pad, packedLight, packedOverlay);
+        group("DoorRight", pose, packedLight, packedOverlay);
         pose.popPose();
 
         pose.translate(0.0D, erector, 0.0D);
-        group("Erector", pose, pad, packedLight, packedOverlay);
+        group("Erector", pose, packedLight, packedOverlay);
         pose.translate(0.0D, 13.25D, 0.0D);
         pose.mulPose(Axis.XP.rotationDegrees(rotor));
         pose.translate(0.0D, -13.25D, 0.0D);
-        group("Rotor", pose, pad, packedLight, packedOverlay);
+        group("Rotor", pose, packedLight, packedOverlay);
 
-        renderClampPair(pose, pad, packedLight, packedOverlay,
+        renderClampPair(pose, packedLight, packedOverlay,
                 3.5D, 19.75D, -clamps, pistons, "PivotUpper1", "ClampUpper1");
-        renderClampPair(pose, pad, packedLight, packedOverlay,
+        renderClampPair(pose, packedLight, packedOverlay,
                 3.5D, 6.75D, clamps, pistons, "PivotLower1", "ClampLower1");
-        renderClampPair(pose, pad, packedLight, packedOverlay,
+        renderClampPair(pose, packedLight, packedOverlay,
                 -3.5D, 19.75D, clamps, -pistons, "PivotUpper2", "ClampUpper2");
-        renderClampPair(pose, pad, packedLight, packedOverlay,
+        renderClampPair(pose, packedLight, packedOverlay,
                 -3.5D, 6.75D, -clamps, -pistons, "PivotLower2", "ClampLower2");
 
         if (renderRocket && !rocketFixed) {
             pose.translate(0.0D, 2.0D, 0.0D);
             pose.mulPose(Axis.YP.rotationDegrees(-rotation));
-            ROCKET.renderAll(pose, rocket, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            ROCKET.renderCachedAll(STATIC_MESHES, ROCKET_TEXTURE, pose,
+                    packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         }
         pose.popPose();
     }
 
-    private static void renderClampPair(PoseStack pose, VertexConsumer consumer,
-                                        int light, int overlay,
+    private static void renderClampPair(PoseStack pose, int light, int overlay,
                                         double pivotX, double pivotY, float rotation,
                                         float piston, String pivotGroup, String clampGroup) {
         pose.pushPose();
         pose.translate(pivotX, pivotY, 0.0D);
         pose.mulPose(Axis.ZP.rotationDegrees(rotation));
         pose.translate(-pivotX, -pivotY, 0.0D);
-        group(pivotGroup, pose, consumer, light, overlay);
+        group(pivotGroup, pose, light, overlay);
         pose.translate(piston, 0.0D, 0.0D);
-        group(clampGroup, pose, consumer, light, overlay);
+        group(clampGroup, pose, light, overlay);
         pose.popPose();
     }
 
-    private static void group(String group, PoseStack pose, VertexConsumer consumer,
-                              int light, int overlay) {
-        PAD.renderGroup(group, pose, consumer, light, overlay, 0xFFFFFFFF);
+    private static void group(String group, PoseStack pose, int light, int overlay) {
+        PAD.renderCachedGroup(STATIC_MESHES, group, PAD_TEXTURE, pose, light, overlay, 0xFFFFFFFF);
     }
 
     @Override

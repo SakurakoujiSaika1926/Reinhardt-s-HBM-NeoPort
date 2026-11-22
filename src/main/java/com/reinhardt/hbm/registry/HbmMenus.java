@@ -11,6 +11,7 @@ import com.reinhardt.hbm.menu.ArmorTableMenu;
 import com.reinhardt.hbm.menu.AshpitMenu;
 import com.reinhardt.hbm.menu.BatteryReddMenu;
 import com.reinhardt.hbm.menu.BatterySocketMenu;
+import com.reinhardt.hbm.menu.NetworkSeparatorMenu;
 import com.reinhardt.hbm.menu.BrickFurnaceMenu;
 import com.reinhardt.hbm.menu.BreederReactorMenu;
 import com.reinhardt.hbm.menu.CatalyticReformerMenu;
@@ -24,6 +25,7 @@ import com.reinhardt.hbm.menu.CustomMachineMenu;
 import com.reinhardt.hbm.menu.CokerMenu;
 import com.reinhardt.hbm.menu.CrystallizerMenu;
 import com.reinhardt.hbm.menu.CraneMachineMenu;
+import com.reinhardt.hbm.menu.RttyRelayMenu;
 import com.reinhardt.hbm.menu.CrucibleMenu;
 import com.reinhardt.hbm.menu.CyclotronMenu;
 import com.reinhardt.hbm.menu.DfcCoreMenu;
@@ -44,6 +46,8 @@ import com.reinhardt.hbm.menu.FurnaceCombinationMenu;
 import com.reinhardt.hbm.menu.FunnelMenu;
 import com.reinhardt.hbm.menu.FrackingTowerMenu;
 import com.reinhardt.hbm.menu.FusionMachineMenu;
+import com.reinhardt.hbm.menu.FusionPlasmaForgeMenu;
+import com.reinhardt.hbm.menu.FusionTorusMenu;
 import com.reinhardt.hbm.menu.GasCentrifugeMenu;
 import com.reinhardt.hbm.menu.GasFlareMenu;
 import com.reinhardt.hbm.menu.GasTurbineMenu;
@@ -60,6 +64,7 @@ import com.reinhardt.hbm.menu.MachineBlastFurnaceMenu;
 import com.reinhardt.hbm.menu.MachinePressMenu;
 import com.reinhardt.hbm.menu.MiningLaserMenu;
 import com.reinhardt.hbm.menu.MixerMenu;
+import com.reinhardt.hbm.menu.MilkReformerMenu;
 import com.reinhardt.hbm.menu.MicrowaveMenu;
 import com.reinhardt.hbm.menu.NukeBoyMenu;
 import com.reinhardt.hbm.menu.LegacyNukeMenu;
@@ -119,6 +124,11 @@ import com.reinhardt.hbm.menu.SatelliteDockMenu;
 import com.reinhardt.hbm.menu.TapeDriveMenu;
 import com.reinhardt.hbm.menu.TurbofanMenu;
 import com.reinhardt.hbm.menu.MissileAssemblyMenu;
+import com.reinhardt.hbm.menu.RocketAssemblyMenu;
+import com.reinhardt.hbm.menu.RocketLaunchPadMenu;
+import com.reinhardt.hbm.menu.TransporterRocketMenu;
+import com.reinhardt.hbm.menu.OrbitalStationLauncherMenu;
+import com.reinhardt.hbm.menu.OrbitalStationComputerMenu;
 import com.reinhardt.hbm.menu.DroneCrateMenu;
 import com.reinhardt.hbm.menu.DroneGridMenu;
 import com.reinhardt.hbm.menu.DroneRequesterMenu;
@@ -147,6 +157,9 @@ public final class HbmMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<RttyConfigMenu>> RTTY_CONFIG =
             MENUS.register("rtty_config", () -> IMenuTypeExtension.create(RttyConfigMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RttyRelayMenu>> RTTY_RELAY =
+            MENUS.register("rtty_relay", () -> IMenuTypeExtension.create(RttyRelayMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<RadioTelexMenu>> RADIO_TELEX =
             MENUS.register("radio_telex", () -> IMenuTypeExtension.create(RadioTelexMenu::new));
@@ -222,6 +235,9 @@ public final class HbmMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<MixerMenu>> MIXER =
             MENUS.register("mixer", () -> IMenuTypeExtension.create(MixerMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<MilkReformerMenu>> MILK_REFORMER =
+            MENUS.register("milk_reformer", () -> IMenuTypeExtension.create(MilkReformerMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<AmmoPressMenu>> AMMO_PRESS =
             MENUS.register("machine_ammo_press", () -> IMenuTypeExtension.create(AmmoPressMenu::new));
@@ -342,6 +358,12 @@ public final class HbmMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<FusionMachineMenu>> FUSION_MACHINE =
             MENUS.register("fusion_machine", () -> IMenuTypeExtension.create(FusionMachineMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<FusionTorusMenu>> FUSION_TORUS =
+            MENUS.register("fusion_torus", () -> IMenuTypeExtension.create(FusionTorusMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<FusionPlasmaForgeMenu>> FUSION_PLASMA_FORGE =
+            MENUS.register("fusion_plasma_forge", () -> IMenuTypeExtension.create(FusionPlasmaForgeMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<DfcCoreMenu>> DFC_CORE =
             MENUS.register("dfc_core", () -> IMenuTypeExtension.create(DfcCoreMenu::new));
@@ -466,6 +488,9 @@ public final class HbmMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<BatterySocketMenu>> BATTERY_SOCKET =
             MENUS.register("machine_battery_socket", () -> IMenuTypeExtension.create(BatterySocketMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<NetworkSeparatorMenu>> NETWORK_SEPARATOR =
+            MENUS.register("network_separator", () -> IMenuTypeExtension.create(NetworkSeparatorMenu::new));
+
     public static final DeferredHolder<MenuType<?>, MenuType<RadGenMenu>> RADGEN =
             MENUS.register("machine_radgen", () -> IMenuTypeExtension.create(RadGenMenu::new));
 
@@ -489,6 +514,21 @@ public final class HbmMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<MissileAssemblyMenu>> MISSILE_ASSEMBLY =
             MENUS.register("machine_missile_assembly", () -> IMenuTypeExtension.create(MissileAssemblyMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RocketAssemblyMenu>> ROCKET_ASSEMBLY =
+            MENUS.register("machine_rocket_assembly", () -> IMenuTypeExtension.create(RocketAssemblyMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RocketLaunchPadMenu>> ROCKET_LAUNCH_PAD =
+            MENUS.register("launch_pad_rocket", () -> IMenuTypeExtension.create(RocketLaunchPadMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<TransporterRocketMenu>> TRANSPORTER_ROCKET =
+            MENUS.register("transporter_rocket", () -> IMenuTypeExtension.create(TransporterRocketMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<OrbitalStationLauncherMenu>> ORBITAL_STATION_LAUNCHER =
+            MENUS.register("orbital_station_launcher", () -> IMenuTypeExtension.create(OrbitalStationLauncherMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<OrbitalStationComputerMenu>> ORBITAL_STATION_COMPUTER =
+            MENUS.register("orbital_station_computer", () -> IMenuTypeExtension.create(OrbitalStationComputerMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<PrecisionAssemblerMenu>> PRECISION_ASSEMBLER =
             MENUS.register("machine_precass", () -> IMenuTypeExtension.create(PrecisionAssemblerMenu::new));

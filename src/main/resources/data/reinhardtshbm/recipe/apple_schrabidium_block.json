@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SAS", "SSS"],
+  "key": {
+    "S": { "item": "reinhardtshbm:block_schrabidium" },
+    "A": { "item": "minecraft:apple" }
+  },
+  "result": {
+    "id": "reinhardtshbm:apple_schrabidium",
+    "count": 1,
+    "components": {
+      "minecraft:custom_model_data": 2,
+      "minecraft:rarity": "epic"
+    }
+  }
+}

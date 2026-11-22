@@ -471,8 +471,8 @@ public class CrucibleBlockEntity extends BlockEntity implements CrucibleAcceptor
         if (this.heat < MAX_HEAT / 2) {
             return false;
         }
-        int slot = firstSmeltableSlot();
-        if (slot < 0) {
+        SmeltBatch batch = findSmeltBatch();
+        if (batch.slots().isEmpty()) {
             return false;
         }
 
@@ -480,20 +480,15 @@ public class CrucibleBlockEntity extends BlockEntity implements CrucibleAcceptor
         this.progress += delta;
         this.heat -= delta;
         if (this.progress >= PROCESS_TIME) {
-            this.progress = 0;
-            List<FoundryMaterialStack> materials = FoundryMaterial.smeltingMaterialsFromItem(getItem(slot));
-            Optional<RecipeHolder<CrucibleRecipe>> recipe = this.level == null ? Optional.empty() : selectedRecipe(this.level);
-            for (FoundryMaterialStack material : materials) {
-                boolean recipeMaterial = recipe.isPresent()
-                        && (amountInRecipe(recipe.get().value().input(), material.material()) > 0
-                        || amountInRecipe(recipe.get().value().output(), material.material()) > 0);
-                if (recipeMaterial) {
-                    addToStack(this.recipeStack, material);
-                } else {
-                    addToStack(this.wasteStack, material);
-                }
+            this.recipeStack.clear();
+            this.recipeStack.addAll(batch.recipeStack());
+            this.wasteStack.clear();
+            this.wasteStack.addAll(batch.wasteStack());
+            for (int slot : batch.slots()) {
+                getItem(slot).shrink(1);
             }
-            getItem(slot).shrink(1);
+            this.progress = 0;
+            publishMoltenRenderSnapshot();
         }
         return true;
     }
@@ -561,13 +556,28 @@ public class CrucibleBlockEntity extends BlockEntity implements CrucibleAcceptor
         }
     }
 
-    private int firstSmeltableSlot() {
+    private SmeltBatch findSmeltBatch() {
+        Optional<RecipeHolder<CrucibleRecipe>> recipe = this.level == null ? Optional.empty() : selectedRecipe(this.level);
+        List<FoundryMaterialStack> projectedRecipeStack = copyMaterialStacks(this.recipeStack);
+        List<FoundryMaterialStack> projectedWasteStack = copyMaterialStacks(this.wasteStack);
+        List<Integer> acceptedSlots = new ArrayList<>(INPUT_SLOTS.length);
+
         for (int slot = INPUT_START; slot < INPUT_END; slot++) {
-            if (isItemSmeltable(getItem(slot))) {
-                return slot;
+            List<FoundryMaterialStack> materials = FoundryMaterial.smeltingMaterialsFromItem(getItem(slot));
+            if (materials.isEmpty()) {
+                continue;
+            }
+
+            List<FoundryMaterialStack> candidateRecipeStack = copyMaterialStacks(projectedRecipeStack);
+            List<FoundryMaterialStack> candidateWasteStack = copyMaterialStacks(projectedWasteStack);
+            if (tryAddSmeltedMaterials(materials, recipe, candidateRecipeStack, candidateWasteStack)) {
+                acceptedSlots.add(slot);
+                projectedRecipeStack = candidateRecipeStack;
+                projectedWasteStack = candidateWasteStack;
             }
         }
-        return -1;
+
+        return new SmeltBatch(acceptedSlots, projectedRecipeStack, projectedWasteStack);
     }
 
     public boolean isItemSmeltable(ItemStack stack) {
@@ -577,35 +587,52 @@ public class CrucibleBlockEntity extends BlockEntity implements CrucibleAcceptor
         }
 
         Optional<RecipeHolder<CrucibleRecipe>> recipe = this.level == null ? Optional.empty() : selectedRecipe(this.level);
+        return tryAddSmeltedMaterials(
+                materials,
+                recipe,
+                copyMaterialStacks(this.recipeStack),
+                copyMaterialStacks(this.wasteStack)
+        );
+    }
+
+    private boolean tryAddSmeltedMaterials(
+            List<FoundryMaterialStack> materials,
+            Optional<RecipeHolder<CrucibleRecipe>> recipe,
+            List<FoundryMaterialStack> recipeTarget,
+            List<FoundryMaterialStack> wasteTarget
+    ) {
         boolean matchesRecipe = recipe.isEmpty();
         int recipeContent = recipe.map(holder -> holder.value().inputAmount()).orElse(0);
-        int recipeAmount = totalAmount(this.recipeStack);
-        int wasteAmount = totalAmount(this.wasteStack);
 
         for (FoundryMaterialStack material : materials) {
             int required = recipe.map(holder -> amountInRecipe(holder.value().input(), material.material())).orElse(0);
-            if (recipe.isPresent() && amountInRecipe(recipe.get().value().output(), material.material()) > 0) {
-                recipeAmount += material.amount();
+            boolean recipeOutput = recipe.isPresent()
+                    && amountInRecipe(recipe.get().value().output(), material.material()) > 0;
+            if (recipeOutput || required > 0) {
+                if (!recipeOutput) {
+                    int maximum = required * RECIPE_CAPACITY / Math.max(1, recipeContent);
+                    if (amountIn(recipeTarget, material.material()) + material.amount() > maximum) {
+                        return false;
+                    }
+                }
+                addToStack(recipeTarget, material);
                 matchesRecipe = true;
-                continue;
-            }
-
-            if (required == 0) {
+            } else {
                 // With no selected recipe, legacy crucibles classify all input
                 // as waste and discharge it through the rear pour outlet.
-                wasteAmount += material.amount();
-            } else {
-                int maximum = required * RECIPE_CAPACITY / Math.max(1, recipeContent);
-                int stored = amountIn(this.recipeStack, material.material());
-                matchesRecipe = true;
-                recipeAmount += material.amount();
-                if (stored + material.amount() > maximum) {
-                    return false;
-                }
+                addToStack(wasteTarget, material);
+            }
+
+            if (totalAmount(recipeTarget) > RECIPE_CAPACITY || totalAmount(wasteTarget) > WASTE_CAPACITY) {
+                return false;
             }
         }
 
-        return recipeAmount <= RECIPE_CAPACITY && wasteAmount <= WASTE_CAPACITY && matchesRecipe;
+        return matchesRecipe;
+    }
+
+    private static List<FoundryMaterialStack> copyMaterialStacks(List<FoundryMaterialStack> stacks) {
+        return stacks.stream().map(FoundryMaterialStack::copy).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
     private void cleanupStacks() {
@@ -784,5 +811,12 @@ public class CrucibleBlockEntity extends BlockEntity implements CrucibleAcceptor
         private static MoltenRenderSnapshot empty() {
             return new MoltenRenderSnapshot(0, 0xFFB65434);
         }
+    }
+
+    private record SmeltBatch(
+            List<Integer> slots,
+            List<FoundryMaterialStack> recipeStack,
+            List<FoundryMaterialStack> wasteStack
+    ) {
     }
 }

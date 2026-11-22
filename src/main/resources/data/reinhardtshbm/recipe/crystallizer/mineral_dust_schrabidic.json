@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer.mineral_clump",
+  "ingredient": { "item": "reinhardtshbm:mineral_dust" },
+  "acid": { "fluid": "schrabidic", "amount": 1000 },
+  "duration": 300,
+  "result": { "id": "reinhardtshbm:clump_schrabidic" }
+}

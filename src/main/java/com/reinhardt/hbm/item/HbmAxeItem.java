@@ -23,6 +23,10 @@ import java.util.List;
 public class HbmAxeItem extends AxeItem {
     private final HbmToolProfile profile;
 
+    HbmToolProfile toolProfile() {
+        return this.profile;
+    }
+
     public HbmAxeItem(HbmToolProfile profile) {
         super(profile.tier(), HbmToolBehavior.properties(profile));
         this.profile = profile;

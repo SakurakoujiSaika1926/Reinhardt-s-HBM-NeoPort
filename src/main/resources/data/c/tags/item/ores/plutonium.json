@@ -1,4 +1,4 @@
 {
   "replace": false,
-  "values": ["reinhardtshbm:ore_nether_plutonium"]
+  "values": ["reinhardtshbm:ore_nether_plutonium", "reinhardtshbm:ore_plutonium"]
 }

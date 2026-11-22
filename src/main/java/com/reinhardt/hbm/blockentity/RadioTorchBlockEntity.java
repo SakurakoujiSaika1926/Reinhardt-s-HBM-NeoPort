@@ -3,8 +3,10 @@ package com.reinhardt.hbm.blockentity;
 import com.reinhardt.hbm.block.RadioTorchBlock;
 import com.reinhardt.hbm.item.LegacyRttyPagerItem;
 import com.reinhardt.hbm.menu.RttyConfigMenu;
+import com.reinhardt.hbm.menu.RttyRelayMenu;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.rtty.HbmRttySystem;
+import com.reinhardt.hbm.rtty.RttyExpression;
 import com.reinhardt.hbm.rtty.RttyFunctionException;
 import com.reinhardt.hbm.rtty.RttyInfo;
 import com.reinhardt.hbm.rtty.RttyInteractive;
@@ -50,6 +52,12 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
     private String previousCommand = "";
     private boolean receiving;
     private boolean firstTick = true;
+    private String relayChannel = "";
+    private String relayExpression = "";
+    private CompoundTag relayVariables = new CompoundTag();
+    private double relayLastState;
+    private boolean relayPolling;
+    private boolean relayForceUpdate;
 
     public RadioTorchBlockEntity(BlockPos pos, BlockState state, RadioTorchBlock.Kind kind) {
         super(HbmBlockEntities.RADIO_TORCH.get(), pos, state);
@@ -74,6 +82,48 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
 
     public String channel() {
         return channel;
+    }
+
+    public String relayChannel() {
+        return relayChannel;
+    }
+
+    public String relayExpression() {
+        return relayExpression;
+    }
+
+    public double relayLastState() {
+        return relayLastState;
+    }
+
+    public boolean relayPolling() {
+        return relayPolling;
+    }
+
+    public void setRelayPolling(boolean polling) {
+        if (this.relayPolling == polling) return;
+        this.relayPolling = polling;
+        setChanged();
+        sync();
+    }
+
+    public void setRelayConfiguration(String channel, String expression) {
+        String boundedChannel = bounded(channel, CHANNEL_LIMIT);
+        String boundedExpression = bounded(expression, 100);
+        if (!this.relayChannel.equals(boundedChannel)) {
+            this.relayChannel = boundedChannel;
+            this.relayForceUpdate = true;
+        }
+        if (!this.relayExpression.equals(boundedExpression)) {
+            this.relayExpression = boundedExpression;
+            this.relayForceUpdate = true;
+            this.relayVariables = new CompoundTag();
+            for (String variable : relayVariablesInExpression()) {
+                this.relayVariables.putString(variable, "");
+            }
+        }
+        setChanged();
+        sync();
     }
 
     public void setChannel(String channel) {
@@ -124,6 +174,7 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
         return Component.translatable(switch (kind) {
             case READER -> "container.reinhardtshbm.rtty_reader";
             case CONTROLLER -> "container.reinhardtshbm.rtty_controller";
+            case RELAY -> "container.reinhardtshbm.rtty_relay";
             default -> "block.reinhardtshbm.radio_torch_" + kind.name().toLowerCase(Locale.ROOT);
         });
     }
@@ -131,9 +182,11 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return kind == RadioTorchBlock.Kind.READER || kind == RadioTorchBlock.Kind.CONTROLLER
-                ? new RttyConfigMenu(containerId, inventory, this)
-                : null;
+        return switch (kind) {
+            case READER, CONTROLLER -> new RttyConfigMenu(containerId, inventory, this);
+            case RELAY -> new RttyRelayMenu(containerId, inventory, this);
+            default -> null;
+        };
     }
 
     /** Empty-hand use toggles polling while sneaking and reports state otherwise. */
@@ -168,7 +221,85 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
             case READER -> entity.tickReader(level, pos, state);
             case COUNTER -> entity.tickCounter(level, pos, state);
             case CONTROLLER -> entity.tickController(level, pos, state);
+            case RELAY -> entity.tickRelay(level);
         }
+    }
+
+    private void tickRelay(Level level) {
+        if (relayExpression.isEmpty() || relayChannel.isEmpty()) return;
+
+        boolean sendUpdate = false;
+        for (String frequency : relayVariables.getAllKeys()) {
+            HbmRttySystem.Channel received = HbmRttySystem.listen(level, frequency);
+            if (received == null) continue;
+
+            String value = received.signal();
+            if (relayPolling || relayForceUpdate || !value.equals(relayVariables.getString(frequency))) {
+                if (relayPolling && received.timestamp() < level.getGameTime() - 1L) value = "0";
+                relayVariables.putString(frequency, value);
+                sendUpdate = true;
+            }
+        }
+
+        if (sendUpdate) {
+            double previousState = relayLastState;
+            relayLastState = RttyExpression.evaluateExpression(generateRelayExpression());
+            HbmRttySystem.broadcast(level, relayChannel, Double.toString(relayLastState));
+            setChanged();
+            if (Double.compare(previousState, relayLastState) != 0) sync();
+        }
+    }
+
+    private String generateRelayExpression() {
+        if (!relayExpression.contains("$")) return relayExpression;
+
+        StringBuilder joined = new StringBuilder();
+        StringBuilder variable = new StringBuilder();
+        boolean readingVariable = false;
+        for (char character : relayExpression.toCharArray()) {
+            if (character == '$') {
+                if (!readingVariable) {
+                    readingVariable = true;
+                } else {
+                    String value = relayVariables.getString(variable.toString());
+                    joined.append(value.isEmpty() ? "0" : value);
+                    variable.setLength(0);
+                    readingVariable = false;
+                }
+            } else if (readingVariable) {
+                variable.append(character);
+            } else {
+                joined.append(character);
+            }
+        }
+        return joined.toString();
+    }
+
+    private java.util.List<String> relayVariablesInExpression() {
+        java.util.List<String> variables = new java.util.ArrayList<>();
+        if (!relayExpression.contains("$")) return variables;
+
+        StringBuilder variable = new StringBuilder();
+        boolean readingVariable = false;
+        for (char character : relayExpression.toCharArray()) {
+            if (character == '$') {
+                if (!readingVariable) {
+                    readingVariable = true;
+                } else {
+                    variables.add(variable.toString());
+                    variable.setLength(0);
+                    readingVariable = false;
+                }
+            } else if (readingVariable) {
+                variable.append(character);
+            }
+        }
+        return variables;
+    }
+
+    private static String bounded(String value, int maxLength) {
+        String normalized = value == null ? "" : value;
+        return normalized.length() > maxLength ? normalized.substring(0, maxLength) : normalized;
     }
 
     private void tickSender(Level level, BlockPos pos, BlockState state) {
@@ -435,6 +566,11 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
         tag.putString("Channel", channel);
         tag.putInt("LastState", lastState);
         tag.putLong("LastUpdate", lastUpdate);
+        tag.putString("RelayChannel", relayChannel);
+        tag.putString("RelayExpression", relayExpression);
+        tag.put("RelayVariables", relayVariables.copy());
+        tag.putDouble("RelayLastState", relayLastState);
+        tag.putBoolean("RelayPolling", relayPolling);
         tag.putBoolean("Polling", polling);
         tag.putBoolean("CustomMap", customMap);
         tag.putBoolean("Descending", descending);
@@ -463,6 +599,11 @@ public final class RadioTorchBlockEntity extends BlockEntity implements MenuProv
         channel = tag.getString("Channel");
         lastState = Math.max(0, Math.min(15, tag.getInt("LastState")));
         lastUpdate = tag.getLong("LastUpdate");
+        relayChannel = tag.getString("RelayChannel");
+        relayExpression = tag.getString("RelayExpression");
+        relayVariables = tag.contains("RelayVariables") ? tag.getCompound("RelayVariables") : new CompoundTag();
+        relayLastState = tag.getDouble("RelayLastState");
+        relayPolling = tag.getBoolean("RelayPolling");
         polling = tag.getBoolean("Polling");
         customMap = tag.getBoolean("CustomMap");
         descending = tag.getBoolean("Descending");

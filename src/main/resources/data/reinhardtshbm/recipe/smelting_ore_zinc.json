@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "reinhardtshbm:ore_zinc" },
+  "result": { "id": "reinhardtshbm:ingot_zinc" },
+  "experience": 2.5,
+  "cookingtime": 200
+}

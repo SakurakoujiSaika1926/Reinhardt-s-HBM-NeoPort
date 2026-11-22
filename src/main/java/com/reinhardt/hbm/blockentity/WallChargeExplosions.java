@@ -1,7 +1,7 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.WallChargeBlock;
-import com.reinhardt.hbm.entity.LegacyProjectileUtil;
+import com.reinhardt.hbm.entity.ProjectileUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Explosion;
@@ -24,7 +24,7 @@ public final class WallChargeExplosions {
             level.explode(null, center.x, center.y, center.z, kind.radius(), false, Level.ExplosionInteraction.NONE);
         }
         destroyLegacyChargeBlocks(level, center, kind.radius(), kind.drops());
-        LegacyProjectileUtil.composeExplosionEffect(level, center,
+        ProjectileUtil.composeExplosionEffect(level, center,
                 kind == WallChargeBlock.Kind.DYNAMITE ? 15 : 10,
                 kind == WallChargeBlock.Kind.DYNAMITE ? 3.0F : 2.5F,
                 1.25F, 1.0F, 0, 0, 0, 0.0F, 0.0F, 0.0F, 64.0F);

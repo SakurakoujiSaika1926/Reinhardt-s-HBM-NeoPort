@@ -1,0 +1,22 @@
+{
+  "type": "reinhardtshbm:milk_reformer",
+  "group": "dairy.milk_reformer",
+  "input": {
+    "fluid": "minecraft:milk",
+    "amount": 1000
+  },
+  "emilk": {
+    "fluid": "emilk",
+    "amount": 500
+  },
+  "cmilk": {
+    "fluid": "cmilk",
+    "amount": 350
+  },
+  "cream": {
+    "fluid": "cream",
+    "amount": 150
+  },
+  "duration": 10,
+  "power": 10000
+}

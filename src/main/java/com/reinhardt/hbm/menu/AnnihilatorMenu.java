@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AnnihilatorMachineBlockEntity;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -24,17 +24,17 @@ public final class AnnihilatorMenu extends AbstractContainerMenu {
 
     public AnnihilatorMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, getContainer(inventory, buffer.readBlockPos()),
-                new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+                new SimpleContainerData(AnnihilatorMachineBlockEntity.DATA_COUNT));
     }
 
-    public AnnihilatorMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public AnnihilatorMenu(int containerId, Inventory inventory, AnnihilatorMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
     private AnnihilatorMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(HbmMenus.ANNIHILATOR.get(), containerId);
         checkContainerSize(container, 11);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, AnnihilatorMachineBlockEntity.DATA_COUNT);
         this.container = container;
         this.data = data;
         this.blockPos = container instanceof BlockEntity entity ? entity.getBlockPos().immutable() : BlockPos.ZERO;
@@ -75,11 +75,11 @@ public final class AnnihilatorMenu extends AbstractContainerMenu {
     public boolean stillValid(Player player) { return this.container.stillValid(player); }
 
     public int energy() { return this.data.get(0); }
-    public int energyCapacity() { return this.container instanceof LegacyMachineBlockEntity machine ? (int) machine.energyCapacity() : 0; }
+    public int energyCapacity() { return this.container instanceof AnnihilatorMachineBlockEntity machine ? (int) machine.energyCapacity() : 0; }
     public BlockPos blockPos() { return this.blockPos; }
     public boolean isAnnihilator() { return true; }
-    public String annihilatorPool() { return this.container instanceof LegacyMachineBlockEntity machine ? machine.annihilatorPool() : "Recycling"; }
-    public java.math.BigInteger annihilatorMonitor() { return this.container instanceof LegacyMachineBlockEntity machine ? machine.annihilatorMonitor() : java.math.BigInteger.ZERO; }
+    public String annihilatorPool() { return this.container instanceof AnnihilatorMachineBlockEntity machine ? machine.annihilatorPool() : "Recycling"; }
+    public java.math.BigInteger annihilatorMonitor() { return this.container instanceof AnnihilatorMachineBlockEntity machine ? machine.annihilatorMonitor() : java.math.BigInteger.ZERO; }
     public ItemStack annihilatorMonitorStack() { return this.container.getContainerSize() > 8 ? this.container.getItem(8) : ItemStack.EMPTY; }
 
     private void addPlayerInventory(Inventory inventory, int left, int top) {
@@ -95,7 +95,7 @@ public final class AnnihilatorMenu extends AbstractContainerMenu {
 
     private static Container getContainer(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine && machine.machineId().equals("machine_annihilator")
+        return entity instanceof AnnihilatorMachineBlockEntity machine && machine.machineId().equals("machine_annihilator")
                 ? machine : new SimpleContainer(11);
     }
 

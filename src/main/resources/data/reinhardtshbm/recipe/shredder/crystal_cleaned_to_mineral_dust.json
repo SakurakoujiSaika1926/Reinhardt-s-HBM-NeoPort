@@ -1,0 +1,5 @@
+{
+  "type": "reinhardtshbm:shredder",
+  "ingredient": { "item": "reinhardtshbm:crystal_cleaned" },
+  "result": { "id": "reinhardtshbm:mineral_dust", "count": 4 }
+}

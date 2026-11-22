@@ -1,0 +1,12 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.gasChip",
+  "duration": 50,
+  "power": 250,
+  "ingredients": [
+    { "ingredient": { "item": "reinhardtshbm:plate_polymer" }, "count": 1 },
+    { "ingredient": { "item": "reinhardtshbm:circuit_gaas" }, "count": 1 },
+    { "ingredient": { "tag": "c:wires/gold" }, "count": 1 }
+  ],
+  "result": { "id": "reinhardtshbm:circuit_gaschip" }
+}

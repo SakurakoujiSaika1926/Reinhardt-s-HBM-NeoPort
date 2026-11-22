@@ -43,6 +43,15 @@ public final class LanternBehemothFeature extends Feature<NoneFeatureConfigurati
             }
         }
 
+        return placeBroken(level, corePos, context.random().nextBoolean());
+    }
+
+    /**
+     * Shared multiblock placement used by the ordinary feature and Duna's
+     * source {@code WorldGeneratorDuna} path. Callers retain responsibility
+     * for the source-specific placement predicate and random roll.
+     */
+    public static boolean placeBroken(WorldGenLevel level, BlockPos corePos, boolean withBooklet) {
         level.setBlock(corePos, HbmBlocks.LANTERN_BEHEMOTH.get().defaultBlockState(), FLAGS);
         if (!(level.getBlockEntity(corePos) instanceof LanternBehemothBlockEntity lantern)) {
             return false;
@@ -57,7 +66,7 @@ public final class LanternBehemothFeature extends Feature<NoneFeatureConfigurati
             }
         }
 
-        if (context.random().nextBoolean()) {
+        if (withBooklet) {
             placeBooklet(level, corePos.north(2));
         }
         return true;

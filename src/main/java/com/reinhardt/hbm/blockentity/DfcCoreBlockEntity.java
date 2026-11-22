@@ -116,6 +116,13 @@ public class DfcCoreBlockEntity extends DfcInventoryBlockEntity implements MenuP
         super(HbmBlockEntities.DFC_CORE.get(), pos, blockState, SLOT_COUNT);
     }
 
+    @Override
+    protected boolean hasClientBeamModelGeometry() {
+        // The core uses DfcCoreBlockEntityRenderer's animated sphere rather than a
+        // static DFC component model, and never renders a beam of its own.
+        return false;
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, DfcCoreBlockEntity core) {
         if (level.isClientSide) {
             return;
@@ -282,12 +289,14 @@ public class DfcCoreBlockEntity extends DfcInventoryBlockEntity implements MenuP
         int max = this.tanks[0].capacity() + this.tanks[1].capacity();
         int size = Math.max(Math.min(fill * this.heat * 10 / Math.max(1, max), 1000), 50);
         if (level instanceof ServerLevel serverLevel) {
-            NukeExplosionManager.scheduleLittleBoy(serverLevel, this.worldPosition.getX() + 0.5D, this.worldPosition.getY() + 0.5D, this.worldPosition.getZ() + 0.5D);
-            ChunkRadiationData.get(serverLevel).incrementRadiation(this.worldPosition, 100.0D, 50_000.0D);
-        } else {
-            level.explode(null, this.worldPosition.getX() + 0.5D, this.worldPosition.getY() + 0.5D, this.worldPosition.getZ() + 0.5D, Math.max(5.0F, size / 25.0F), Level.ExplosionInteraction.BLOCK);
+            boolean exploded = NukeExplosionManager.scheduleDfcCoreMeltdown(serverLevel, this.worldPosition, size);
+            if (!exploded) {
+                // The 1.7.10 field-disturber blocks the blast and leaves only
+                // the core's local radiation pulse.
+                ChunkRadiationData.get(serverLevel).incrementRadiation(this.worldPosition, 100.0D, 50_000.0D);
+            }
+            this.meltdownTick = !exploded;
         }
-        this.meltdownTick = true;
     }
 
     private void irradiateEntities(Level level) {

@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:mixer",
+  "group": "mixer.lithydro",
+  "output": { "fluid": "lithydro", "amount": 1000 },
+  "duration": 100,
+  "input1": { "fluid": "brine", "amount": 125 },
+  "solid_input": { "ingredient": { "item": "reinhardtshbm:powder_lithium" }, "count": 3 }
+}

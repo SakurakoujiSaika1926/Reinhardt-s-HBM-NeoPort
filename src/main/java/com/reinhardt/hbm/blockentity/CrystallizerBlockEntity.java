@@ -8,12 +8,13 @@ import com.reinhardt.hbm.fluid.HbmFluidTank;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
 import com.reinhardt.hbm.item.HbmFluidContainerItem;
-import com.reinhardt.hbm.item.InfiniteFluidContainerItem;
 import com.reinhardt.hbm.item.MachineUpgradeItem;
 import com.reinhardt.hbm.menu.CrystallizerMenu;
 import com.reinhardt.hbm.power.PowerEndpoint;
 import com.reinhardt.hbm.power.PowerNetworkManager;
 import com.reinhardt.hbm.recipe.CrystallizerRecipe;
+import com.reinhardt.hbm.recipe.CelestialBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmFluids;
 import com.reinhardt.hbm.registry.HbmRecipeTypes;
@@ -398,7 +399,9 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         if (stack.isEmpty() || this.level == null) {
             return false;
         }
-        return this.level.getRecipeManager()
+        return LegacyBedrockOreProcessing.hasCrystallizerInput(stack)
+                || CelestialBedrockOreProcessing.hasCrystallizerInput(stack)
+                || this.level.getRecipeManager()
                 .getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get())
                 .stream()
                 .anyMatch(holder -> holder.value().ingredient().test(stack));
@@ -409,8 +412,8 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         applyFluidIdentifierSlot();
         boolean containerChanged = drainContainerIntoTank();
 
-        Optional<RecipeHolder<CrystallizerRecipe>> holder = recipeFor(this.items.get(INPUT_SLOT));
-        if (holder.isEmpty()) {
+        Optional<CrystallizerRecipe> recipeResult = recipeFor(this.items.get(INPUT_SLOT));
+        if (recipeResult.isEmpty()) {
             this.progress = 0;
             this.working = false;
             this.workTime = 600;
@@ -422,7 +425,7 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
             return;
         }
 
-        CrystallizerRecipe recipe = holder.get().value();
+        CrystallizerRecipe recipe = recipeResult.get();
         this.workTime = currentDuration(recipe);
         this.currentDemand = currentDemand();
         boolean processed = false;
@@ -471,15 +474,25 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         }
     }
 
-    private Optional<RecipeHolder<CrystallizerRecipe>> recipeFor(ItemStack stack) {
+    private Optional<CrystallizerRecipe> recipeFor(ItemStack stack) {
         if (this.level == null || stack.isEmpty()) {
             return Optional.empty();
+        }
+        Optional<CrystallizerRecipe> legacy = LegacyBedrockOreProcessing.crystallizer(stack,
+                new HbmFluidStack(this.acidTank.type(), this.acidTank.amount(), this.acidTank.pressure()));
+        if (legacy.isPresent()) {
+            return legacy;
+        }
+        Optional<CrystallizerRecipe> celestial = CelestialBedrockOreProcessing.crystallizer(stack,
+                new HbmFluidStack(this.acidTank.type(), this.acidTank.amount(), this.acidTank.pressure()));
+        if (celestial.isPresent()) {
+            return celestial;
         }
         return this.level.getRecipeManager().getRecipeFor(
                 HbmRecipeTypes.CRYSTALLIZER.get(),
                 new CrystallizerRecipe.Input(stack, new HbmFluidStack(this.acidTank.type(), this.acidTank.amount(), this.acidTank.pressure())),
                 this.level
-        );
+        ).map(RecipeHolder::value);
     }
 
     private boolean canProcess(CrystallizerRecipe recipe) {
@@ -599,8 +612,8 @@ public class CrystallizerBlockEntity extends BlockEntity implements PowerEndpoin
         if (stack.isEmpty()) {
             return false;
         }
-        if (stack.getItem() instanceof InfiniteFluidContainerItem infinite) {
-            return infinite.sourceFor(this.acidTank) == this.acidTank.type() && !this.acidTank.type().isNone();
+        if (HbmFluidContainerTransfer.isInfiniteFluidContainer(stack)) {
+            return true;
         }
         if (stack.getItem() instanceof HbmFluidContainerItem item && item.isFilledContainer()) {
             return HbmFluidContainerItem.fluid(stack) == this.acidTank.type()

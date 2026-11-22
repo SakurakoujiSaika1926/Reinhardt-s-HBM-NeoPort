@@ -1,5 +1,35 @@
 {
   "values": [
-    "#minecraft:is_overworld"
+    "#minecraft:is_overworld",
+    "reinhardtshbm:mun",
+    "reinhardtshbm:duna_plains",
+    "reinhardtshbm:duna_lowlands",
+    "reinhardtshbm:duna_polar",
+    "reinhardtshbm:duna_hills",
+    "reinhardtshbm:duna_polar_hills",
+    "reinhardtshbm:ike",
+    "reinhardtshbm:eve_plains",
+    "reinhardtshbm:eve_ocean",
+    "reinhardtshbm:eve_mountains",
+    "reinhardtshbm:eve_seismic_plains",
+    "reinhardtshbm:dres_plains",
+    "reinhardtshbm:dres_canyon",
+    "reinhardtshbm:moho_crag",
+    "reinhardtshbm:moho_basalt",
+    "reinhardtshbm:moho_lava_sea",
+    "reinhardtshbm:moho_plateau",
+    "reinhardtshbm:minmus_hills",
+    "reinhardtshbm:minmus_basin",
+    "reinhardtshbm:laythe_islands",
+    "reinhardtshbm:laythe_ocean",
+    "reinhardtshbm:laythe_polar",
+    "reinhardtshbm:laythe_coast",
+    "reinhardtshbm:orbit",
+    "reinhardtshbm:tekto_polyvinyl_plains",
+    "reinhardtshbm:tekto_halogen_hills",
+    "reinhardtshbm:tekto_tetrachloric_river",
+    "reinhardtshbm:tekto_forest",
+    "reinhardtshbm:tekto_vinyl_sands",
+    "reinhardtshbm:thatmo"
   ]
 }

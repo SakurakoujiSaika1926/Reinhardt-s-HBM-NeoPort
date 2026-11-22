@@ -184,7 +184,7 @@ public final class HbmFluidNetworks {
             return false;
         }
         Direction targetSide = direction.getOpposite();
-        if (isLegacyChimneyExhaustPort(level, target, targetSide, type)) {
+        if (isChimneyExhaustPort(level, target, targetSide, type)) {
             return true;
         }
         if (level instanceof Level realLevel) {
@@ -196,13 +196,13 @@ public final class HbmFluidNetworks {
         return false;
     }
 
-    private static boolean isLegacyChimneyExhaustPort(LevelAccessor level, BlockPos target, Direction side, HbmFluidDefinition type) {
+    private static boolean isChimneyExhaustPort(LevelAccessor level, BlockPos target, Direction side, HbmFluidDefinition type) {
         if (!(level.getBlockEntity(target) instanceof MachineDummyBlockEntity dummy)) {
             return false;
         }
         BlockEntity core = dummy.core();
         return core instanceof ChimneyBlockEntity chimney
-                && chimney.canConnectLegacyExhaustPort(target, side, type);
+                && chimney.canConnectExhaustPort(target, side, type);
     }
 
     /**

@@ -29,8 +29,8 @@ public final class LegacyBurningFoeqEntityRenderer extends EntityRenderer<Legacy
             ReinhardtsHBM.id("models/entity/sat_foeq_fire.obj");
     private static final ResourceLocation BODY_TEXTURE =
             ReinhardtsHBM.id("textures/entity/sat_foeq_burning.png");
-    private static final LegacyEntityObjMesh BODY_MODEL = LegacyEntityObjMesh.load(BODY_MODEL_LOCATION);
-    private static final LegacyEntityObjMesh FIRE_MODEL = LegacyEntityObjMesh.load(FIRE_MODEL_LOCATION);
+    private static final EntityObjMesh BODY_MODEL = EntityObjMesh.load(BODY_MODEL_LOCATION);
+    private static final EntityObjMesh FIRE_MODEL = EntityObjMesh.load(FIRE_MODEL_LOCATION);
     private static final RenderType FIRE_ADDITIVE = RenderType.create(
             "reinhardtshbm_burning_foeq_fire",
             DefaultVertexFormat.POSITION_COLOR,

@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.menu;
 
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.AutocrafterMachineBlockEntity;
 import com.reinhardt.hbm.item.BatteryPackItem;
 import com.reinhardt.hbm.registry.HbmMenus;
 import net.minecraft.core.BlockPos;
@@ -24,25 +24,25 @@ public final class AutocrafterMenu extends AbstractContainerMenu {
     private static final int PLAYER_END = PLAYER_START + 36;
     private final Container container;
     private final ContainerData data;
-    private final LegacyMachineBlockEntity machine;
+    private final AutocrafterMachineBlockEntity machine;
     private final BlockPos blockPos;
 
     public AutocrafterMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(LegacyMachineBlockEntity.DATA_COUNT));
+        this(containerId, inventory, findMachine(inventory, buffer.readBlockPos()), new SimpleContainerData(AutocrafterMachineBlockEntity.DATA_COUNT));
     }
 
-    public AutocrafterMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine) {
+    public AutocrafterMenu(int containerId, Inventory inventory, AutocrafterMachineBlockEntity machine) {
         this(containerId, inventory, machine, machine.menuData());
     }
 
-    private AutocrafterMenu(int containerId, Inventory inventory, LegacyMachineBlockEntity machine, ContainerData data) {
+    private AutocrafterMenu(int containerId, Inventory inventory, AutocrafterMachineBlockEntity machine, ContainerData data) {
         super(HbmMenus.AUTOCRAFTER.get(), containerId);
         this.machine = machine;
         this.container = machine == null ? new SimpleContainer(SLOT_COUNT) : machine;
         this.data = data;
         this.blockPos = machine == null ? BlockPos.ZERO : machine.getBlockPos().immutable();
         checkContainerSize(this.container, SLOT_COUNT);
-        checkContainerDataCount(data, LegacyMachineBlockEntity.DATA_COUNT);
+        checkContainerDataCount(data, AutocrafterMachineBlockEntity.DATA_COUNT);
 
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
@@ -111,9 +111,9 @@ public final class AutocrafterMenu extends AbstractContainerMenu {
     public int recipeCount() { return this.machine == null ? this.data.get(10) : this.machine.autocrafterRecipeCount(); }
     public BlockPos blockPos() { return this.blockPos; }
 
-    private static LegacyMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
+    private static AutocrafterMachineBlockEntity findMachine(Inventory inventory, BlockPos pos) {
         BlockEntity entity = inventory.player.level().getBlockEntity(pos);
-        return entity instanceof LegacyMachineBlockEntity machine ? machine : null;
+        return entity instanceof AutocrafterMachineBlockEntity machine ? machine : null;
     }
 
     private void addPlayerInventory(Inventory inventory, int left, int top) {

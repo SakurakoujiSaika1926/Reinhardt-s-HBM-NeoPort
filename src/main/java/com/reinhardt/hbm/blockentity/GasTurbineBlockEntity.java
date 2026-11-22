@@ -237,8 +237,14 @@ public class GasTurbineBlockEntity extends BlockEntity implements PowerEndpoint,
     }
 
     public void requestState(int requestedState) {
-        if (this.counter == 0 || this.counter == 579) {
-            this.state = Math.max(-1, Math.min(1, requestedState));
+        int nextState = Math.max(-1, Math.min(1, requestedState));
+        if (nextState == 0) {
+            // Stopping is valid from both startup and steady-state operation;
+            // the counter is repurposed as output while the turbine is running.
+            this.state = 0;
+            setChanged();
+        } else if (nextState == -1 && this.state == 0 && (this.counter == 0 || this.counter == 579)) {
+            this.state = -1;
             setChanged();
         }
     }
@@ -285,7 +291,9 @@ public class GasTurbineBlockEntity extends BlockEntity implements PowerEndpoint,
                 connectorPort(corePos, facing, new BlockPos(-1, 0, 2), Direction.SOUTH, PortKind.FUEL_LUBE),
                 connectorPort(corePos, facing, new BlockPos(4, 0, -2), Direction.NORTH, PortKind.WATER),
                 connectorPort(corePos, facing, new BlockPos(4, 0, 2), Direction.SOUTH, PortKind.WATER),
-                connectorPort(corePos, facing, new BlockPos(-4, 1, 0), Direction.EAST, PortKind.STEAM)
+                // The legacy steam dummy is at (+5, 1, 0), facing east, so
+                // its pipe cell is at (+6, 1, 0), just beyond the footprint.
+                connectorPort(corePos, facing, new BlockPos(6, 1, 0), Direction.EAST, PortKind.STEAM)
         );
     }
 
@@ -309,13 +317,16 @@ public class GasTurbineBlockEntity extends BlockEntity implements PowerEndpoint,
     @Override
     public boolean canConnectPower(LevelAccessor level, BlockPos connectorPos, Direction machineSide) {
         Direction facing = facing(level);
+        // 1.7.10 MachineTurbineGas marks its power dummy at (-4, 1, 0),
+        // facing west. The cable cell is one block farther out; connection
+        // checks receive that cable position, not the dummy position.
         Direction face = mapGasTurbinePortFace(facing, Direction.WEST);
-        return connectorPos.equals(this.worldPosition.offset(mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))))
+        return connectorPos.equals(this.worldPosition.offset(mapGasTurbinePortOffset(facing, new BlockPos(-5, 1, 0))))
                 && machineSide == face;
     }
 
     public static List<BlockPos> powerConnectors(BlockPos corePos, Direction facing) {
-        return List.of(corePos.offset(mapGasTurbinePortOffset(facing, new BlockPos(3, 1, 0))).immutable());
+        return List.of(corePos.offset(mapGasTurbinePortOffset(facing, new BlockPos(-5, 1, 0))).immutable());
     }
 
     private static BlockPos mapGasTurbinePortOffset(Direction facing, BlockPos offset) {

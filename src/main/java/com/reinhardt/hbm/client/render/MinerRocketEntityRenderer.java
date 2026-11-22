@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 public final class MinerRocketEntityRenderer extends EntityRenderer<MinerRocketEntity> {
     private static final ResourceLocation MODEL_LOCATION = ReinhardtsHBM.id("models/obj/entity/dropship.obj");
     private static final ResourceLocation TEXTURE = ReinhardtsHBM.id("textures/entity/dropship.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(MODEL_LOCATION);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(MODEL_LOCATION);
     private static final AABB LOCAL_VISUAL_BOUNDS = buildLocalVisualBounds();
 
     public MinerRocketEntityRenderer(EntityRendererProvider.Context context) {

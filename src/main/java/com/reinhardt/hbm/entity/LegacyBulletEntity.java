@@ -229,7 +229,7 @@ public class LegacyBulletEntity extends Entity {
             if (this.tickCount < 3) {
                 return false;
             }
-            LegacyProjectileUtil.rocketImpact(ammo, this, entityHit.getLocation(), hit);
+            ProjectileUtil.rocketImpact(ammo, this, entityHit.getLocation(), hit);
             discard();
             return true;
         }
@@ -242,7 +242,12 @@ public class LegacyBulletEntity extends Entity {
                     hazards.extendFire(100);
                 }
             }
-            LegacyProjectileUtil.hurtSednaFire(hit, this, this.entityData.get(BASE_DAMAGE));
+            ProjectileUtil.hurtSednaFire(hit, this, this.entityData.get(BASE_DAMAGE));
+            discard();
+            return true;
+        }
+        if (ammo == StandardAmmoItem.StandardAmmoType.TANKBOT_G12_EXPLOSIVE) {
+            tankbotPelletExplosion(entityHit.getLocation());
             discard();
             return true;
         }
@@ -250,7 +255,7 @@ public class LegacyBulletEntity extends Entity {
             // XFactory40mm.LAMBDA_STANDARD_IGNITE affects entities only.
             HbmLivingHazards.get(living).extendFire(200);
         }
-        LegacyProjectileUtil.SednaImpact impact = LegacyProjectileUtil.bulletImpact(
+        ProjectileUtil.SednaImpact impact = ProjectileUtil.bulletImpact(
                 ammo,
                 this,
                 hit,
@@ -271,13 +276,18 @@ public class LegacyBulletEntity extends Entity {
             return true;
         }
         if (ammo.family() == StandardAmmoItem.AmmoFamily.ROCKET_ML) {
-            LegacyProjectileUtil.rocketImpact(ammo, this, hit.getLocation(), null);
+            ProjectileUtil.rocketImpact(ammo, this, hit.getLocation(), null);
+        } else if (ammo == StandardAmmoItem.StandardAmmoType.TANKBOT_G12_EXPLOSIVE) {
+            // XFactory12ga.g12_explosive used Lego.tinyExplode: 1.5 blocks,
+            // no terrain damage and the 4-point shell hit value.  NeoForge's
+            // non-block-breaking explosion is the direct modern equivalent.
+            tankbotPelletExplosion(hit.getLocation());
         } else if (ammo.family() == StandardAmmoItem.AmmoFamily.FLAME) {
             if (balefire()) {
-                LegacyProjectileUtil.spawnLingeringFire(
+                ProjectileUtil.spawnLingeringFire(
                         this,
                         hit.getLocation(),
-                        LegacyLingeringFireEntity.FireType.BALEFIRE,
+                        LingeringFireEntity.FireType.BALEFIRE,
                         3.0F,
                         1.0F,
                         300,
@@ -295,10 +305,10 @@ public class LegacyBulletEntity extends Entity {
                 setPos(hit.getLocation());
                 return false;
             }
-            LegacyProjectileUtil.spawnLingeringFire(
+            ProjectileUtil.spawnLingeringFire(
                     this,
                     hit.getLocation(),
-                    LegacyLingeringFireEntity.FireType.DIESEL,
+                    LingeringFireEntity.FireType.DIESEL,
                     2.0F,
                     1.0F,
                     100,
@@ -315,6 +325,10 @@ public class LegacyBulletEntity extends Entity {
         }
         discard();
         return true;
+    }
+
+    private void tankbotPelletExplosion(Vec3 impact) {
+        level().explode(this, impact.x, impact.y, impact.z, 1.5F, false, Level.ExplosionInteraction.NONE);
     }
 
     private boolean ricochetOrStop(StandardAmmoItem.StandardAmmoType ammo, BlockHitResult hit) {

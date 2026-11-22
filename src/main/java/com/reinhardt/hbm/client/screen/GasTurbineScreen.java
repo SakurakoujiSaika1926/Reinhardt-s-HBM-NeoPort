@@ -88,7 +88,7 @@ public class GasTurbineScreen extends AbstractContainerScreen<GasTurbineMenu> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && Math.sqrt(Math.pow(mouseX - (this.leftPos + 88), 2) + Math.pow(mouseY - (this.topPos + 40), 2)) <= 8.0D) {
-            if (this.menu.counterOrOutput() == 0 || this.menu.counterOrOutput() == 579) {
+            if (this.menu.state() == 1 || this.menu.counterOrOutput() == 0 || this.menu.counterOrOutput() == 579) {
                 sendState(this.menu.state() - 1);
                 playClick();
                 return true;

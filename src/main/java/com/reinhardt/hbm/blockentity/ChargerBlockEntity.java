@@ -111,17 +111,29 @@ public final class ChargerBlockEntity extends BlockEntity implements PowerEndpoi
 
     private long calculateDemand() {
         long demand = 0L;
+        for (ChargeTarget target : chargeTargets()) {
+            demand = saturatedAdd(demand, target.remaining);
+        }
+        return demand;
+    }
+
+    private List<ChargeTarget> chargeTargets() {
+        List<ChargeTarget> targets = new ArrayList<>();
         for (Player player : players) {
             for (EquipmentSlot slot : CHARGE_SLOTS) {
                 ItemStack stack = player.getItemBySlot(slot);
-                if (BatteryPackItem.isBattery(stack)) {
-                    demand = saturatedAdd(demand, Math.min(
-                            Math.max(0L, BatteryPackItem.capacity(stack) - BatteryPackItem.charge(stack)),
-                            BatteryPackItem.chargeRate(stack)));
+                if (!BatteryPackItem.isBattery(stack)) {
+                    continue;
+                }
+                long target = Math.min(
+                        Math.max(0L, BatteryPackItem.capacity(stack) - BatteryPackItem.charge(stack)),
+                        BatteryPackItem.chargeRate(stack));
+                if (target > 0L) {
+                    targets.add(new ChargeTarget(stack, target));
                 }
             }
         }
-        return demand;
+        return targets;
     }
 
     @Override
@@ -146,28 +158,35 @@ public final class ChargerBlockEntity extends BlockEntity implements PowerEndpoi
 
     @Override
     public long getRequestedInput() {
-        return charge;
+        return usingTicks >= DELAY ? charge : 0L;
     }
 
     @Override
     public void applyPower(long usedOutput, long receivedInput) {
         long remaining = receivedInput;
-        for (Player player : players) {
-            for (EquipmentSlot slot : CHARGE_SLOTS) {
-                ItemStack stack = player.getItemBySlot(slot);
-                if (!BatteryPackItem.isBattery(stack) || remaining <= 0L) {
-                    continue;
+        List<ChargeTarget> targets = chargeTargets();
+        while (remaining > 0L && !targets.isEmpty()) {
+            long share = Math.max(remaining / targets.size(), 1L);
+            boolean progressed = false;
+            var iterator = targets.iterator();
+            while (iterator.hasNext() && remaining > 0L) {
+                ChargeTarget target = iterator.next();
+                long toCharge = Math.min(target.remaining, share);
+                if (toCharge > 0L) {
+                    BatteryPackItem.setStoredCharge(
+                            target.stack,
+                            BatteryPackItem.charge(target.stack) + toCharge);
+                    target.remaining -= toCharge;
+                    remaining -= toCharge;
+                    progressed = true;
+                    lastOp = 4;
                 }
-                long target = Math.min(
-                        Math.max(0L, BatteryPackItem.capacity(stack) - BatteryPackItem.charge(stack)),
-                        BatteryPackItem.chargeRate(stack));
-                long toCharge = Math.min(target, Math.max(remaining / 5L, 1L));
-                if (toCharge <= 0L) {
-                    continue;
+                if (target.remaining <= 0L) {
+                    iterator.remove();
                 }
-                BatteryPackItem.setStoredCharge(stack, BatteryPackItem.charge(stack) + toCharge);
-                remaining -= toCharge;
-                lastOp = 4;
+            }
+            if (!progressed) {
+                break;
             }
         }
         if (receivedInput != remaining) {
@@ -243,5 +262,15 @@ public final class ChargerBlockEntity extends BlockEntity implements PowerEndpoi
 
     private static long saturatedAdd(long left, long right) {
         return left >= Long.MAX_VALUE - right ? Long.MAX_VALUE : left + right;
+    }
+
+    private static final class ChargeTarget {
+        private final ItemStack stack;
+        private long remaining;
+
+        private ChargeTarget(ItemStack stack, long remaining) {
+            this.stack = stack;
+            this.remaining = remaining;
+        }
     }
 }

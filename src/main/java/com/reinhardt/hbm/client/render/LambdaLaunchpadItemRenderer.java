@@ -21,7 +21,7 @@ public final class LambdaLaunchpadItemRenderer extends BlockEntityWithoutLevelRe
             ReinhardtsHBM.id("models/obj/machine/launchpad_lambda.obj");
     private static final ResourceLocation TEXTURE =
             ReinhardtsHBM.id("textures/models/legacy/launchpad_lambda.png");
-    private static final LegacyEntityObjMesh MODEL = LegacyEntityObjMesh.load(OBJ);
+    private static final EntityObjMesh MODEL = EntityObjMesh.load(OBJ);
     private static final List<String> LOWER = List.of("Silo", "DoorLeft", "DoorRight");
     private static final List<String> UPPER = List.of(
             "Erector", "Rotor",

@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -187,7 +188,12 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        ContainerHelper.loadAllItems(tag, items, registries);
+        // Lock/spider updates omit the inventory. Menu slots own live
+        // inventory synchronization, so partial block updates must not clear
+        // or rewind them.
+        if (tag.contains("Items", Tag.TAG_LIST)) {
+            ContainerHelper.loadAllItems(tag, items, registries);
+        }
         readLockData(tag);
         hasSpiders = tag.getBoolean("spiders");
     }
@@ -214,7 +220,17 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
 
     @Override
     @Nullable
-    public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this, (blockEntity, registries) -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("lock", pins);
+            tag.putBoolean("isLocked", locked);
+            tag.putDouble("lockMod", lockMod);
+            tag.putBoolean("cheesable", cheesable);
+            tag.putBoolean("spiders", hasSpiders);
+            return tag;
+        });
+    }
 
     private void sync() {
         setChanged();

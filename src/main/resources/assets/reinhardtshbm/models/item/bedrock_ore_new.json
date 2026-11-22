@@ -1,6 +1,938 @@
 {
-    "textures":  {
-                     "layer0":  "reinhardtshbm:item/bedrock_ore_new"
-                 },
-    "parent":  "minecraft:item/generated"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "reinhardtshbm:item/bedrock_ore_base_light"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 1
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/00_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 2
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/00_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 3
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/00_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 4
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/00_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 5
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/00_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 6
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 7
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 8
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 9
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 10
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 11
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/01_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 12
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 13
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 14
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 15
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 16
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 17
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/02_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 18
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 19
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 20
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 21
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 22
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 23
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/03_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 24
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 25
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 26
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 27
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 28
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 29
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/04_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 30
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 31
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 32
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 33
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 34
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 35
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/05_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 36
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 37
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 38
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 39
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 40
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 41
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/06_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 42
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 43
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 44
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 45
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 46
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 47
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/07_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 48
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 49
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 50
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 51
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 52
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 53
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/08_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 54
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 55
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 56
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 57
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 58
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 59
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/09_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 60
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 61
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 62
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 63
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 64
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 65
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/10_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 66
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 67
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 68
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 69
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 70
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 71
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/11_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 72
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 73
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 74
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 75
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 76
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 77
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/12_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 78
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 79
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 80
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 81
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 82
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 83
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/13_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 84
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 85
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 86
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 87
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 88
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 89
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/14_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 90
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 91
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 92
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 93
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 94
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 95
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/15_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 96
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 97
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 98
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 99
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 100
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 101
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/16_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 102
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 103
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 104
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 105
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 106
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 107
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/17_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 108
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 109
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 110
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 111
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 112
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 113
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/18_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 114
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 115
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 116
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 117
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 118
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 119
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/19_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 120
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 121
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 122
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 123
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 124
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 125
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/20_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 126
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 127
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 128
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 129
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 130
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 131
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/21_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 132
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 133
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 134
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 135
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 136
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 137
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/22_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 138
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 139
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 140
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 141
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 142
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 143
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/23_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 144
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 145
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 146
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 147
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 148
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 149
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/24_crystal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 150
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_light"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 151
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_heavy"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 152
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_rare"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 153
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_actinide"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 154
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_nonmetal"
+    },
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 155
+      },
+      "model": "reinhardtshbm:item/bedrock_ore_new/25_crystal"
+    }
+  ]
 }

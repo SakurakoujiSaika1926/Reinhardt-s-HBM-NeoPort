@@ -35,13 +35,5 @@
       "count": 16
     }
   ],
-  "result": {
-    "id": "reinhardtshbm:icf_laser_component",
-    "components": {
-      "minecraft:custom_data": {
-        "variant": "cell"
-      },
-      "minecraft:custom_model_data": 2
-    }
-  }
+  "result": { "id": "reinhardtshbm:icf_laser_cell" }
 }

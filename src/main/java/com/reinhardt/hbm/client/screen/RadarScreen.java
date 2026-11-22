@@ -3,7 +3,7 @@ package com.reinhardt.hbm.client.screen;
 import com.mojang.math.Axis;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.api.entity.LegacyRadarDetectable;
-import com.reinhardt.hbm.blockentity.LegacyMachineBlockEntity;
+import com.reinhardt.hbm.blockentity.RadarMachineBlockEntity;
 import com.reinhardt.hbm.blockentity.RadarTarget;
 import com.reinhardt.hbm.menu.RadarMenu;
 import com.reinhardt.hbm.network.RadarControlPayload;
@@ -48,7 +48,7 @@ public final class RadarScreen extends AbstractContainerScreen<RadarMenu> {
         graphics.blit(TEXTURE, leftPos - 14, topPos + 84, 224, 0, 14, 66, 256, 256);
         graphics.blit(TEXTURE, leftPos - 14, topPos + 154, 224, 66, 14, 36, 256, 256);
 
-        LegacyMachineBlockEntity machine = menu.machine();
+        RadarMachineBlockEntity machine = menu.machine();
         long power = menu.power();
         int bar = (int) Math.min(200L, power * 200L / Math.max(1L, menu.powerCapacity()));
         if (bar > 0) graphics.blit(TEXTURE, leftPos + 8, topPos + 221, 0, 234, bar, 16, 256, 256);
@@ -83,7 +83,7 @@ public final class RadarScreen extends AbstractContainerScreen<RadarMenu> {
     }
 
     private void drawToggle(GuiGraphics graphics, int action, int y, boolean enabled) {
-        LegacyMachineBlockEntity machine = menu.machine();
+        RadarMachineBlockEntity machine = menu.machine();
         boolean noisyState = enabled;
         if (machine != null && machine.radarJammed() && minecraft != null && minecraft.level != null
                 && minecraft.level.random.nextBoolean()) noisyState = !enabled;
@@ -191,7 +191,7 @@ public final class RadarScreen extends AbstractContainerScreen<RadarMenu> {
                 PacketDistributor.sendToServer(new RadarCommandPayload(menu.blockPos(), relaySlot,
                         target.entityId(), 0, 0));
             } else {
-                LegacyMachineBlockEntity machine = menu.machine();
+                RadarMachineBlockEntity machine = menu.machine();
                 if (machine == null) return true;
                 int range = machine.radarRangeValue();
                 int x = (int) ((lastMouseX - leftPos - 108) * ((double) range * 2.0D + 1.0D) / 192.0D + menu.blockPos().getX());
@@ -205,7 +205,7 @@ public final class RadarScreen extends AbstractContainerScreen<RadarMenu> {
     }
 
     private RadarTarget targetAt(int mouseX, int mouseY) {
-        LegacyMachineBlockEntity machine = menu.machine();
+        RadarMachineBlockEntity machine = menu.machine();
         if (machine == null) return null;
         int range = machine.radarRangeValue();
         for (RadarTarget target : menu.targets()) {

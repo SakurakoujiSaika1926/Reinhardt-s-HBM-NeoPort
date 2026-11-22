@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "type=vinyl": { "model": "reinhardtshbm:block/sapling_vinyl" },
+    "type=pvc": { "model": "reinhardtshbm:block/sapling_pvc" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:laythe",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "laythe", "biomes": ["reinhardtshbm:laythe_islands", "reinhardtshbm:laythe_ocean", "reinhardtshbm:laythe_polar", "reinhardtshbm:laythe_coast"]},
+    "profile": "laythe"
+  }
+}

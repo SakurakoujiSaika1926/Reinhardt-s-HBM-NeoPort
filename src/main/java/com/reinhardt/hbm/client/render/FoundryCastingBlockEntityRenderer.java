@@ -2,7 +2,6 @@ package com.reinhardt.hbm.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.blockentity.FoundryCastingBlockEntity;
 import com.reinhardt.hbm.foundry.FoundryMaterial;
@@ -20,7 +19,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -94,16 +92,25 @@ public class FoundryCastingBlockEntityRenderer implements BlockEntityRenderer<Fo
                                        PoseStack poseStack, MultiBufferSource bufferSource,
                                        int packedLight, int packedOverlay) {
         Minecraft minecraft = Minecraft.getInstance();
-        poseStack.pushPose();
-        poseStack.translate(0.5F, height + 0.001F, 0.5F);
-        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-        // minecraft:item/generated defines FIXED at unit scale in 1.21.1.
-        // Match RenderFoundry's explicit 12/16 legacy footprint directly;
-        // this is bounded by the basin's 2/16-thick inner walls.
-        poseStack.scale(CONTENT_FOOTPRINT, CONTENT_FOOTPRINT, CONTENT_FOOTPRINT);
-        minecraft.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
-                packedLight, packedOverlay, poseStack, bufferSource, casting.getLevel(), 0);
-        poseStack.popPose();
+        BakedModel model = minecraft.getItemRenderer().getModel(stack, casting.getLevel(), null, 0);
+        TextureAtlasSprite sprite = model.getParticleIcon(ModelData.EMPTY);
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
+        int color = minecraft.getItemColors().getColor(stack, 0);
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+        float min = (1.0F - CONTENT_FOOTPRINT) * 0.5F;
+        float max = 1.0F - min;
+        float y = height + 0.001F;
+        PoseStack.Pose pose = poseStack.last();
+
+        // RenderFoundry used renderItemIntoGUI and rotated that flat icon onto
+        // the casting surface. Drawing the sprite directly keeps that legacy
+        // path and avoids applying the unrelated FIXED display transform.
+        vertex(consumer, pose, min, y, min, sprite.getU0(), sprite.getV1(), r, g, b, 255, packedLight, packedOverlay);
+        vertex(consumer, pose, min, y, max, sprite.getU1(), sprite.getV1(), r, g, b, 255, packedLight, packedOverlay);
+        vertex(consumer, pose, max, y, max, sprite.getU1(), sprite.getV0(), r, g, b, 255, packedLight, packedOverlay);
+        vertex(consumer, pose, max, y, min, sprite.getU0(), sprite.getV0(), r, g, b, 255, packedLight, packedOverlay);
     }
 
     /**

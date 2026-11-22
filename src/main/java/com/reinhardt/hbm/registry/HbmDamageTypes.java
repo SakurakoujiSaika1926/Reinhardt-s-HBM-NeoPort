@@ -22,6 +22,8 @@ public final class HbmDamageTypes {
     public static final ResourceKey<DamageType> SEDNA_EXPLOSIVE = key("sedna_explosive");
     public static final ResourceKey<DamageType> SEDNA_FIRE = key("sedna_fire");
     public static final ResourceKey<DamageType> ELECTRICITY = key("electricity");
+    /** Non-absolute DamageClass.ELECTRIC used by HBM energy weapons. */
+    public static final ResourceKey<DamageType> ELECTRIC = key("electric");
     public static final ResourceKey<DamageType> MICROWAVE = key("microwave");
     public static final ResourceKey<DamageType> DEATH = key("death");
     public static final ResourceKey<DamageType> NUCLEAR_BLAST = key("nuclear_blast");
@@ -35,6 +37,8 @@ public final class HbmDamageTypes {
     public static final ResourceKey<DamageType> BROADCAST = key("broadcast");
     public static final ResourceKey<DamageType> BOXCAR = key("boxcar");
     public static final ResourceKey<DamageType> MKU = key("mku");
+    /** Absolute damage dealt when a complete Blackjack suit runs out of charge. */
+    public static final ResourceKey<DamageType> LUNAR = key("lunar");
 
     private HbmDamageTypes() {
     }

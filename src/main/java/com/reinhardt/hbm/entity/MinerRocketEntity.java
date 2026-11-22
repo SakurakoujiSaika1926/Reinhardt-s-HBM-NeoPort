@@ -133,7 +133,7 @@ public final class MinerRocketEntity extends Entity {
             level().explode(null, getX(), getY() + 1.5D, getZ(), 15.0F,
                     true, Level.ExplosionInteraction.BLOCK);
             if (motion.lengthSqr() > 0.0D) {
-                LegacyProjectileUtil.spawnShrapnelShower(level(),
+                ProjectileUtil.spawnShrapnelShower(level(),
                         new Vec3(getX(), getY() + 1.5D, getZ()), motion, 15, 0.25D);
             }
         }

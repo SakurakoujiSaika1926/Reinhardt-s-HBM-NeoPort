@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.client.sound;
 
-import com.reinhardt.hbm.entity.LegacyBomberEntity;
+import com.reinhardt.hbm.entity.BomberEntity;
 import com.reinhardt.hbm.registry.HbmSoundEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -19,7 +19,7 @@ public final class BomberClientSounds {
     private BomberClientSounds() {
     }
 
-    public static void tick(LegacyBomberEntity bomber) {
+    public static void tick(BomberEntity bomber) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null || bomber.isRemoved() || !bomber.isFlying()
                 || minecraft.player.distanceToSqr(bomber) >= AUDIBLE_DISTANCE * AUDIBLE_DISTANCE) {
@@ -46,7 +46,7 @@ public final class BomberClientSounds {
         private final int entityId;
         private int keepAliveTicks = KEEP_ALIVE_TICKS;
 
-        private FlyoverSound(LegacyBomberEntity bomber) {
+        private FlyoverSound(BomberEntity bomber) {
             super(bomber.style() <= 4 ? HbmSoundEvents.ENTITY_BOMBER_SMALL_LOOP.get() : HbmSoundEvents.ENTITY_BOMBER_LOOP.get(),
                     SoundSource.HOSTILE, SoundInstance.createUnseededRandom());
             this.entityId = bomber.getId();
@@ -64,7 +64,7 @@ public final class BomberClientSounds {
         public void tick() {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.level == null || minecraft.player == null
-                    || !(minecraft.level.getEntity(entityId) instanceof LegacyBomberEntity bomber) || bomber.isRemoved()
+                    || !(minecraft.level.getEntity(entityId) instanceof BomberEntity bomber) || bomber.isRemoved()
                     || !bomber.isFlying() || keepAliveTicks-- <= 0) {
                 requestStop();
                 return;

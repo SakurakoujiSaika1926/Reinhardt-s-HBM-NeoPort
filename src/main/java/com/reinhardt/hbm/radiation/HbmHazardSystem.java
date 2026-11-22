@@ -12,7 +12,9 @@ import com.reinhardt.hbm.item.LegacyVariantBlockItem;
 import com.reinhardt.hbm.item.LegacyVariantItem;
 import com.reinhardt.hbm.item.OreBasaltBlockItem;
 import com.reinhardt.hbm.item.RbmkFuelRodItem;
+import com.reinhardt.hbm.item.RbmkPelletItem;
 import com.reinhardt.hbm.item.RtgDepletedPelletItem;
+import com.reinhardt.hbm.item.RawMaterialNuggetItem;
 import com.reinhardt.hbm.item.ScrapsItem;
 import com.reinhardt.hbm.item.WatzPelletItem;
 import com.reinhardt.hbm.item.ZirnoxRodItem;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class HbmHazardSystem {
@@ -91,6 +94,10 @@ public final class HbmHazardSystem {
         HbmHazardData dynamicHazard = dynamicHazards(stack);
         if (!dynamicHazard.isEmpty()) {
             return dynamicHazard;
+        }
+
+        if (stack.getItem() instanceof RawMaterialNuggetItem nugget) {
+            return CACHE.computeIfAbsent(nugget.hazardPath(stack), HbmHazardSystem::inferHazards);
         }
 
         HbmHazardData containerHazard = fluidContainerHazards(stack);
@@ -218,6 +225,10 @@ public final class HbmHazardSystem {
             return 0;
         }
 
+        if (stack.getItem() instanceof RawMaterialNuggetItem nugget) {
+            return TOXIC_LEVEL_CACHE.computeIfAbsent(nugget.hazardPath(stack), HbmHazardSystem::inferToxicLevel);
+        }
+
         if (path.equals("pellet_rtg_depleted") && stack.getItem() instanceof RtgDepletedPelletItem) {
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             return switch (tag.getString("rtg_depleted_material")) {
@@ -316,6 +327,19 @@ public final class HbmHazardSystem {
         if (perItem.blinding() > 0.0D) {
             tooltip.add(Component.translatable("trait.reinhardtshbm.blinding").withStyle(ChatFormatting.DARK_AQUA));
         }
+        if (perItem.neutron() > 0.0D) {
+            tooltip.add(Component.translatable("trait.reinhardtshbm.neutron").withStyle(ChatFormatting.BLUE));
+            tooltip.add(Component.translatable(
+                    "desc.reinhardtshbm.neutron",
+                    formatRadiation(perItem.neutron())
+            ).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (stack.getCount() > 1) {
+                tooltip.add(Component.translatable(
+                        "desc.reinhardtshbm.stack_neutron",
+                        formatRadiation(perItem.neutron() * stack.getCount())
+                ).withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+        }
     }
 
     public static double fluidRadiation(HbmFluidDefinition fluid) {
@@ -357,6 +381,9 @@ public final class HbmHazardSystem {
         }
         if (stack.getItem() instanceof RbmkFuelRodItem rod) {
             return rbmkFuelRodHazards(stack, rod);
+        }
+        if (stack.getItem() instanceof RbmkPelletItem pellet) {
+            return rbmkPelletHazards(stack, pellet);
         }
         if (stack.getItem() instanceof ZirnoxRodItem rod) {
             return zirnoxFuelRodHazards(stack, rod);
@@ -403,11 +430,41 @@ public final class HbmHazardSystem {
         double depletion = Math.max(0.0D, Math.min(1.0D, RbmkFuelRodItem.depletion(stack)));
         double freshRadiation = rbmkFreshRadiation(id);
         double wasteRadiation = rbmkWasteRadiation(id);
-        double radiation = freshRadiation + (Math.max(freshRadiation, wasteRadiation) - freshRadiation) * depletion;
+        boolean spaceFuel = Set.of("bk247", "lecm", "mecm", "hecm").contains(id);
+        double hazardDepletion = spaceFuel ? 1.0D - Math.pow(1.0D - depletion, 2.0D) : depletion;
+        double radiation = freshRadiation + (Math.max(freshRadiation, wasteRadiation) - freshRadiation) * hazardDepletion;
+        if (spaceFuel) {
+            radiation += HbmRadiationConstants.XE135 * RbmkFuelRodItem.xenon(stack);
+        }
         double contamination = rbmkWasteContamination(id) * depletion;
         double digamma = id.equals("drx") ? 25.0D * Math.max(0.1D, depletion) : 0.0D;
         double hot = Math.max(RbmkFuelRodItem.coreHeat(stack), RbmkFuelRodItem.hullHeat(stack)) >= 50.0F ? 1.0D : 0.0D;
         return new HbmHazardData(radiation, contamination, digamma, hot, 0.0D);
+    }
+
+    private static HbmHazardData rbmkPelletHazards(ItemStack stack, RbmkPelletItem pellet) {
+        String id = pellet.legacyId();
+        double base = switch (id) {
+            case "bk247" -> HbmRadiationConstants.BK247 * HbmRadiationConstants.BILLET;
+            case "lecm", "mecm", "hecm" -> HbmRadiationConstants.CMRG * HbmRadiationConstants.BILLET;
+            default -> 0.0D;
+        };
+        if (base <= 0.0D) {
+            return HbmHazardData.EMPTY;
+        }
+        double target = switch (id) {
+            case "bk247" -> HbmRadiationConstants.WST * HbmRadiationConstants.BILLET * 37.0D;
+            case "lecm" -> HbmRadiationConstants.WST * HbmRadiationConstants.CF252 * 2.5D;
+            case "mecm" -> HbmRadiationConstants.WST * HbmRadiationConstants.CF252 * 2.6D;
+            case "hecm" -> HbmRadiationConstants.WST * HbmRadiationConstants.CF252 * 2.7D;
+            default -> base;
+        };
+        double depleted = (pellet.state(stack) % 5) / 4.0D;
+        double radiation = base + (target - base) * depleted;
+        if (pellet.hasXenon() && pellet.state(stack) >= 5) {
+            radiation += HbmRadiationConstants.XE135 * HbmRadiationConstants.NUGGET;
+        }
+        return rad(radiation);
     }
 
     private static HbmHazardData zirnoxFuelRodHazards(ItemStack stack, ZirnoxRodItem rod) {
@@ -428,6 +485,10 @@ public final class HbmHazardSystem {
 
     private static double zirnoxFreshRadiation(String id) {
         return switch (id) {
+            case "bk247" -> HbmRadiationConstants.BK247 * 4.0D;
+            case "lecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 5.0D;
+            case "mecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 3.0D;
+            case "hecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 1.5D;
             case "natural_uranium_fuel" -> HbmRadiationConstants.U;
             case "uranium_fuel" -> HbmRadiationConstants.UF;
             case "th232_fuel" -> HbmRadiationConstants.TH232;
@@ -471,6 +532,10 @@ public final class HbmHazardSystem {
             case "lea", "mea", "hea241" -> HbmRadiationConstants.AM241 * HbmRadiationConstants.BILLET * 4.0D;
             case "hea242" -> HbmRadiationConstants.AM242 * HbmRadiationConstants.BILLET * 4.0D;
             case "men", "hen" -> HbmRadiationConstants.NPF * HbmRadiationConstants.BILLET * 4.0D;
+            case "bk247" -> HbmRadiationConstants.BK247 * 4.0D;
+            case "lecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 5.0D;
+            case "mecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 3.0D;
+            case "hecm" -> HbmRadiationConstants.CMRG * 2.2D * 4.0D / 1.5D;
             case "mox", "zfb_bismuth", "zfb_pu241", "zfb_am_mix" -> HbmRadiationConstants.MOX * HbmRadiationConstants.BILLET * 4.0D;
             case "les", "mes", "hes" -> HbmRadiationConstants.SA326 * HbmRadiationConstants.BILLET * 4.0D;
             case "leaus", "heaus", "balefire_gold" -> HbmRadiationConstants.AU198 * HbmRadiationConstants.BILLET * 4.0D;
@@ -484,6 +549,13 @@ public final class HbmHazardSystem {
     }
 
     private static double rbmkWasteRadiation(String id) {
+        switch (id) {
+            case "bk247": return HbmRadiationConstants.WST * 4.0D * 38.0D;
+            case "lecm": return HbmRadiationConstants.WST * 4.0D;
+            case "mecm": return HbmRadiationConstants.WST * 4.0D * 3.0D;
+            case "hecm": return HbmRadiationConstants.WST * 4.0D * 5.0D;
+            default: break;
+        }
         double multiplier = switch (id) {
             case "ueu", "meu", "uzh" -> 11.5D;
             case "thmeu" -> 7.5D;
@@ -501,6 +573,7 @@ public final class HbmHazardSystem {
 
     private static double rbmkWasteContamination(String id) {
         return switch (id) {
+            case "bk247", "lecm", "mecm", "hecm" -> 0.0D;
             case "les", "mes", "hes", "balefire_gold", "flashlead", "balefire", "drx" -> 40.0D;
             case "po210be", "ra226be", "pu238be" -> 25.0D;
             default -> 15.0D;
@@ -614,7 +687,8 @@ public final class HbmHazardSystem {
                 0.0D,
                 0.0D,
                 hotForMaterial(material),
-                blindingForMaterial(material, multiplier)
+                blindingForMaterial(material, multiplier),
+                neutronForMaterial(material) * multiplier
         );
     }
 
@@ -693,6 +767,8 @@ public final class HbmHazardSystem {
                     0.0D,
                     0.0D
             );
+            case "powder_wd2004" -> new HbmHazardData(0.0D, 0.0D, 1.0D, 0.0D, 0.0D);
+            case "powder_wd2004_tiny" -> new HbmHazardData(0.0D, 0.0D, 0.05D, 0.0D, 0.0D);
             case "block_yellowcake", "block_fallout" -> rad(
                     HbmRadiationConstants.YC * HbmRadiationConstants.BLOCK * HbmRadiationConstants.POWDER
             );
@@ -775,6 +851,8 @@ public final class HbmHazardSystem {
             case "pellet_rtg_lead" -> rtg(HbmRadiationConstants.PB209, 7.0D, 50.0D);
             case "pellet_rtg_gold" -> rtg(HbmRadiationConstants.AU198, 5.0D, 0.0D);
             case "pellet_rtg_americium" -> rtg(HbmRadiationConstants.AM241, 0.0D, 0.0D);
+            // The legacy space fork did not register radiation for its Bk/Cf
+            // RTG pellets. Do not synthesize a value from the parent isotope.
             case "pellet_rtg_depleted" -> rtg(HbmRadiationConstants.NP237, 0.0D, 0.0D);
             case "pile_rod_uranium" -> rad(HbmRadiationConstants.U * HbmRadiationConstants.BILLET * 3.0D);
             case "pile_rod_pu239" -> rad(HbmRadiationConstants.PURG * HbmRadiationConstants.BILLET
@@ -899,6 +977,20 @@ public final class HbmHazardSystem {
             case "am241", "americium" -> HbmRadiationConstants.AM241;
             case "am242" -> HbmRadiationConstants.AM242;
             case "am_mix" -> HbmRadiationConstants.AMRG;
+            case "cm242" -> HbmRadiationConstants.CM242;
+            case "cm243" -> HbmRadiationConstants.CM243;
+            case "cm244" -> HbmRadiationConstants.CM244;
+            case "cm245" -> HbmRadiationConstants.CM245;
+            case "cm246" -> HbmRadiationConstants.CM246;
+            case "cm247" -> HbmRadiationConstants.CM247;
+            case "cm_mix" -> HbmRadiationConstants.CMRG;
+            case "cm_fuel" -> HbmRadiationConstants.CMF;
+            case "bk247" -> HbmRadiationConstants.BK247;
+            case "cf251" -> HbmRadiationConstants.CF251;
+            case "cf252" -> HbmRadiationConstants.CF252;
+            case "es253" -> HbmRadiationConstants.ES253;
+            case "es255" -> HbmRadiationConstants.ES255;
+            case "cn989" -> HbmRadiationConstants.CN989;
             case "americium_fuel" -> HbmRadiationConstants.AMF;
             case "mox_fuel" -> HbmRadiationConstants.MOX;
             case "schrabidium", "sa326" -> HbmRadiationConstants.SA326;
@@ -926,9 +1018,26 @@ public final class HbmHazardSystem {
             case "co60", "i131" -> 1.0D;
             case "pu238", "po210", "polonium", "cs137", "caesium" -> 3.0D;
             case "au198" -> 5.0D;
+            case "cf251" -> 2.0D;
+            case "cf252" -> 3.0D;
+            case "es253", "cn989" -> 4.0D;
             case "pb209" -> 7.0D;
             case "xe135" -> 10.0D;
             case "at209", "astatine" -> 20.0D;
+            default -> 0.0D;
+        };
+    }
+
+    private static double neutronForMaterial(String material) {
+        return switch (cleanMaterialName(material)) {
+            case "cm243" -> HbmRadiationConstants.CM243 / 80.0D;
+            case "cm244" -> HbmRadiationConstants.CM244 / 50.0D;
+            case "cm245" -> HbmRadiationConstants.CM245 / 100.0D;
+            case "cm246" -> HbmRadiationConstants.CM246 / 50.0D;
+            case "cm_mix" -> HbmRadiationConstants.CMRG / 60.0D;
+            case "cm_fuel" -> HbmRadiationConstants.CMF / 120.0D;
+            case "cf252" -> HbmRadiationConstants.CF252 / 5.0D;
+            case "es253" -> HbmRadiationConstants.ES253 / 40.0D;
             default -> 0.0D;
         };
     }

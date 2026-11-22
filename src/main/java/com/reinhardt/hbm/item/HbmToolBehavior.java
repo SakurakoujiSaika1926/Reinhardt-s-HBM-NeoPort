@@ -2,11 +2,19 @@ package com.reinhardt.hbm.item;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.blockentity.FluidPipeBlockEntity;
-import com.reinhardt.hbm.radiation.HbmLivingRadiation;
+import com.reinhardt.hbm.fluid.HbmFluidStack;
+import com.reinhardt.hbm.recipe.CentrifugeRecipe;
+import com.reinhardt.hbm.recipe.CrystallizerRecipe;
+import com.reinhardt.hbm.recipe.LegacyBedrockOreProcessing;
+import com.reinhardt.hbm.recipe.ShredderRecipe;
+import com.reinhardt.hbm.registry.HbmFluids;
+import com.reinhardt.hbm.registry.HbmItems;
+import com.reinhardt.hbm.registry.HbmRecipeTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,26 +34,40 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+@EventBusSubscriber(modid = ReinhardtsHBM.MOD_ID)
 public final class HbmToolBehavior {
-    private static final String AREA_KEY = "hbm_area";
-    private static final String HARVEST_KEY = "hbm_harvest";
+    private static final String MODE_KEY = "hbm_mode";
     private static final int MAX_EXTRA_BLOCKS = 192;
     private static final ThreadLocal<Boolean> BREAKING_EXTRA = ThreadLocal.withInitial(() -> false);
 
@@ -134,30 +156,57 @@ public final class HbmToolBehavior {
     }
 
     public static Item.Properties properties(HbmToolProfile profile) {
+        return properties(profile, profile.tier().getUses());
+    }
+
+    public static Item.Properties properties(HbmToolProfile profile, int durability) {
+        Item.Properties properties = baseProperties(profile.rarity(), durability)
+                .attributes(attributes(profile));
+        if (durability > 0) {
+            properties.durability(durability);
+        }
+        return properties;
+    }
+
+    public static Item.Properties properties(HbmToolTier tier, Rarity rarity) {
+        Item.Properties properties = baseProperties(rarity, tier.getUses());
+        // Zero-use tiers represent tools that do not wear out in the source data.
+        if (tier.getUses() > 0) {
+            properties.durability(tier.getUses());
+        }
+        return properties;
+    }
+
+    private static Item.Properties baseProperties(Rarity rarity, int durability) {
         Item.Properties properties = new Item.Properties()
                 .stacksTo(1)
-                .rarity(profile.rarity())
-                .attributes(attributes(profile));
+                .rarity(rarity);
+        if (durability == 0) {
+            properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        }
         return properties;
     }
 
     public static InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand, HbmToolProfile profile) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!profile.hasCyclableAbilities()) {
+        if (!player.isShiftKeyDown() || !profile.hasCyclableAbilities()) {
             return InteractionResultHolder.pass(stack);
         }
 
         if (!level.isClientSide) {
-            if (player.isShiftKeyDown()) {
-                cycleArea(stack, player, profile);
-            } else {
-                cycleHarvest(stack, player, profile);
-            }
+            cycleMode(stack, player, profile);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     public static InteractionResult useOn(UseOnContext context, HbmToolProfile profile) {
+        Player player = context.getPlayer();
+        if (player != null && player.isShiftKeyDown() && profile.hasCyclableAbilities()) {
+            if (!context.getLevel().isClientSide) {
+                cycleMode(context.getItemInHand(), player, profile);
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        }
         return switch (profile.specialBehavior()) {
             case REDSTONE_SWORD -> useRedstoneSword(context);
             case MYSTERY_SHOVEL -> useMysteryShovel(context);
@@ -238,6 +287,202 @@ public final class HbmToolBehavior {
         }
     }
 
+    @SubscribeEvent
+    public static void onBlockDrops(BlockDropsEvent event) {
+        if (!(event.getBreaker() instanceof ServerPlayer player)) {
+            return;
+        }
+
+        ItemStack tool = event.getTool();
+        HbmToolProfile profile = profileFor(tool);
+        if (profile == null || profile.harvestAbilities().isEmpty()) {
+            return;
+        }
+        if (tool.getItem() instanceof HbmPickaxeItem pickaxe && !pickaxe.canOperate(tool)) {
+            return;
+        }
+
+        AbilityLine active = activeHarvest(tool, profile);
+        if (active == null) {
+            return;
+        }
+
+        switch (active.harvestAbility()) {
+            case SILK -> applyTemporaryEnchantment(event, player, Enchantments.SILK_TOUCH, 1);
+            case LUCK -> applyTemporaryEnchantment(
+                    event,
+                    player,
+                    Enchantments.FORTUNE,
+                    (int) valueAt(HarvestAbility.LUCK.values, active.level())
+            );
+            case SMELTER -> applySmelting(event);
+            case SHREDDER -> applyShredder(event);
+            case CENTRIFUGE -> applyCentrifuge(event);
+            case CRYSTALLIZER -> applyCrystallizer(event);
+            case MERCURY -> applyMercury(event, player);
+        }
+    }
+
+    private static HbmToolProfile profileFor(ItemStack stack) {
+        if (stack.getItem() instanceof HbmPickaxeItem pickaxe) {
+            return pickaxe.profile;
+        }
+        if (stack.getItem() instanceof HbmAxeItem axe) {
+            return axe.toolProfile();
+        }
+        if (stack.getItem() instanceof HbmShovelItem shovel) {
+            return shovel.toolProfile();
+        }
+        return null;
+    }
+
+    private static void applyTemporaryEnchantment(
+            BlockDropsEvent event,
+            ServerPlayer player,
+            net.minecraft.resources.ResourceKey<Enchantment> enchantmentKey,
+            int level
+    ) {
+        ItemStack enchantedTool = event.getTool().copy();
+        var enchantment = event.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantmentKey);
+        EnchantmentHelper.updateEnchantments(enchantedTool, mutable -> mutable.set(enchantment, level));
+        List<ItemStack> drops = Block.getDrops(
+                event.getState(),
+                event.getLevel(),
+                event.getPos(),
+                event.getBlockEntity(),
+                player,
+                enchantedTool
+        );
+        replaceDrops(event, drops);
+    }
+
+    private static void applySmelting(BlockDropsEvent event) {
+        List<ItemStack> transformed = new ArrayList<>();
+        boolean smeltedAny = false;
+        for (ItemEntity drop : event.getDrops()) {
+            ItemStack input = drop.getItem();
+            Optional<RecipeHolder<SmeltingRecipe>> recipe = event.getLevel()
+                    .getRecipeManager()
+                    .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), event.getLevel());
+            if (recipe.isPresent()) {
+                ItemStack output = recipe.get().value().getResultItem(event.getLevel().registryAccess()).copy();
+                output.setCount(output.getCount() * input.getCount());
+                transformed.add(output);
+                smeltedAny = true;
+            } else {
+                transformed.add(input.copy());
+            }
+        }
+        if (smeltedAny) {
+            replaceDrops(event, transformed);
+        }
+    }
+
+    private static void applyShredder(BlockDropsEvent event) {
+        ItemStack input = blockItem(event.getState());
+        if (input.isEmpty()) {
+            return;
+        }
+        Optional<RecipeHolder<ShredderRecipe>> legacy = LegacyBedrockOreProcessing.shredder(input);
+        if (legacy.isPresent()) {
+            ItemStack output = legacy.get().value().result().copy();
+            if (!output.is(HbmItems.SCRAP.get())) {
+                replaceDrops(event, List.of(output));
+            }
+            return;
+        }
+        Optional<RecipeHolder<ShredderRecipe>> recipe = event.getLevel().getRecipeManager().getRecipeFor(
+                HbmRecipeTypes.SHREDDER.get(), new SingleRecipeInput(input), event.getLevel()
+        );
+        if (recipe.isPresent()) {
+            ItemStack output = recipe.get().value().result().copy();
+            if (!output.is(HbmItems.SCRAP.get())) {
+                replaceDrops(event, List.of(output));
+            }
+        }
+    }
+
+    private static void applyCentrifuge(BlockDropsEvent event) {
+        ItemStack input = blockItem(event.getState());
+        if (input.isEmpty()) {
+            return;
+        }
+        Optional<CentrifugeRecipe> legacy = LegacyBedrockOreProcessing.centrifuge(input);
+        if (legacy.isPresent()) {
+            replaceDrops(event, legacy.get().results().stream().map(ItemStack::copy).toList());
+            return;
+        }
+        Optional<RecipeHolder<CentrifugeRecipe>> recipe = event.getLevel().getRecipeManager().getRecipeFor(
+                HbmRecipeTypes.CENTRIFUGE.get(), new CentrifugeRecipe.Input(input), event.getLevel()
+        );
+        recipe.ifPresent(holder -> replaceDrops(
+                event,
+                holder.value().results().stream().map(ItemStack::copy).toList()
+        ));
+    }
+
+    private static void applyCrystallizer(BlockDropsEvent event) {
+        ItemStack input = blockItem(event.getState());
+        if (input.isEmpty()) {
+            return;
+        }
+        var peroxide = HbmFluids.byName("peroxide").orElse(HbmFluids.none());
+        HbmFluidStack acid = new HbmFluidStack(peroxide, 1_000_000, 1_000_000);
+        Optional<CrystallizerRecipe> legacy = LegacyBedrockOreProcessing.crystallizer(input, acid);
+        if (legacy.isPresent()) {
+            replaceDrops(event, List.of(legacy.get().result().copy()));
+            return;
+        }
+        Optional<RecipeHolder<CrystallizerRecipe>> recipe = event.getLevel().getRecipeManager()
+                .getAllRecipesFor(HbmRecipeTypes.CRYSTALLIZER.get())
+                .stream()
+                .filter(holder -> holder.value().acid().type() == peroxide)
+                .filter(holder -> holder.value().matches(new CrystallizerRecipe.Input(input, acid), event.getLevel()))
+                .findFirst();
+        recipe.ifPresent(holder -> replaceDrops(event, List.of(holder.value().result().copy())));
+    }
+
+    private static void applyMercury(BlockDropsEvent event, ServerPlayer player) {
+        int oldIngotCount;
+        if (event.getState().is(Blocks.REDSTONE_ORE)) {
+            oldIngotCount = player.getRandom().nextInt(5) + 4;
+        } else if (event.getState().is(Blocks.REDSTONE_BLOCK)) {
+            oldIngotCount = player.getRandom().nextInt(7) + 8;
+        } else {
+            return;
+        }
+
+        BuiltInRegistries.ITEM.getOptional(ReinhardtsHBM.id("nugget_mercury")).ifPresent(item ->
+                replaceDrops(event, List.of(new ItemStack(item, oldIngotCount * 9)))
+        );
+    }
+
+    private static ItemStack blockItem(BlockState state) {
+        ItemStack input = new ItemStack(state.getBlock().asItem());
+        return input.isEmpty() || input.is(Blocks.AIR.asItem()) ? ItemStack.EMPTY : input;
+    }
+
+    private static void replaceDrops(BlockDropsEvent event, List<ItemStack> stacks) {
+        List<ItemEntity> drops = event.getDrops();
+        drops.clear();
+        BlockPos pos = event.getPos();
+        for (ItemStack stack : stacks) {
+            ItemStack remaining = stack.copy();
+            while (!remaining.isEmpty()) {
+                ItemStack part = remaining.split(remaining.getMaxStackSize());
+                ItemEntity entity = new ItemEntity(
+                        event.getLevel(),
+                        pos.getX() + 0.5D,
+                        pos.getY() + 0.5D,
+                        pos.getZ() + 0.5D,
+                        part
+                );
+                entity.setDefaultPickUpDelay();
+                drops.add(entity);
+            }
+        }
+    }
+
     public static float minerDestroySpeed(ItemStack stack, BlockState state, HbmToolProfile profile) {
         if (!profile.miner()) {
             return 1.0F;
@@ -283,11 +528,10 @@ public final class HbmToolBehavior {
     private static void applyWeaponAbility(WeaponAbility ability, int level, LivingEntity target, LivingEntity attacker) {
         switch (ability) {
             case RADIATION -> {
-                if (target.isAlive()) {
-                    HbmLivingRadiation data = HbmLivingRadiation.get(target);
-                    data.addRadiation(valueAt(WeaponAbility.RADIATION.values, level));
-                    HbmLivingRadiation.set(target, data);
-                }
+                com.reinhardt.hbm.radiation.RadiationEvents.applyWeaponRadiation(
+                        target,
+                        valueAt(WeaponAbility.RADIATION.values, level)
+                );
             }
             case VAMPIRE -> {
                 if (target.isAlive()) {
@@ -490,70 +734,80 @@ public final class HbmToolBehavior {
         }
     }
 
-    private static void cycleArea(ItemStack stack, Player player, HbmToolProfile profile) {
-        if (profile.areaAbilities().isEmpty()) {
-            player.displayClientMessage(Component.translatable("chat.reinhardtshbm.tool.no_area"), true);
+    private static void cycleMode(ItemStack stack, Player player, HbmToolProfile profile) {
+        int size = profile.areaAbilities().size() + profile.harvestAbilities().size();
+        if (size == 0) {
             return;
         }
-        int next = nextIndex(index(stack, AREA_KEY), profile.areaAbilities().size());
-        setIndex(stack, AREA_KEY, next);
-        Component label = next < 0 ? Component.translatable("tool.ability.reinhardtshbm.none") : profile.areaAbilities().get(next).ability().label(profile.areaAbilities().get(next).level());
-        player.displayClientMessage(Component.translatable("chat.reinhardtshbm.tool.area", label), true);
-    }
-
-    private static void cycleHarvest(ItemStack stack, Player player, HbmToolProfile profile) {
-        if (profile.harvestAbilities().isEmpty()) {
-            player.displayClientMessage(Component.translatable("chat.reinhardtshbm.tool.no_harvest"), true);
-            return;
-        }
-        int next = nextIndex(index(stack, HARVEST_KEY), profile.harvestAbilities().size());
-        setIndex(stack, HARVEST_KEY, next);
-        Component label = next < 0 ? Component.translatable("tool.ability.reinhardtshbm.none") : profile.harvestAbilities().get(next).ability().label(profile.harvestAbilities().get(next).level());
-        player.displayClientMessage(Component.translatable("chat.reinhardtshbm.tool.harvest", label), true);
+        int next = nextIndex(modeIndex(stack, profile), size);
+        setModeIndex(stack, next);
+        Component label = next < 0
+                ? Component.translatable("tool.ability.reinhardtshbm.none")
+                : modeAt(profile, next).label();
+        player.displayClientMessage(Component.translatable("chat.reinhardtshbm.tool.mode", label), true);
     }
 
     private static AbilityLine activeArea(ItemStack stack, HbmToolProfile profile) {
-        int index = index(stack, AREA_KEY);
-        if (index < 0 || index >= profile.areaAbilities().size()) {
-            return null;
-        }
-        HbmToolProfile.AbilityLevel<AreaAbility> ability = profile.areaAbilities().get(index);
-        return new AbilityLine(ability.ability(), null, ability.level(), ability.ability().label(ability.level()));
+        AbilityLine active = activeMode(stack, profile);
+        return active != null && active.areaAbility() != null ? active : null;
     }
 
     private static AbilityLine activeHarvest(ItemStack stack, HbmToolProfile profile) {
-        int index = index(stack, HARVEST_KEY);
-        if (index < 0 || index >= profile.harvestAbilities().size()) {
+        AbilityLine active = activeMode(stack, profile);
+        return active != null && active.harvestAbility() != null ? active : null;
+    }
+
+    private static AbilityLine activeMode(ItemStack stack, HbmToolProfile profile) {
+        return modeAt(profile, modeIndex(stack, profile));
+    }
+
+    private static int modeIndex(ItemStack stack, HbmToolProfile profile) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (tag.contains(MODE_KEY)) {
+            return tag.getInt(MODE_KEY);
+        }
+
+        // Migrate selections from the previous modern build, which stored area
+        // and harvest indices independently. Preserve the active area first if
+        // both were set; the legacy preset system likewise selected one preset.
+        int oldArea = tag.contains("hbm_area") ? tag.getInt("hbm_area") : -1;
+        if (oldArea >= 0 && oldArea < profile.areaAbilities().size()) {
+            return oldArea;
+        }
+        int oldHarvest = tag.contains("hbm_harvest") ? tag.getInt("hbm_harvest") : -1;
+        if (oldHarvest >= 0 && oldHarvest < profile.harvestAbilities().size()) {
+            return profile.areaAbilities().size() + oldHarvest;
+        }
+        return -1;
+    }
+
+    private static void setModeIndex(ItemStack stack, int index) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        tag.remove("hbm_area");
+        tag.remove("hbm_harvest");
+        tag.putInt(MODE_KEY, index);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    private static AbilityLine modeAt(HbmToolProfile profile, int index) {
+        if (index < 0) {
             return null;
         }
-        HbmToolProfile.AbilityLevel<HarvestAbility> ability = profile.harvestAbilities().get(index);
+        if (index < profile.areaAbilities().size()) {
+            HbmToolProfile.AbilityLevel<AreaAbility> ability = profile.areaAbilities().get(index);
+            return new AbilityLine(ability.ability(), null, ability.level(), ability.ability().label(ability.level()));
+        }
+        int harvestIndex = index - profile.areaAbilities().size();
+        if (harvestIndex >= profile.harvestAbilities().size()) {
+            return null;
+        }
+        HbmToolProfile.AbilityLevel<HarvestAbility> ability = profile.harvestAbilities().get(harvestIndex);
         return new AbilityLine(null, ability.ability(), ability.level(), ability.ability().label(ability.level()));
     }
 
     private static int nextIndex(int current, int size) {
         int next = current + 1;
         return next >= size ? -1 : next;
-    }
-
-    private static int index(ItemStack stack, String key) {
-        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = data.copyTag();
-        return tag.contains(key) ? tag.getInt(key) : -1;
-    }
-
-    private static void setIndex(ItemStack stack, String key, int index) {
-        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = data.copyTag();
-        if (index < 0) {
-            tag.remove(key);
-        } else {
-            tag.putInt(key, index);
-        }
-        if (tag.isEmpty()) {
-            stack.remove(DataComponents.CUSTOM_DATA);
-        } else {
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        }
     }
 
     private static float valueAt(float[] values, int level) {

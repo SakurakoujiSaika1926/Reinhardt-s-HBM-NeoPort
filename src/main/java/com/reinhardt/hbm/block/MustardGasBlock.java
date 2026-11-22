@@ -5,9 +5,7 @@ import com.reinhardt.hbm.registry.HbmDamageTypes;
 import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.registry.HbmParticleTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -21,11 +19,8 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.phys.AABB;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Set;
 
 public class MustardGasBlock extends ChlorineGasBlock {
@@ -67,7 +62,10 @@ public class MustardGasBlock extends ChlorineGasBlock {
         if (viewer == null) {
             return;
         }
-        Set<BlockPos> reachable = collectReachableCells(level, pos);
+        Set<BlockPos> reachable = GasChamberExposure.collectReachableCells(
+                level, pos, com.reinhardt.hbm.registry.HbmBlocks.MUSTARD_GAS.get(),
+                DRAIN_PLUME_REACH, DRAIN_PLUME_HEIGHT
+        );
         if (reachable.isEmpty()) {
             return;
         }
@@ -99,13 +97,14 @@ public class MustardGasBlock extends ChlorineGasBlock {
     }
 
     public static void applyCloudExposure(Level level, BlockPos pos) {
-        Set<BlockPos> reachable = collectReachableCells(level, pos);
-        AABB plume = cloudBounds(pos);
-        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, plume, LivingEntity::isAlive)) {
-            if (occupiesReachableCell(living, reachable)) {
-                applyBlisteringEffects(level, living);
-            }
-        }
+        Set<BlockPos> reachable = GasChamberExposure.collectReachableCells(
+                level, pos, com.reinhardt.hbm.registry.HbmBlocks.MUSTARD_GAS.get(),
+                DRAIN_PLUME_REACH, DRAIN_PLUME_HEIGHT
+        );
+        GasChamberExposure.applyToExposedLivingEntities(
+                level, pos, reachable, DRAIN_PLUME_REACH, DRAIN_PLUME_HEIGHT,
+                living -> applyBlisteringEffects(level, living)
+        );
     }
 
     private static void applyBlisteringEffects(Level level, LivingEntity living) {
@@ -115,63 +114,12 @@ public class MustardGasBlock extends ChlorineGasBlock {
                 1
         );
         if (!maskProtected) {
-            living.hurt(level.damageSources().source(HbmDamageTypes.CLOUD), 4.0F);
+            living.hurt(level.damageSources().source(HbmDamageTypes.CLOUD), 10.0F);
         }
-        if (!maskProtected || !HbmArmorProtection.hasLegacyHazmatProtection(living)) {
+        if (!maskProtected || !HbmArmorProtection.hasHazmatProtection(living)) {
             living.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
             living.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
         }
     }
 
-    private static boolean occupiesReachableCell(LivingEntity living, Set<BlockPos> reachable) {
-        AABB bounds = living.getBoundingBox();
-        int minX = Mth.floor(bounds.minX);
-        int minY = Mth.floor(bounds.minY);
-        int minZ = Mth.floor(bounds.minZ);
-        int maxX = Mth.floor(bounds.maxX - 1.0E-7D);
-        int maxY = Mth.floor(bounds.maxY - 1.0E-7D);
-        int maxZ = Mth.floor(bounds.maxZ - 1.0E-7D);
-        for (BlockPos occupied : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
-            if (reachable.contains(occupied)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static Set<BlockPos> collectReachableCells(Level level, BlockPos source) {
-        Set<BlockPos> reachable = new HashSet<>();
-        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
-        reachable.add(source);
-        pending.add(source);
-        while (!pending.isEmpty()) {
-            BlockPos current = pending.removeFirst();
-            for (Direction direction : Direction.values()) {
-                BlockPos next = current.relative(direction);
-                if (!withinCloudBounds(source, next) || reachable.contains(next) || !canGasOccupy(level, next)) {
-                    continue;
-                }
-                reachable.add(next);
-                pending.add(next);
-            }
-        }
-        return reachable;
-    }
-
-    private static boolean withinCloudBounds(BlockPos source, BlockPos target) {
-        return Math.abs(target.getX() - source.getX()) <= DRAIN_PLUME_REACH
-                && Math.abs(target.getY() - source.getY()) <= DRAIN_PLUME_HEIGHT
-                && Math.abs(target.getZ() - source.getZ()) <= DRAIN_PLUME_REACH;
-    }
-
-    private static boolean canGasOccupy(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.isAir()
-                || state.is(com.reinhardt.hbm.registry.HbmBlocks.MUSTARD_GAS.get())
-                || (state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty());
-    }
-
-    private static AABB cloudBounds(BlockPos pos) {
-        return new AABB(pos).inflate(DRAIN_PLUME_REACH, DRAIN_PLUME_HEIGHT, DRAIN_PLUME_REACH);
-    }
 }

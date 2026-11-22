@@ -1,0 +1,11 @@
+{
+  "type": "reinhardtshbm:electrolyzer_fluid",
+  "input": { "fluid": "coppersulfate", "amount": 200 },
+  "output1": { "fluid": "none", "amount": 0 },
+  "output2": { "fluid": "oxygen", "amount": 50 },
+  "duration": 40,
+  "byproducts": [
+    { "id": "reinhardtshbm:powder_copper", "count": 2 },
+    { "id": "reinhardtshbm:sulfur", "count": 2 }
+  ]
+}

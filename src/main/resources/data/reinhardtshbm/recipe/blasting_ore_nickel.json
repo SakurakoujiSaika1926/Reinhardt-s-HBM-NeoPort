@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": { "tag": "c:ores/nickel" },
+  "result": { "id": "reinhardtshbm:ingot_nickel" },
+  "experience": 2.5,
+  "cookingtime": 100
+}

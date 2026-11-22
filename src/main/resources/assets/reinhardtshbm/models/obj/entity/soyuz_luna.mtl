@@ -1,0 +1,25 @@
+# HBM Soyuz Luna skin bindings, matching the legacy SoyuzPronter texture set.
+newmtl engineblock
+map_Kd reinhardtshbm:models/soyuz_luna/engineblock
+newmtl bottomstage
+map_Kd reinhardtshbm:models/soyuz_luna/bottomstage
+newmtl topstage
+map_Kd reinhardtshbm:models/soyuz_luna/topstage
+newmtl payload
+map_Kd reinhardtshbm:models/soyuz_luna/payload
+newmtl payloadblocks
+map_Kd reinhardtshbm:models/soyuz_luna/payloadblocks
+newmtl les
+map_Kd reinhardtshbm:models/soyuz_luna/les
+newmtl lesthrusters
+map_Kd reinhardtshbm:models/soyuz_luna/lesthrusters
+newmtl mainengines
+map_Kd reinhardtshbm:models/soyuz_luna/mainengines
+newmtl sideengines
+map_Kd reinhardtshbm:models/soyuz_luna/sideengines
+newmtl booster
+map_Kd reinhardtshbm:models/soyuz_luna/booster
+newmtl boosterside
+map_Kd reinhardtshbm:models/soyuz_luna/boosterside
+newmtl memento
+map_Kd reinhardtshbm:item/polaroid_memento

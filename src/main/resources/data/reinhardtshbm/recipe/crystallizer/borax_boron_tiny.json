@@ -1,0 +1,18 @@
+{
+  "type": "reinhardtshbm:crystallizer",
+  "group": "crystallizer.borax",
+  "ingredient": {
+    "tag": "c:dusts/borax"
+  },
+  "input_count": 1,
+  "acid": {
+    "fluid": "sulfuric_acid",
+    "amount": 500
+  },
+  "duration": 600,
+  "productivity": 0.25,
+  "result": {
+    "id": "reinhardtshbm:powder_boron_tiny",
+    "count": 3
+  }
+}

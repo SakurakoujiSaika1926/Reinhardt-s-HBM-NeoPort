@@ -1,12 +1,328 @@
 {
-  "variants": {
-    "facing=north,active=true": {"model":"reinhardtshbm:block/crane_extractor"},
-    "facing=south,active=true": {"model":"reinhardtshbm:block/crane_extractor","y":180},
-    "facing=west,active=true": {"model":"reinhardtshbm:block/crane_extractor","y":270},
-    "facing=east,active=true": {"model":"reinhardtshbm:block/crane_extractor","y":90},
-    "facing=north,active=false": {"model":"reinhardtshbm:block/crane_extractor"},
-    "facing=south,active=false": {"model":"reinhardtshbm:block/crane_extractor","y":180},
-    "facing=west,active=false": {"model":"reinhardtshbm:block/crane_extractor","y":270},
-    "facing=east,active=false": {"model":"reinhardtshbm:block/crane_extractor","y":90}
-  }
+  "multipart": [
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "down",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_down_east"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "up",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_up_east"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "north",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_north_east"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "south",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_south_east"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "west",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_west_east"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "down"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_down"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "up"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_up"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "north"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_north"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "south"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_south"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "west"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_west"
+      }
+    },
+    {
+      "when": {
+        "input_side": "east",
+        "output_side": "east"
+      },
+      "apply": {
+        "model": "reinhardtshbm:block/crane_extractor_east_east"
+      }
+    }
+  ]
 }

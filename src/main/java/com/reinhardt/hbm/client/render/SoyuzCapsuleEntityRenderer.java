@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 public class SoyuzCapsuleEntityRenderer extends EntityRenderer<SoyuzCapsuleEntity> {
     private static final ModelResourceLocation MODEL = MachineModelRenderer.standalone("entity/soyuz_lander");
-    private static final LegacyEntityObjMesh BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/entity/soyuz_lander.obj"));
     private static final BlockState RENDER_STATE = Blocks.IRON_BLOCK.defaultBlockState();
     private static final double SWAY_RADIUS = rotationSafeRadius(

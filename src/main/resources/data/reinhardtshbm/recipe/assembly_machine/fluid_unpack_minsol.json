@@ -1,0 +1,20 @@
+{
+  "type": "reinhardtshbm:assembly_machine",
+  "group": "ass.unpackagehbmfluid.minsol",
+  "duration": 40,
+  "power": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": [ "reinhardtshbm:fluid_pack_full" ],
+        "components": { "minecraft:custom_data": { "fluid": "minsol" } }
+      },
+      "count": 1
+    }
+  ],
+  "output_fluids": [
+    { "fluid": "minsol", "amount": 32000 }
+  ],
+  "result": { "id": "reinhardtshbm:fluid_pack_empty" }
+}

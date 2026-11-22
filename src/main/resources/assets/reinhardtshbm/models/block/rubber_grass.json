@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "reinhardtshbm:block/rubber_silt",
+    "side": "reinhardtshbm:block/rubber_grass_side",
+    "top": "reinhardtshbm:block/rubber_grass_top"
+  }
+}

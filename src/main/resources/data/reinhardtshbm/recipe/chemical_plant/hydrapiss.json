@@ -1,0 +1,10 @@
+{
+  "type": "reinhardtshbm:chemical_plant",
+  "group": "chem.hydrapiss",
+  "duration": 250,
+  "power": 1000,
+  "input_items": [ { "ingredient": { "item": "reinhardtshbm:rag_piss" }, "count": 1 } ],
+  "input_fluids": [ { "fluid": "nitric_acid", "amount": 2000 } ],
+  "output_items": [],
+  "output_fluids": [ { "fluid": "hydrazine", "amount": 800 } ]
+}

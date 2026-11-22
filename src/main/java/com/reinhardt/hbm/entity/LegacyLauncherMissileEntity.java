@@ -158,11 +158,16 @@ public final class LegacyLauncherMissileEntity extends Entity implements LegacyR
         if (custom != null) {
             if (custom.fuselageDefinition().fuel() == MissilePartItem.Fuel.XENON) return;
             var particle = switch (custom.fuselageDefinition().fuel()) {
-                case KEROSENE -> HbmParticleTypes.KEROSENE_ROCKET_FLAME.get();
-                case HYDROGEN -> HbmParticleTypes.HYDROGEN_ROCKET_FLAME.get();
+                // KEROLOX and METHALOX are only legal for the rideable-space
+                // rocket path.  Keep this exhaustive anyway: a malformed legacy
+                // missile must never crash a client merely because it has an
+                // otherwise valid propellant family.
+                case KEROSENE, KEROLOX -> HbmParticleTypes.KEROSENE_ROCKET_FLAME.get();
+                case HYDROGEN, METHALOX -> HbmParticleTypes.HYDROGEN_ROCKET_FLAME.get();
                 case BALEFIRE -> HbmParticleTypes.BALEFIRE_ROCKET_FLAME.get();
                 case SOLID -> HbmParticleTypes.SOLID_ROCKET_FLAME.get();
                 case XENON -> throw new IllegalStateException();
+                case ANY, HYDRAZINE -> throw new IllegalStateException("Space-grade fuel reached a missile silo");
             };
             Vec3 displacement = position().subtract(new Vec3(xo,yo,zo));
             Vec3 direction = displacement.normalize();

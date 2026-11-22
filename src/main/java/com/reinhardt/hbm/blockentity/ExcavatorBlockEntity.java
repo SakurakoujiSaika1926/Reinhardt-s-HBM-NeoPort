@@ -1,6 +1,9 @@
 package com.reinhardt.hbm.blockentity;
 
 import com.reinhardt.hbm.block.LargeMachineBlock;
+import com.reinhardt.hbm.block.DepthRockBlock;
+import com.reinhardt.hbm.block.ConveyorBlock;
+import com.reinhardt.hbm.entity.ConveyorMovingItem;
 import com.reinhardt.hbm.fluid.HbmFluidDefinition;
 import com.reinhardt.hbm.fluid.HbmFluidStack;
 import com.reinhardt.hbm.fluid.HbmFluidTank;
@@ -51,6 +54,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.Tags;
@@ -654,16 +658,33 @@ public class ExcavatorBlockEntity extends BlockEntity implements PowerEndpoint, 
             boolean ignoreAll = true;
             float combinedHardness = 0.0F;
             BlockPos bedrockOre = null;
+            int bedrockOreRowX = Integer.MIN_VALUE;
             this.bedrockDrilling = false;
             for (BlockPos pos : ringPositions(ring, y)) {
+                // The old nested x/z loops broke only the current z loop.
+                // Skip the rest of this x row, then continue scanning later rows.
+                if (pos.getX() == bedrockOreRowX) {
+                    continue;
+                }
                 BlockState state = serverLevel.getBlockState(pos);
-                if (state.is(HbmBlocks.ORE_BEDROCK_BLOCK.get()) || state.is(HbmBlocks.ORE_BEDROCK_COLTAN.get()) || state.is(HbmBlocks.ORE_BEDROCK_OIL.get())) {
+                // Bedrock oil is an unbreakable reserve consumed by oil drills,
+                // not a BedrockOreBlockEntity resource for the excavator to collect.
+                if (state.is(HbmBlocks.ORE_BEDROCK_BLOCK.get())
+                        || state.is(HbmBlocks.ORE_BEDROCK.get())
+                        || state.is(HbmBlocks.ORE_BEDROCK_COLTAN.get())) {
                     combinedHardness = 5.0F * 60.0F * 20.0F;
                     bedrockOre = pos;
                     this.bedrockDrilling = true;
                     this.enableCrusher = false;
                     ignoreAll = false;
-                    break;
+                    bedrockOreRowX = pos.getX();
+                    continue;
+                }
+                // The 1.7.10 excavator stops itself when its drill reaches any
+                // BlockDepth, including the depth ores.  Keep this before the
+                // unbreakable-block filter so the stop behavior is preserved.
+                if (state.getBlock() instanceof DepthRockBlock) {
+                    this.enableDrill = false;
                 }
                 if (shouldIgnoreBlock(state, pos)) {
                     continue;
@@ -714,7 +735,11 @@ public class ExcavatorBlockEntity extends BlockEntity implements PowerEndpoint, 
         }
         ItemStack stack = ore.resource().copy();
         if (stack.is(HbmItems.BEDROCK_ORE_BASE.get())) {
-            BedrockOreBaseItem.setOreAmount(stack, pos.getX(), pos.getZ(), 1.0D + drill.fortune() * 0.1D);
+            // Raw celestial deposits carry their body at extraction time, not
+            // when they are generated: this is the source item's exact NBT
+            // contract and keeps copied drill output valid after reload.
+            BedrockOreBaseItem.setOreAmount(stack, serverLevel, pos.getX(), pos.getZ(),
+                    1.0D + drill.fortune() * 0.1D);
         }
         insertOrBuffer(stack);
     }
@@ -933,6 +958,41 @@ public class ExcavatorBlockEntity extends BlockEntity implements PowerEndpoint, 
                 this.chuteTimer = 40;
             }
         }
+        if (stack.isEmpty() || tryOutputToConveyor(port, stack)) {
+            return;
+        }
+    }
+
+    private boolean tryOutputToConveyor(Port port, ItemStack stack) {
+        if (this.level == null || stack.isEmpty()) {
+            return false;
+        }
+        BlockPos pos = port.pos();
+        BlockState state = this.level.getBlockState(pos);
+        Vec3 base = new Vec3(pos.getX() + this.level.getRandom().nextDouble(),
+                pos.getY() + 0.5D, pos.getZ() + this.level.getRandom().nextDouble());
+        double snappedY;
+        if (state.getBlock() instanceof ConveyorBlock conveyor) {
+            snappedY = conveyor.closestSnappingPosition(this.level, pos, state, base).y;
+        } else if (this.level.getBlockEntity(pos) instanceof MachineDummyBlockEntity dummy
+                && dummy.core() instanceof ConveyorPressBlockEntity press
+                && press.isBeltPosition(pos)) {
+            snappedY = press.getBlockPos().getY() + 1.25D;
+        } else if (this.level.getBlockEntity(pos) instanceof CraneMachineBlockEntity crane
+                && crane.isConveyorSurface()) {
+            snappedY = crane.getBlockPos().getY() + 0.25D;
+        } else {
+            return false;
+        }
+
+        ConveyorMovingItem moving = new ConveyorMovingItem(this.level, stack.copy());
+        moving.setPos(base.x, snappedY, base.z);
+        if (!this.level.addFreshEntity(moving)) {
+            return false;
+        }
+        stack.setCount(0);
+        this.chuteTimer = 40;
+        return true;
     }
 
     private void sync() {

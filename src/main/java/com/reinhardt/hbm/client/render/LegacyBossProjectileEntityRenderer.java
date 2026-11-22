@@ -29,7 +29,7 @@ public final class LegacyBossProjectileEntityRenderer extends EntityRenderer<Leg
     private static final ModelResourceLocation ROCKET = MachineModelRenderer.standalone("entity/legacy_rocket");
     private static final BlockState RENDER_STATE = Blocks.STONE.defaultBlockState();
     private static final ResourceLocation CHOPPER_TEXTURE = ReinhardtsHBM.id("models/emplacer");
-    private static final LegacyEntityObjMesh ROCKET_BOUNDS_MODEL = LegacyEntityObjMesh.load(
+    private static final EntityObjMesh ROCKET_BOUNDS_MODEL = EntityObjMesh.load(
             ReinhardtsHBM.id("models/obj/projectiles/projectiles.obj"));
     private static final double ROCKET_RADIUS = rotationSafeRadius(
             ROCKET_BOUNDS_MODEL.maximumGroupFaceRadius("Rocket") * 0.75D);
@@ -61,6 +61,7 @@ public final class LegacyBossProjectileEntityRenderer extends EntityRenderer<Leg
             int color = switch (entity.projectileType()) {
                 case WORM_LASER -> 0xFF0000;
                 case WORM_BOLT -> 0x00FF00;
+                case SIEGE_LASER -> entity.projectileColor();
                 default -> 0xFFFFFF;
             };
             renderDart(entity, yaw, pitch, color, poseStack, bufferSource);

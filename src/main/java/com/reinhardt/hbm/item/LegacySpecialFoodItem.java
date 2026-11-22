@@ -33,6 +33,8 @@ public final class LegacySpecialFoodItem extends Item {
         APPLE_LEAD("apple_lead", 5, 0.0F, true),
         APPLE_SCHRABIDIUM("apple_schrabidium", 20, 100.0F, true),
         TEM_FLAKES("tem_flakes", 0, 0.0F, true),
+        S_CREAM("s_cream", 8, 1.0F, false),
+        MIN_CREAM("min_cream", 10, 1.0F, false),
         PANCAKE("pancake", 20, 20.0F, true),
         MUCHO_MANGO("mucho_mango", 10, 0.6F, true),
         APPLE_EUPHEMIUM("apple_euphemium", 20, 100.0F, true);
@@ -178,6 +180,10 @@ public final class LegacySpecialFoodItem extends Item {
             }
             case APPLE_SCHRABIDIUM -> applySchrabidiumApple(player, variant(stack));
             case TEM_FLAKES -> player.heal(2.0F);
+            case S_CREAM -> player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 20, 2));
+            case MIN_CREAM -> {
+                // The space fork's Minmus mint ice cream has no post-eating effect.
+            }
             case PANCAKE -> chargeArmor(player);
             case MUCHO_MANGO -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
             case APPLE_EUPHEMIUM -> {

@@ -1,0 +1,8 @@
+{
+  "type": "reinhardtshbm:duna",
+  "generator": {
+    "type": "reinhardtshbm:celestial",
+    "biome_source": {"type": "reinhardtshbm:celestial", "profile": "duna", "biomes": ["reinhardtshbm:duna_plains", "reinhardtshbm:duna_lowlands", "reinhardtshbm:duna_polar", "reinhardtshbm:duna_hills", "reinhardtshbm:duna_polar_hills", "minecraft:river"]},
+    "profile": "duna"
+  }
+}

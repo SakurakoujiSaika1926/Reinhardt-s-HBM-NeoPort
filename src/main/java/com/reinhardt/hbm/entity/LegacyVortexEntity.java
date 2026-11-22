@@ -115,9 +115,6 @@ public final class LegacyVortexEntity extends Entity {
             if (target instanceof Player player && player.getAbilities().instabuild) {
                 continue;
             }
-            if (target instanceof LegacyVortexEntity) {
-                continue;
-            }
             Vec3 delta = position().subtract(target.position());
             double distance = delta.length();
             if (distance > range || distance < 1.0E-5D) {
@@ -129,6 +126,11 @@ public final class LegacyVortexEntity extends Entity {
             }
             target.setDeltaMovement(target.getDeltaMovement().add(pull.x * 0.1D, pull.y * 0.2D, pull.z * 0.1D));
             target.hurtMarked = true;
+            // All old variants shared EntityBlackHole and were excluded from
+            // the damage branch only after receiving the pull force.
+            if (target instanceof LegacyBlackHoleEntity || target instanceof LegacyVortexEntity) {
+                continue;
+            }
             if (distance < size * 1.5D) {
                 target.hurt(damageSources().source(HbmDamageTypes.BLACK_HOLE, this, null), 1000.0F);
                 if (!(target instanceof LivingEntity)) {

@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -54,8 +55,11 @@ public final class FilingCabinetBlockEntity extends BlockEntity implements MenuP
             } else {
                 cabinet.timer = 0;
             }
-            cabinet.sync();
         } else {
+            // The server only sends viewer-count changes. Advance the drawer
+            // delay locally so the upper drawer animation stays smooth
+            // without streaming the full inventory every tick.
+            cabinet.timer = cabinet.playersUsing > 0 ? Math.min(10, cabinet.timer + 1) : 0;
             cabinet.prevLowerExtent = cabinet.lowerExtent;
             cabinet.prevUpperExtent = cabinet.upperExtent;
         }
@@ -100,12 +104,17 @@ public final class FilingCabinetBlockEntity extends BlockEntity implements MenuP
         // this counter authoritative on the server and synchronize it below.
         if (level != null && !level.isClientSide) {
             playersUsing++;
+            sync();
         }
     }
 
     public void closeInventory() {
         if (level != null && !level.isClientSide) {
-            playersUsing--;
+            int previous = playersUsing;
+            playersUsing = Math.max(0, playersUsing - 1);
+            if (playersUsing != previous) {
+                sync();
+            }
         }
     }
 
@@ -177,7 +186,11 @@ public final class FilingCabinetBlockEntity extends BlockEntity implements MenuP
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
+        // Viewer/lock updates omit the inventory. Do not let those visual
+        // packets clear or rewind slots that are synchronized by the menu.
+        if (tag.contains("Items", Tag.TAG_LIST)) {
+            net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
+        }
         pins = tag.getInt("lock");
         locked = tag.getBoolean("isLocked");
         lockMod = tag.contains("lockMod") ? tag.getDouble("lockMod") : .1D;
@@ -196,13 +209,26 @@ public final class FilingCabinetBlockEntity extends BlockEntity implements MenuP
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         saveAdditional(tag, registries);
-        // TileEntityFileCabinet#serialize writes these on every networkPackNT
-        // update.  They must not be omitted from the modern block update.
         tag.putInt("timer", timer);
         tag.putInt("playersUsing", playersUsing);
         return tag;
     }
-    @Nullable @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+    @Nullable @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
+        // Inventory slots are synchronized by FilingCabinetMenu. Sending a
+        // full block-entity snapshot here can overwrite a newer menu slot
+        // update with stale client data, so block updates carry display state
+        // only. Chunk load snapshots still use the full getUpdateTag above.
+        return ClientboundBlockEntityDataPacket.create(this, (blockEntity, registries) -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("lock", pins);
+            tag.putBoolean("isLocked", locked);
+            tag.putDouble("lockMod", lockMod);
+            tag.putBoolean("cheesable", cheesable);
+            tag.putInt("timer", timer);
+            tag.putInt("playersUsing", playersUsing);
+            return tag;
+        });
+    }
 
     private void sync() {
         setChanged();

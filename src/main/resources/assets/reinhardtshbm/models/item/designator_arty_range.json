@@ -2,5 +2,5 @@
     "textures":  {
                      "layer0":  "reinhardtshbm:item/designator_arty_range"
                  },
-    "parent":  "minecraft:item/generated"
+    "parent":  "minecraft:item/handheld"
 }
