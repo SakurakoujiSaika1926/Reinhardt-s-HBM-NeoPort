@@ -49,14 +49,7 @@ public class RbmkComponentBlock extends Block implements EntityBlock {
             6.0D, 0.0D, 6.0D,
             10.0D, 16.0D, 10.0D
     );
-    private static final VoxelShape PIPED_COLUMN_SHAPE = Shapes.or(
-            FULL_BLOCK,
-            Block.box(1.0D, 16.0D, 1.0D, 7.0D, 18.0D, 7.0D),
-            Block.box(9.0D, 16.0D, 1.0D, 15.0D, 18.0D, 7.0D),
-            Block.box(1.0D, 16.0D, 9.0D, 7.0D, 18.0D, 15.0D),
-            Block.box(9.0D, 16.0D, 9.0D, 15.0D, 18.0D, 15.0D)
-    );
-    private static final VoxelShape COLUMN_WITH_LID_SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 20.0D, 16.0D);
+
     private static final VoxelShape MINI_PANEL_SHAPE_NORTH = Block.box(0.0D, 0.0D, 4.0D, 16.0D, 16.0D, 16.0D);
     private static final VoxelShape MINI_PANEL_SHAPE_SOUTH = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 12.0D);
     private static final VoxelShape MINI_PANEL_SHAPE_WEST = Block.box(4.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
@@ -320,7 +313,30 @@ public class RbmkComponentBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (kind == Kind.AUTOLOADER) {
+            // The autoloader is a thin lower pole plus a one-block housing; keep
+            // its per-cell shapes instead of a full pillar.
+            return autoloaderShape(state);
+        }
+        if (kind.isColumn()) {
+            return columnCollisionShape(level, pos);
+        }
         return shapeFor(state);
+    }
+
+    /**
+     * 1.12 {@code RBMKBase#getBoundingBox} applies the {@code 1 + 0.25} lid
+     * height to every cell of the multiblock, so a column is one solid pillar.
+     * Emitting the whole pillar from the core block keeps that surface even when
+     * a proxy cell is missing (structure paste, early break, command placement)
+     * and avoids a separate collision box that pokes 0.25 blocks into the cell
+     * above the last segment, which made standing on the top unstable.
+     */
+    private VoxelShape columnCollisionShape(BlockGetter level, BlockPos pos) {
+        int height = columnHeight(level);
+        boolean lid = level.getBlockEntity(pos) instanceof com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity rbmk
+                && rbmk.hasLid();
+        return Block.box(0.0D, 0.0D, 0.0D, 16.0D, height * 16.0D + (lid ? 4.0D : 0.0D), 16.0D);
     }
 
     private VoxelShape shapeFor(BlockState state) {
@@ -362,41 +378,9 @@ public class RbmkComponentBlock extends Block implements EntityBlock {
     }
 
     public static VoxelShape columnSegmentShape(Kind kind, int yOffset, int columnHeight, boolean hasLid) {
-        return switch (kind) {
-            case BLANK -> blankColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case FUEL_ROD -> fuelRodColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case FUEL_ROD_MOD -> moderatedFuelRodColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case FUEL_ROD_REASIM -> reasimFuelRodColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case FUEL_ROD_REASIM_MOD -> moderatedReasimFuelRodColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONTROL -> controlColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONTROL_AUTO -> automaticControlColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONTROL_MOD -> moderatedControlColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONTROL_REASIM -> reasimControlColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONTROL_REASIM_AUTO -> automaticReasimControlColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case BOILER -> boilerColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case HEATER -> heaterColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case COOLER -> coolerColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case LOADER -> loaderColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case STEAM_INLET -> steamInletColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case STEAM_OUTLET -> steamOutletColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case OUTGASSER -> outgasserColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case STORAGE -> storageColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case MODERATOR -> moderatorColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case REFLECTOR -> reflectorColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case ABSORBER -> absorberColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case AUTOLOADER -> autoloaderColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CONSOLE -> consoleColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case CRANE_CONSOLE -> craneConsoleColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case DISPLAY -> displayColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case DISPLAY_BLANK -> blankDisplayColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case GAUGE -> gaugeColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case GRAPH -> graphColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case INDICATOR -> indicatorColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case KEY_PAD -> keyPadColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case LEVER -> leverColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case NUMITRON -> numitronColumnSegmentShape(yOffset, columnHeight, hasLid);
-            case TERMINAL -> terminalColumnSegmentShape(yOffset, columnHeight, hasLid);
-        };
+        // The core block emits the complete pillar collision. Proxy cells only
+        // contribute their own full cube so no shape pokes into the cell above.
+        return FULL_BLOCK;
     }
 
     private static VoxelShape blankShape(BlockState state) {
@@ -574,148 +558,6 @@ public class RbmkComponentBlock extends Block implements EntityBlock {
             case WEST -> MINI_PANEL_SHAPE_WEST;
             default -> MINI_PANEL_SHAPE_NORTH;
         };
-    }
-
-    private static VoxelShape blankColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape fuelRodColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape moderatedFuelRodColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape reasimFuelRodColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape moderatedReasimFuelRodColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape controlColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape automaticControlColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape moderatedControlColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape reasimControlColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape automaticReasimControlColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape boilerColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape heaterColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape coolerColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight) {
-            return hasLid ? COLUMN_WITH_LID_SHAPE : PIPED_COLUMN_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape loaderColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape steamInletColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape steamOutletColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape outgasserColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape storageColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape moderatorColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape reflectorColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape absorberColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        if (yOffset > 0 && yOffset == columnHeight && hasLid) {
-            return COLUMN_WITH_LID_SHAPE;
-        }
-        return FULL_BLOCK;
-    }
-
-    private static VoxelShape autoloaderColumnSegmentShape(int yOffset, int columnHeight, boolean hasLid) {
-        return autoloaderSegmentShape(yOffset);
     }
 
     /**

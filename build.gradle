@@ -2449,6 +2449,39 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// RBMK columns are one solid multiblock pillar. Emitting the full height from
+// the core keeps the surface stable even if a proxy cell is missing and avoids
+// a 20px shape poking into the cell above the last segment.
+tasks.register('validateRbmkColumnCollision') {
+    group = 'verification'
+    description = 'Keeps the RBMK column collision a single stable pillar.'
+    def block = file('src/main/java/com/reinhardt/hbm/block/RbmkComponentBlock.java')
+    def dummy = file('src/main/java/com/reinhardt/hbm/block/MachineDummyBlock.java')
+    inputs.files(block, dummy)
+    doLast {
+        def source = block.getText('UTF-8')
+        def problems = []
+        if (!source.contains('columnCollisionShape(BlockGetter level, BlockPos pos)')) {
+            problems << 'RbmkComponentBlock lost the whole-column collision shape'
+        }
+        if (!source.contains('height * 16.0D + (lid ? 4.0D : 0.0D)')) {
+            problems << 'columnCollisionShape no longer derives its height from columnHeight() and the lid'
+        }
+        if (source.contains('16.0D, 20.0D, 16.0D')) {
+            problems << 'a 20px column shape is back; it pokes into the cell above and destabilises standing'
+        }
+        if (!(source =~ /(?s)columnSegmentShape\(Kind kind.*?return FULL_BLOCK;\s*\}/)) {
+            problems << 'columnSegmentShape must stay a plain full cube per proxy cell'
+        }
+        if (!dummy.getText('UTF-8').contains('RBMK_LID_COLLISION')) {
+            problems << 'MachineDummyBlock lost the lid plate collision'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('RBMK column collision validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('RBMK column collision validation passed: one pillar emitted from the core.')
+    }
+}
 // Lung-disease and pollution values are per-tick simulation state. Syncing them
 // through an attachment or an unbounded payload put several packets per player
 // per tick on the wire. Keep the batched commit path and the throttled payloads.
@@ -14004,6 +14037,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateMachineMenuData')
     dependsOn tasks.named('validateRocketAssemblyPlacement')
     dependsOn tasks.named('validateHazardSyncBudget')
+    dependsOn tasks.named('validateRbmkColumnCollision')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')
