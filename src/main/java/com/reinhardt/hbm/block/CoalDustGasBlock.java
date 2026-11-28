@@ -51,7 +51,7 @@ public class CoalDustGasBlock extends HbmGasBlock {
         if (!HbmArmorProtection.hasHeadProtection(living, HbmArmorProtection.HazardClass.PARTICLE_COARSE)) {
             HbmLivingHazards hazards = HbmLivingHazards.get(living);
             hazards.addBlackLung(living, 10);
-            HbmLivingHazards.set(living, hazards);
+            hazards.commitIfDue(living);
         }
     }
 

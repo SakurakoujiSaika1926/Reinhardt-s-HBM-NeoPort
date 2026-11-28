@@ -29,11 +29,16 @@ public final class HbmDataAttachments {
                     // re-enter the lethal threshold immediately.
                     .build()
     );
+    /**
+     * Serialized only: no client code reads the lung disease values, so syncing
+     * this attachment would spend bandwidth on every disease decay tick without
+     * a consumer. If a HUD ever needs it, send a throttled payload instead of
+     * re-enabling per-tick attachment sync.
+     */
     public static final Supplier<AttachmentType<HbmLivingHazards>> LIVING_HAZARDS = ATTACHMENTS.register(
             "living_hazards",
             () -> AttachmentType.builder(HbmLivingHazards::new)
                     .serialize(HbmLivingHazards.CODEC)
-                    .sync(HbmLivingHazards.STREAM_CODEC)
                     .build()
     );
     public static final Supplier<AttachmentType<HbmPlayerShield>> PLAYER_SHIELD = ATTACHMENTS.register(

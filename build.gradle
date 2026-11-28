@@ -2449,6 +2449,57 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// Lung-disease and pollution values are per-tick simulation state. Syncing them
+// through an attachment or an unbounded payload put several packets per player
+// per tick on the wire. Keep the batched commit path and the throttled payloads.
+tasks.register('validateHazardSyncBudget') {
+    group = 'verification'
+    description = 'Prevents per-tick lung-disease and pollution sync regressions.'
+    def attachments = file('src/main/java/com/reinhardt/hbm/registry/HbmDataAttachments.java')
+    def hazards = file('src/main/java/com/reinhardt/hbm/radiation/HbmLivingHazards.java')
+    def pollution = file('src/main/java/com/reinhardt/hbm/pollution/PollutionEvents.java')
+    def gasBlocks = [
+            'AsbestosGasBlock', 'BalefireBlock', 'CoalDustGasBlock',
+            'DenseRadonGasBlock', 'MeltdownGasBlock', 'RadonGasBlock'
+    ].collect { file("src/main/java/com/reinhardt/hbm/block/${it}.java") }
+    inputs.files([attachments, hazards, pollution] + gasBlocks)
+    doLast {
+        def problems = []
+        def attachmentSource = attachments.getText('UTF-8')
+        def hazardsBlock = (attachmentSource =~ /(?s)LIVING_HAZARDS\s*=.*?\.build\(\)\s*\)\s*;/)
+        if (!hazardsBlock.find()) {
+            problems << 'HbmDataAttachments LIVING_HAZARDS registration not found'
+        } else if (hazardsBlock.group().contains('.sync(')) {
+            problems << 'LIVING_HAZARDS must stay unsynced: no client code reads it and decay would sync every tick'
+        }
+        def hazardSource = hazards.getText('UTF-8')
+        ['public void commitIfDue(', 'public void decayBlackLung(', 'COMMIT_INTERVAL_TICKS', 'INFORM_INTERVAL_TICKS'].each {
+            if (!hazardSource.contains(it)) {
+                problems << 'HbmLivingHazards is missing ' + it
+            }
+        }
+        def pollutionSource = pollution.getText('UTF-8')
+        ['POLLUTION_SYNC_INTERVAL_TICKS', 'LAST_POLLUTION_SYNC'].each {
+            if (!pollutionSource.contains(it)) {
+                problems << 'PollutionEvents is missing ' + it
+            }
+        }
+        gasBlocks.each { gas ->
+            def source = gas.getText('UTF-8')
+            if (source.contains('HbmLivingHazards.set(living, hazards);')) {
+                problems << gas.name + ' writes the hazard attachment every tick; use commitIfDue'
+            }
+        }
+        def no9Armor = file('src/main/java/com/reinhardt/hbm/item/No9ArmorItem.java')
+        if (!no9Armor.getText('UTF-8').contains('hazards.commitIfDue(player)')) {
+            problems << 'No9ArmorItem must batch its per-tick black-lung adjustment'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Hazard sync budget validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Hazard sync budget validation passed: hazard and pollution updates are batched.')
+    }
+}
 // 1.7.10 MachineRocketAssembly placed its core two blocks above the clicked
 // position so the two-block legs stand in the air gap. Dropping that offset
 // makes the footprint check fail forever (the legs would be inside the ground).
@@ -7640,7 +7691,14 @@ tasks.register('validatePowerParity') {
             problems << 'Power gauge must expose both HE/t and HE/s through the look overlay.'
         }
         def sha256 = { File input ->
-            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes)
+            // Text assets are hashed with normalised line endings. A checkout with
+            // core.autocrlf=true would otherwise turn every LF into CRLF and fail
+            // this audit without changing a single byte of the actual content.
+            boolean text = input.name ==~ /(?i).*\.(obj|mtl|json|txt|md|csv|tsv)$/
+            byte[] bytes = text
+                    ? input.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8')
+                    : input.bytes
+            java.security.MessageDigest.getInstance('SHA-256').digest(bytes)
                     .collect { String.format('%02X', it & 0xff) }.join()
         }
         def gaugeTexture = file('src/main/resources/assets/reinhardtshbm/textures/block/cable_gauge.png')
@@ -11880,7 +11938,7 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
     ]
 
     def latestAssetHashes = [
-            'src/main/resources/assets/reinhardtshbm/models/obj/machines/fel.obj': '31C8F81DCFA031A10AB7FCC236126BA79C2E79494118A3C0A83D731488368886',
+            'src/main/resources/assets/reinhardtshbm/models/obj/machines/fel.obj': '3F598831B2A3F02F4E4EA27C6D51DCB1A2649CDCB89168B5CD040FE9683CB320',
             'src/main/resources/assets/reinhardtshbm/textures/models/machines/fel.png': '4C7E3EB12AF412B3C2BC7526EB0354918B23B6266763ABC501E94735F882DE19',
             'src/main/resources/assets/reinhardtshbm/textures/gui/machine/gui_fluid.png': 'D8643689790A909AFDFE0A75A399FE7700368F99F61411CF81845F8FCEFF4A70',
             'src/main/resources/data/reinhardtshbm/structure/submarine.nbt': '359156E82737288B7597FFB2D94EE93094C659E1B81DDFE859B737D2D6306252'
@@ -11912,7 +11970,14 @@ tasks.register('validateLatestUpstreamBehaviorParity') {
         }
 
         def sha256 = { File input ->
-            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes)
+            // Text assets are hashed with normalised line endings. A checkout with
+            // core.autocrlf=true would otherwise turn every LF into CRLF and fail
+            // this audit without changing a single byte of the actual content.
+            boolean text = input.name ==~ /(?i).*\.(obj|mtl|json|txt|md|csv|tsv)$/
+            byte[] bytes = text
+                    ? input.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8')
+                    : input.bytes
+            java.security.MessageDigest.getInstance('SHA-256').digest(bytes)
                     .collect { String.format('%02X', it & 0xff) }.join()
         }
         latestAssetHashes.each { relativePath, expectedHash ->
@@ -12807,7 +12872,14 @@ tasks.register('validateVendingMachineParity') {
             problems << 'The vending-machine sound event must resolve only to the audited old bolt-open asset.'
         }
         def sha256 = { File input ->
-            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes)
+            // Text assets are hashed with normalised line endings. A checkout with
+            // core.autocrlf=true would otherwise turn every LF into CRLF and fail
+            // this audit without changing a single byte of the actual content.
+            boolean text = input.name ==~ /(?i).*\.(obj|mtl|json|txt|md|csv|tsv)$/
+            byte[] bytes = text
+                    ? input.getText('UTF-8').replace('\r\n', '\n').getBytes('UTF-8')
+                    : input.bytes
+            java.security.MessageDigest.getInstance('SHA-256').digest(bytes)
                     .collect { String.format('%02X', it & 0xff) }.join()
         }
         if (!dispenseSound.isFile()
@@ -13931,6 +14003,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateMachineRendererCoverage')
     dependsOn tasks.named('validateMachineMenuData')
     dependsOn tasks.named('validateRocketAssemblyPlacement')
+    dependsOn tasks.named('validateHazardSyncBudget')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')

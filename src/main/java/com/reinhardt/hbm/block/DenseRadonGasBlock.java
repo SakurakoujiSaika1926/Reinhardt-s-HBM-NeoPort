@@ -70,7 +70,7 @@ public class DenseRadonGasBlock extends HbmGasBlock {
         // 1.7.10; the asbestos side effect was deliberately unconditional.
         HbmLivingHazards hazards = HbmLivingHazards.get(living);
         hazards.addAsbestos(living, 5);
-        HbmLivingHazards.set(living, hazards);
+        hazards.commitIfDue(living);
         HbmLivingRadiation.set(living, data);
     }
 

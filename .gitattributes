@@ -1,0 +1,8 @@
+# This repository's validators and audited asset hashes assume LF text files.
+* text=auto eol=lf
+
+*.png binary
+*.ogg binary
+*.nbt binary
+*.jar binary
+*.zip binary

@@ -1115,6 +1115,8 @@ public final class RadiationEvents {
             HbmLivingRadiation.get(living).addRadiationWithReadout(5.0F);
             spawnAttachedFlame(level, living, HbmParticleTypes.FLAMETHROWER_BLACK.get());
         }
+        // Batch the burning-timer persistence; the timers themselves change every tick.
+        hazards.commitIfDue(living);
     }
 
     private static void spawnAttachedFlame(ServerLevel level, LivingEntity living,
@@ -1505,7 +1507,7 @@ public final class RadiationEvents {
                 }
             }
         }
-        HbmLivingHazards.set(living, hazards);
+        hazards.commitIfDue(living);
     }
 
     private static void applyToxicHazardLevels(LivingEntity living, List<Integer> levels) {

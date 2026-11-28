@@ -167,7 +167,7 @@ public final class BalefireBlock extends BaseFireBlock {
         if (entity instanceof LivingEntity living) {
             HbmLivingHazards hazards = HbmLivingHazards.get(living);
             hazards.extendBalefire(100);
-            HbmLivingHazards.set(living, hazards);
+            hazards.commitIfDue(living);
         }
     }
 }

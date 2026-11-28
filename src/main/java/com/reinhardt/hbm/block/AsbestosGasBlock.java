@@ -51,7 +51,7 @@ public class AsbestosGasBlock extends HbmGasBlock {
         if (!HbmArmorProtection.hasHeadProtection(living, HbmArmorProtection.HazardClass.PARTICLE_FINE)) {
             HbmLivingHazards hazards = HbmLivingHazards.get(living);
             hazards.addAsbestos(living, 1);
-            HbmLivingHazards.set(living, hazards);
+            hazards.commitIfDue(living);
         }
     }
 

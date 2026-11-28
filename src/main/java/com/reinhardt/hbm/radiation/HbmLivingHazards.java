@@ -44,6 +44,16 @@ public class HbmLivingHazards {
     private int blackFire;
     /** Mutable attachments only need an explicit setData call when their encoded state changed. */
     private transient boolean dirty;
+    /**
+     * Gas blocks and disease decay mutate this object every tick. Writing the
+     * attachment back every tick dirties the entity (and its chunk) 20 times a
+     * second, so unattended changes are committed at most once per second.
+     */
+    private transient long lastCommitAt = Long.MIN_VALUE;
+    /** The legacy dust/asbestos warning toast is throttled to one per player per few seconds. */
+    private transient long lastInformAt = Long.MIN_VALUE;
+    private static final int COMMIT_INTERVAL_TICKS = 20;
+    private static final int INFORM_INTERVAL_TICKS = 60;
 
     public static HbmLivingHazards get(LivingEntity entity) {
         return entity.getData(HbmDataAttachments.LIVING_HAZARDS);
@@ -55,6 +65,40 @@ public class HbmLivingHazards {
         }
         data.dirty = false;
         entity.setData(HbmDataAttachments.LIVING_HAZARDS, data);
+    }
+
+    /**
+     * Persists an in-place mutation at most once per second. The live object is
+     * still updated immediately, so gameplay logic keeps reading the exact
+     * value; only the attachment write (and its save/network side effects) is
+     * batched.
+     */
+    public void commitIfDue(LivingEntity entity) {
+        if (!this.dirty || entity.level().isClientSide) {
+            return;
+        }
+        long now = entity.level().getGameTime();
+        if (this.lastCommitAt != Long.MIN_VALUE && now - this.lastCommitAt < COMMIT_INTERVAL_TICKS) {
+            return;
+        }
+        this.lastCommitAt = now;
+        set(entity, this);
+    }
+
+    /** Server-side disease decay that defers the attachment write to commitIfDue. */
+    public void decayBlackLung(int amount) {
+        if (this.blackLung > 0 && amount > 0) {
+            updateBlackLung(Math.max(0, this.blackLung - amount));
+        }
+    }
+
+    private boolean informDue(LivingEntity entity) {
+        long now = entity.level().getGameTime();
+        if (this.lastInformAt != Long.MIN_VALUE && now - this.lastInformAt < INFORM_INTERVAL_TICKS) {
+            return false;
+        }
+        this.lastInformAt = now;
+        return true;
     }
 
     public static boolean isLungDiseaseTarget(LivingEntity entity) {
@@ -92,7 +136,7 @@ public class HbmLivingHazards {
             return;
         }
         setAsbestos(entity, this.asbestos + amount);
-        if (entity instanceof ServerPlayer player) {
+        if (entity instanceof ServerPlayer player && informDue(entity)) {
             PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
                     120,
                     "info.reinhardtshbm.asbestos",
@@ -123,7 +167,7 @@ public class HbmLivingHazards {
             return;
         }
         setBlackLung(entity, this.blackLung + amount);
-        if (entity instanceof ServerPlayer player) {
+        if (entity instanceof ServerPlayer player && informDue(entity)) {
             PacketDistributor.sendToPlayer(player, PlayerInformPayload.translated(
                     121,
                     "info.reinhardtshbm.coaldust",

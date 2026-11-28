@@ -58,6 +58,8 @@ public final class No9ArmorItem extends ArmorItem {
         } else if (blackLung >= HbmLivingHazards.MAX_BLACK_LUNG / 4) {
             hazards.setBlackLung(player, blackLung - 1);
         }
+        // The filter changes the value every tick; persist it at most once a second.
+        hazards.commitIfDue(player);
     }
 
     @Override

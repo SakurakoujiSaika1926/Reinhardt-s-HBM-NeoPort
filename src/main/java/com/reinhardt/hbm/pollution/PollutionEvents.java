@@ -42,6 +42,13 @@ import java.util.Map;
 public final class PollutionEvents {
     private static final net.minecraft.resources.ResourceLocation SOOT_HEALTH = ReinhardtsHBM.id("soot_anger_health");
     private static final net.minecraft.resources.ResourceLocation SOOT_DAMAGE = ReinhardtsHBM.id("soot_anger_damage");
+    /**
+     * The HUD fog only needs an update when the quantised pollution around a
+     * player changes; sending it every tick cost one payload per player per
+     * tick on busy servers.
+     */
+    private static final int POLLUTION_SYNC_INTERVAL_TICKS = 10;
+    private static final Map<java.util.UUID, PollutionSyncPayload> LAST_POLLUTION_SYNC = new java.util.HashMap<>();
 
     private PollutionEvents() {
     }
@@ -207,16 +214,28 @@ public final class PollutionEvents {
     }
 
     private static void syncPlayerPollution(ServerLevel level) {
+        if (level.getGameTime() % POLLUTION_SYNC_INTERVAL_TICKS != 0) {
+            return;
+        }
         HbmPollutionData data = HbmPollutionData.get(level);
         for (ServerPlayer player : level.players()) {
             HbmPollutionData.PollutionValues values = data.get(player.blockPosition());
-            PacketDistributor.sendToPlayer(player, PollutionSyncPayload.scaled(
+            PollutionSyncPayload payload = PollutionSyncPayload.scaled(
                     values.get(HbmPollutionType.SOOT),
                     values.get(HbmPollutionType.POISON),
                     values.get(HbmPollutionType.HEAVYMETAL),
                     values.get(HbmPollutionType.FALLOUT)
-            ));
+            );
+            if (payload.equals(LAST_POLLUTION_SYNC.put(player.getUUID(), payload))) {
+                continue;
+            }
+            PacketDistributor.sendToPlayer(player, payload);
         }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_POLLUTION_SYNC.remove(event.getEntity().getUUID());
     }
 
     private static void handleLungDisease(ServerLevel level, LivingEntity living, BlockPos eyePos) {
@@ -232,8 +251,9 @@ public final class PollutionEvents {
         HbmLivingHazards hazards = HbmLivingHazards.get(living);
         int blackLung = hazards.getBlackLung();
         if (blackLung > 0 && blackLung < HbmLivingHazards.MAX_BLACK_LUNG * 0.5D) {
-            hazards.setBlackLung(living, blackLung - 1);
-            HbmLivingHazards.set(living, hazards);
+            // Decay in place; the attachment write is batched to once per second.
+            hazards.decayBlackLung(1);
+            hazards.commitIfDue(living);
         }
 
         double blackLungRatio = Math.min(hazards.getBlackLung(), HbmLivingHazards.MAX_BLACK_LUNG) / (double) HbmLivingHazards.MAX_BLACK_LUNG;

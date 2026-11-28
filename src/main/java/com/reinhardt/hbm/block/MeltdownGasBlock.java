@@ -63,7 +63,7 @@ public class MeltdownGasBlock extends HbmGasBlock {
         if (!HbmArmorProtection.hasHeadProtection(living, HbmArmorProtection.HazardClass.PARTICLE_FINE, 1)) {
             HbmLivingHazards hazards = HbmLivingHazards.get(living);
             hazards.addAsbestos(living, 5);
-            HbmLivingHazards.set(living, hazards);
+            hazards.commitIfDue(living);
         }
         HbmLivingRadiation.set(living, data);
     }

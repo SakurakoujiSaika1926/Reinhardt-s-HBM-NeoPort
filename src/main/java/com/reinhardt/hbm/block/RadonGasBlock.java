@@ -87,7 +87,7 @@ public class RadonGasBlock extends HbmGasBlock {
         }
         HbmLivingHazards hazards = HbmLivingHazards.get(living);
         hazards.addAsbestos(living, tomb ? 10 : 1);
-        HbmLivingHazards.set(living, hazards);
+        hazards.commitIfDue(living);
         HbmLivingRadiation.set(living, data);
     }
 }
