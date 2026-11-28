@@ -205,10 +205,6 @@ public class ChemicalFactoryScreen extends AbstractContainerScreen<ChemicalFacto
             graphics.fill(this.leftPos + x, this.topPos + bottomY - height, this.leftPos + x + width, this.topPos + bottomY, 0xFF000000 | fluid.color());
             return;
         }
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
         int top = bottomY - height;
         for (int tileX = 0; tileX < width; tileX += 16) {
             int tileWidth = Math.min(16, width - tileX);

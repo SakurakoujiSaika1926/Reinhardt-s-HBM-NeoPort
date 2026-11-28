@@ -140,10 +140,6 @@ public class WatzScreen extends AbstractContainerScreen<WatzMenu> {
             return;
         }
 
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
         graphics.blit(texture, this.leftPos + x, this.topPos + bottomY - height, 0, 16 - height, width, height, 16, 16);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }

@@ -2449,6 +2449,33 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// 1.7.10 GUI fluid bars draw the per-fluid texture with FluidType#getTint(), which
+// is white for every standard fluid; only custom/foreign fluids carry a tint.
+// Multiplying that already-coloured texture by the approximate pipe colour made
+// every machine GUI tank darker and more saturated than the old version.
+tasks.register('validateGuiFluidTint') {
+    group = 'verification'
+    description = 'Keeps GUI fluid bars untinted like 1.7.10 FluidType#getTint().'
+    def screenDir = file('src/main/java/com/reinhardt/hbm/client/screen')
+    inputs.dir(screenDir)
+    doLast {
+        def problems = []
+        screenDir.listFiles()?.findAll { it.name.endsWith('.java') }?.each { source ->
+            def text = source.getText('UTF-8')
+            if (!text.contains('textures/gui/fluids/')) {
+                return
+            }
+            def tinted = text =~ /setShaderColor\((?:[^)]*fluid\.color\(\)|red,\s*green,\s*blue)/
+            if (tinted.find()) {
+                problems << source.name + ' tints a per-fluid GUI texture with the pipe colour'
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('GUI fluid tint validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('GUI fluid tint validation passed: per-fluid GUI textures stay untinted.')
+    }
+}
 // RBMK columns are one solid multiblock pillar. Emitting the full height from
 // the core keeps the surface stable even if a proxy cell is missing and avoids
 // a 20px shape poking into the cell above the last segment.
@@ -14038,6 +14065,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateRocketAssemblyPlacement')
     dependsOn tasks.named('validateHazardSyncBudget')
     dependsOn tasks.named('validateRbmkColumnCollision')
+    dependsOn tasks.named('validateGuiFluidTint')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')

@@ -125,10 +125,6 @@ public class GasCentrifugeScreen extends AbstractContainerScreen<GasCentrifugeMe
             return;
         }
 
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
 
         int top = bottomY - height;
         for (int tileX = 0; tileX < width; tileX += 16) {

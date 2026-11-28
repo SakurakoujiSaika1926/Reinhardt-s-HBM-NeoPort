@@ -88,10 +88,6 @@ public class RefineryScreen extends AbstractContainerScreen<RefineryMenu> {
         if (fluid.isNone()) {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         } else {
-            float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-            float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-            float blue = (fluid.color() & 0xFF) / 255.0F;
-            RenderSystem.setShaderColor(red, green, blue, 1.0F);
         }
         blit(guiGraphics, this.leftPos + x, this.topPos + y, u, v, width, height);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -110,10 +106,6 @@ public class RefineryScreen extends AbstractContainerScreen<RefineryMenu> {
             return;
         }
 
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
 
         int top = bottomY - height;
         for (int tileX = 0; tileX < width; tileX += 16) {

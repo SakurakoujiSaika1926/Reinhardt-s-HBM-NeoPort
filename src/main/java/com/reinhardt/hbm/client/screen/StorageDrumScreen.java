@@ -64,8 +64,6 @@ public final class StorageDrumScreen extends AbstractContainerScreen<StorageDrum
             graphics.fill(this.leftPos + x, this.topPos + bottom - height, this.leftPos + x + width, this.topPos + bottom, 0xFF000000 | fluid.color());
             return;
         }
-        int color = fluid.color();
-        RenderSystem.setShaderColor(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
         for (int y = 0; y < height; y += 16) {
             int tileHeight = Math.min(16, height - y);
             graphics.blit(texture, this.leftPos + x, this.topPos + bottom - height + y, 0, 16 - tileHeight, width, tileHeight, 16, 16);

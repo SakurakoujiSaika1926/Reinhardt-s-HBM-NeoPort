@@ -76,8 +76,6 @@ public final class OrbusScreen extends AbstractContainerScreen<OrbusMenu> {
             graphics.fill(this.leftPos + 71, this.topPos + 69 - height, this.leftPos + 105, this.topPos + 69, 0xFF000000 | fluid.color());
             return;
         }
-        int color = fluid.color();
-        RenderSystem.setShaderColor(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
         // FluidTank#renderTank tiles the 16x16 fluid sheet.  Do not stretch
         // one sample across the full barrel: that is visibly different from
         // the original GUI and breaks at fill heights above 16 pixels.

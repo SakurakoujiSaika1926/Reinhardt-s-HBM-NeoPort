@@ -143,10 +143,6 @@ public final class RockMillScreen extends AbstractContainerScreen<RockMillMenu> 
                     this.leftPos + x + width, this.topPos + y + height, 0xFF000000 | fluid.color());
             return;
         }
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
         for (int tileX = 0; tileX < width; tileX += 16) {
             int tileWidth = Math.min(16, width - tileX);
             graphics.blit(texture, this.leftPos + x + tileX, this.topPos + y,

@@ -103,7 +103,6 @@ public final class LauncherScreen extends AbstractContainerScreen<LauncherMenu> 
         if (tank.type().isNone() || tank.amount() <= 0) return;
         int filled = tank.amount() * height / tank.capacity(), color = tank.type().color();
         ResourceLocation image = ReinhardtsHBM.id("textures/gui/fluids/" + tank.type().name() + ".png");
-        RenderSystem.setShaderColor(((color >> 16) & 255) / 255F, ((color >> 8) & 255) / 255F, (color & 255) / 255F, 1F);
         for (int y = 0; y < filled; y += 16) {
             int h = Math.min(16, filled - y);
             g.blit(image, leftPos + x, topPos + bottom - y - h, 0, 16 - h, 16, h, 16, 16);

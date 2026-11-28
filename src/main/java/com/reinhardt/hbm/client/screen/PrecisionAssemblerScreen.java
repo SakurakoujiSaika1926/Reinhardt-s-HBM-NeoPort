@@ -147,10 +147,6 @@ public final class PrecisionAssemblerScreen extends AbstractContainerScreen<Prec
             graphics.fill(this.leftPos + x, this.topPos + y, this.leftPos + x + width, this.topPos + y + 16, 0xFF000000 | fluid.color());
             return;
         }
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
         for (int offset = 0; offset < width; offset += 16) graphics.blit(texture, this.leftPos + x + offset, this.topPos + y, 0, 0, Math.min(16, width - offset), 16, 16, 16);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }

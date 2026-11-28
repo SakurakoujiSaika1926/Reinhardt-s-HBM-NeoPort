@@ -86,8 +86,6 @@ public final class DroneCrateScreen extends AbstractContainerScreen<DroneCrateMe
             graphics.fill(leftPos + x, topPos + bottom - height, leftPos + x + width, topPos + bottom, 0xFF000000 | fluid.color());
             return;
         }
-        int color = fluid.color();
-        RenderSystem.setShaderColor(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
         for (int tileY = 0; tileY < height; tileY += 16) {
             int tileHeight = Math.min(16, height - tileY);
             graphics.blit(texture, leftPos + x, topPos + bottom - height + tileY, 0, 16 - tileHeight, width, tileHeight, 16, 16);

@@ -165,10 +165,6 @@ public class PurexScreen extends AbstractContainerScreen<PurexMenu> {
                     this.topPos + bottomY, 0xFF000000 | fluid.color());
             return;
         }
-        float red = ((fluid.color() >> 16) & 0xFF) / 255.0F;
-        float green = ((fluid.color() >> 8) & 0xFF) / 255.0F;
-        float blue = (fluid.color() & 0xFF) / 255.0F;
-        RenderSystem.setShaderColor(red, green, blue, 1.0F);
         int top = bottomY - height;
         for (int tileY = 0; tileY < height; tileY += 16) {
             int tileHeight = Math.min(16, height - tileY);
