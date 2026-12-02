@@ -1,11 +1,12 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.SafeBlockEntity;
+import com.reinhardt.hbm.menu.SafeCircuitMenu;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -81,17 +82,25 @@ public final class SafeBlock extends Block implements EntityBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (level.getBlockEntity(pos) instanceof SafeBlockEntity safe && !safe.canAccess(player)) {
-            return InteractionResult.CONSUME;
+        if (!(level.getBlockEntity(pos) instanceof SafeBlockEntity safe)) {
+            return InteractionResult.PASS;
         }
-        if (level.getBlockEntity(pos) instanceof MenuProvider provider && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(provider, buffer -> buffer.writeBlockPos(pos));
-            if (provider instanceof SafeBlockEntity safe) {
-                safe.releaseSpiders(player);
+        if (safe.isLocked()) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                safe.ensureCircuit(level.random);
+                serverPlayer.openMenu(
+                        new SimpleMenuProvider(
+                                (containerId, inventory, menuPlayer) -> new SafeCircuitMenu(containerId, inventory, safe),
+                                safe.getDisplayName()),
+                        safe::writeCircuit);
             }
             return InteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.openMenu(safe, buffer -> buffer.writeBlockPos(pos));
+            safe.releaseSpiders(player);
+        }
+        return InteractionResult.CONSUME;
     }
 
     @Override

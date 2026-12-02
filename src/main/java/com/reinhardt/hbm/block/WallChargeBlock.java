@@ -223,14 +223,9 @@ public final class WallChargeBlock extends BaseEntityBlock implements EntityBloc
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (ScrewdriverItem.isDefuser(stack)) {
-            if (!level.isClientSide) {
-                WallChargeBlockEntity charge = charge(level, pos);
-                if (charge != null && charge.started()) {
-                    charge.disarm();
-                } else {
-                    level.removeBlock(pos, false);
-                    popResource(level, pos, new ItemStack(this));
-                }
+            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                com.reinhardt.hbm.menu.DefuseMenu.open(serverPlayer, pos,
+                        com.reinhardt.hbm.menu.DefuseMenu.BombKind.WALL_CHARGE);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

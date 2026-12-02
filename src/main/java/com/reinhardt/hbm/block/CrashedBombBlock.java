@@ -67,9 +67,14 @@ public final class CrashedBombBlock extends Block implements EntityBlock {
         if (!stack.is(HbmItems.DEFUSER.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
-            CrashedBombExplosions.dropDefusedContents(serverLevel, pos, type(state));
-            serverLevel.removeBlock(pos, false);
+        if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            // 哑弹拆弹序列：常规 6，核弹（含钴盐/巴莱火）8。
+            int length = switch (type(state)) {
+                case CONVENTIONAL -> 6;
+                default -> 8;
+            };
+            com.reinhardt.hbm.menu.DefuseMenu.open(serverPlayer, pos,
+                    com.reinhardt.hbm.menu.DefuseMenu.BombKind.CRASHED_BOMB, length);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

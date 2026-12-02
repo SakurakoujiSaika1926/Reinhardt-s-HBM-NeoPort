@@ -421,15 +421,14 @@ public class FelBlockEntity extends BlockEntity implements PowerEndpoint, Machin
 
             SilexHit silexHit = resolveSilexHit(level, beamPos, facing);
             if (silexHit != null) {
+                // 朝向不符、距离过近或光路上已有另一台 SILEX 时，仅不建立耦合，不破坏机器。
                 if (rotationIsValid(silexHit.silex()) && i >= 5 && !silexSpacing) {
                     if (silexHit.silex().mode() != this.mode) {
                         silexHit.silex().setWavelength(this.mode);
                     }
                     this.missingValidSilex = false;
                     silexSpacing = true;
-                    continue;
                 }
-                level.destroyBlock(silexHit.corePos(), true);
                 continue;
             }
 

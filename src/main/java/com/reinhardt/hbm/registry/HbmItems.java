@@ -79,6 +79,7 @@ import com.reinhardt.hbm.item.IcfPelletItem;
 import com.reinhardt.hbm.item.InfiniteBatteryItem;
 import com.reinhardt.hbm.item.FixedFluidBarrelBlockItem;
 import com.reinhardt.hbm.item.LegacyBarrelBlockItem;
+import com.reinhardt.hbm.item.SafePlacerItem;
 import com.reinhardt.hbm.item.TankSteelItem;
 import com.reinhardt.hbm.item.ZirnoxTritiumRodItem;
 import com.reinhardt.hbm.item.FluidIdentifierItem;
@@ -585,6 +586,9 @@ public final class HbmItems {
             new net.minecraft.world.item.ItemNameBlockItem(HbmBlocks.CROP_TEA.get(),
                     new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).build())));
     public static final DeferredItem<Item> TEA_LEAF = legacyItem("tea_leaf", () -> new Item(new Item.Properties()));
+    /** 测试用保险箱放置器。 */
+    public static final DeferredItem<Item> SAFE_PLACER = legacyItem("safe_placer",
+            () -> new SafePlacerItem(new Item.Properties()));
     // Present in the 1.7.10 space-travel branch as an autogen wire material.
     // Zinc intentionally has no plate form in either legacy source tree.
     public static final DeferredItem<Item> WIRE_ZINC = material(MISC_MATERIALS, "wire_zinc");

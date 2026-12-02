@@ -101,18 +101,33 @@ public class ArmorTableMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!player.level().isClientSide) {
-            for (int slot = 0; slot < ArmorModHandler.MOD_SLOTS; slot++) {
-                ItemStack stack = this.upgrades.removeItemNoUpdate(slot);
-                if (!stack.isEmpty()) {
-                    player.drop(stack, false);
-                    ArmorModHandler.removeMod(this.armor.getItem(0), slot);
-                }
+        if (player.level().isClientSide) {
+            return;
+        }
+        ItemStack armorStack = this.armor.getItem(0);
+        for (int slot = 0; slot < ArmorModHandler.MOD_SLOTS; slot++) {
+            ItemStack stack = this.upgrades.removeItemNoUpdate(slot);
+            if (stack.isEmpty()) {
+                continue;
             }
-            ItemStack armorStack = this.armor.removeItemNoUpdate(0);
-            if (!armorStack.isEmpty()) {
-                player.drop(armorStack, false);
+            // 装甲已经离开改装台时，升级槽里剩下的只是改装件的展示副本，
+            // 真正的改装件仍在装甲的数据组件里，丢弃以免被复制。
+            if (armorStack.isEmpty()) {
+                continue;
             }
+            player.drop(stack, false);
+            ArmorModHandler.removeMod(armorStack, slot);
+        }
+        ItemStack remainingArmor = this.armor.removeItemNoUpdate(0);
+        if (!remainingArmor.isEmpty()) {
+            player.drop(remainingArmor, false);
+        }
+    }
+
+    /** 清空升级槽中的展示副本；真正的改装件始终保存在装甲物品的数据组件里。 */
+    private void clearUpgradeViews() {
+        for (int slot = 0; slot < ArmorModHandler.MOD_SLOTS; slot++) {
+            this.upgrades.setItem(slot, ItemStack.EMPTY);
         }
     }
 
@@ -169,11 +184,10 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         @Override
         public void onTake(Player player, ItemStack stack) {
             super.onTake(player, stack);
-            for (int slot = 0; slot < ArmorModHandler.MOD_SLOTS; slot++) {
-                ItemStack mod = ArmorTableMenu.this.upgrades.getItem(slot);
-                if (ArmorModHandler.isApplicable(stack, mod)) {
-                    ArmorTableMenu.this.upgrades.setItem(slot, ItemStack.EMPTY);
-                }
+            // 装甲被取出后升级槽里留着的只是展示副本，装甲本身仍携带全部改装件。
+            // 注意不能用传入的 stack 判断：shift-click 时槽内物品已先被移空。
+            if (this.getItem().isEmpty()) {
+                ArmorTableMenu.this.clearUpgradeViews();
             }
         }
     }

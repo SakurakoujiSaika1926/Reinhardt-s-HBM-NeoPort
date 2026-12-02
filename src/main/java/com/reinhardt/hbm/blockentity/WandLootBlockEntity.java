@@ -1,5 +1,6 @@
 package com.reinhardt.hbm.blockentity;
 
+import com.reinhardt.hbm.loot.HbmLootTables;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.util.SettingsCopiable;
@@ -116,7 +117,7 @@ public class WandLootBlockEntity extends BlockEntity implements SettingsCopiable
     private java.util.List<String> poolNamesForReplacement() {
         return this.replaceBlock.endsWith(":deco_loot")
                 ? HbmStructureLoot.lootNames()
-                : HbmStructureLoot.containerPoolNames();
+                : HbmLootTables.containerPoolNames();
     }
 
     private void replace(ServerLevel level) {
@@ -134,13 +135,14 @@ public class WandLootBlockEntity extends BlockEntity implements SettingsCopiable
         if (blockEntity instanceof DecoLootBlockEntity decoLoot) {
             HbmStructureLoot.applyPileLoot(decoLoot, this.poolName, level.random);
         } else if (blockEntity instanceof Container container) {
+            HbmLootTables.fillContainer(level, container, this.poolName, this.minItems, this.maxItems, level.random);
+            // 先填充再上锁，否则 lockable 的 canPlaceItem 会拒绝所有物品导致空保险箱。
             if (blockEntity instanceof LockableBlockEntity lockable && this.lockCode != 0) {
                 lockable.setPins(this.lockCode);
                 lockable.setLockMod(this.lockMod);
                 lockable.setCheesable(this.lockMod != 0.0F);
                 lockable.lock();
             }
-            HbmStructureLoot.fillContainer(container, this.poolName, this.minItems, this.maxItems, level.random);
         }
     }
 

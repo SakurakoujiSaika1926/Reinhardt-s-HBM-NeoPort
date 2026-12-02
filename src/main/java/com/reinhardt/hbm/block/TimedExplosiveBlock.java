@@ -104,9 +104,9 @@ public class TimedExplosiveBlock extends Block {
         }
 
         if (ScrewdriverItem.isDefuser(stack)) {
-            if (!level.isClientSide) {
-                level.removeBlock(pos, false);
-                popResource(level, pos, new ItemStack(this));
+            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                com.reinhardt.hbm.menu.DefuseMenu.open(serverPlayer, pos,
+                        com.reinhardt.hbm.menu.DefuseMenu.BombKind.TIMED_EXPLOSIVE);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -187,6 +187,12 @@ public class TimedExplosiveBlock extends Block {
             return;
         }
         prime(level, pos, owner, NORMAL_FUSE);
+        level.removeBlock(pos, false);
+    }
+
+    /** 拆弹失败时立即起爆。 */
+    public void detonateNow(Level level, BlockPos pos, Entity owner) {
+        prime(level, pos, owner, 1);
         level.removeBlock(pos, false);
     }
 

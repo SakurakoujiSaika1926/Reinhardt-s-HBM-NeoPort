@@ -74,6 +74,8 @@ public final class HbmNetwork {
         registrar.playToServer(TeleLinkCoordinateActionPayload.TYPE, TeleLinkCoordinateActionPayload.STREAM_CODEC, TeleLinkCoordinateActionPayload::handle);
         registrar.playToServer(TransporterLinkerActionPayload.TYPE, TransporterLinkerActionPayload.STREAM_CODEC, TransporterLinkerActionPayload::handle);
         registrar.playToServer(TransporterRocketControlPayload.TYPE, TransporterRocketControlPayload.STREAM_CODEC, TransporterRocketControlPayload::handle);
+        registrar.playToServer(SafeCircuitActionPayload.TYPE, SafeCircuitActionPayload.STREAM_CODEC, SafeCircuitActionPayload::handle);
+        registrar.playToServer(DefuseInputPayload.TYPE, DefuseInputPayload.STREAM_CODEC, DefuseInputPayload::handle);
         registrar.playToClient(PlayerInformPayload.TYPE, PlayerInformPayload.STREAM_CODEC, PlayerInformPayload::handle);
         registrar.playToClient(SurveyMarkersPayload.TYPE, SurveyMarkersPayload.STREAM_CODEC, SurveyMarkersPayload::handle);
         registrar.playToClient(PollutionSyncPayload.TYPE, PollutionSyncPayload.STREAM_CODEC, PollutionSyncPayload::handle);

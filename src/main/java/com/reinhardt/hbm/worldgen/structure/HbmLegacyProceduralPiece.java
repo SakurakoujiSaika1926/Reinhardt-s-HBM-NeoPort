@@ -10,7 +10,9 @@ import com.reinhardt.hbm.block.LegacyTurretBlock;
 import com.reinhardt.hbm.block.MetalFenceBlock;
 import com.reinhardt.hbm.blockentity.BobbleheadBlockEntity;
 import com.reinhardt.hbm.blockentity.HbmHeavyDoorPartBlockEntity;
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.blockentity.SafeBlockEntity;
+import com.reinhardt.hbm.loot.HbmLootTables;
+import com.reinhardt.hbm.safelock.SafeLockRules;
 import com.reinhardt.hbm.blockentity.LauncherBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyTurretType;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
@@ -2777,12 +2779,24 @@ public final class HbmLegacyProceduralPiece extends StructurePiece {
                 }
             }
 
-            String selectedPool = pool != null ? pool : normalized.equals("reinhardtshbm:filing_cabinet")
-                    ? "POOL_FILING_CABINET"
-                    : normalized.equals("reinhardtshbm:crate_steel") || normalized.equals("reinhardtshbm:safe")
-                    ? "POOL_MACHINE_PARTS"
-                    : "POOL_GENERIC";
-            HbmStructureLoot.fillContainer(container, selectedPool, minStacks, maxStacks, level.getRandom());
+            String selectedPool = pool;
+            if (blockEntity instanceof SafeBlockEntity safe) {
+                if (selectedPool == null) {
+                    // 未显式指定战利品池的保险箱按自身难度档位取表。
+                    selectedPool = safe.circuitLootPool();
+                } else {
+                    // 结构显式指定了金库品质时，同步锁具等级，避免弱战利品配高难度解谜。
+                    safe.setLockMod(SafeLockRules.lockModForLootPool(selectedPool));
+                }
+            }
+            if (selectedPool == null) {
+                selectedPool = normalized.equals("reinhardtshbm:filing_cabinet")
+                        ? "POOL_FILING_CABINET"
+                        : normalized.equals("reinhardtshbm:crate_steel")
+                        ? "POOL_MACHINE_PARTS"
+                        : "POOL_GENERIC";
+            }
+            HbmLootTables.fillContainer(level, container, selectedPool, minStacks, maxStacks, level.getRandom());
         }
 
         void setState(WorldGenLevel level, BoundingBox chunkBox, int x, int y, int z, BlockState state) {

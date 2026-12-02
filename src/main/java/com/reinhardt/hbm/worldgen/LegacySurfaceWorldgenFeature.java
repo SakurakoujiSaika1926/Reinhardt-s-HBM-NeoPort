@@ -7,7 +7,7 @@ import com.reinhardt.hbm.block.BroadcasterBlock;
 import com.reinhardt.hbm.block.CrashedBombBlock;
 import com.reinhardt.hbm.block.SafeBlock;
 import com.reinhardt.hbm.blockentity.BobbleheadBlockEntity;
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import com.reinhardt.hbm.blockentity.LandmineBlockEntity;
 import com.reinhardt.hbm.blockentity.SafeBlockEntity;
 import com.reinhardt.hbm.blockentity.SoyuzCapsuleBlockEntity;
@@ -286,7 +286,7 @@ public final class LegacySurfaceWorldgenFeature extends Feature<NoneFeatureConfi
         }
         level.setBlock(pos, chest, FLAGS);
         if (level.getBlockEntity(pos) instanceof Container container) {
-            HbmStructureLoot.fillContainer(container, "POOL_ANTENNA", 8, 9, random);
+            HbmLootTables.fillContainer(level, container, "POOL_ANTENNA", 8, 9, random);
         }
     }
 
@@ -572,19 +572,19 @@ public final class LegacySurfaceWorldgenFeature extends Feature<NoneFeatureConfi
             switch (random.nextInt(10)) {
                 case 0, 1, 2, 3 -> {
                     safe.setLockMod(1.0D);
-                    HbmStructureLoot.fillContainer(safe, "POOL_VAULT_RUSTY", 3, 7, random);
+                    safe.fillCircuitLoot(level, 3, 7, random);
                 }
                 case 4, 5, 6 -> {
                     safe.setLockMod(0.1D);
-                    HbmStructureLoot.fillContainer(safe, "POOL_VAULT_STANDARD", 2, 5, random);
+                    safe.fillCircuitLoot(level, 2, 5, random);
                 }
                 case 7, 8 -> {
                     safe.setLockMod(0.02D);
-                    HbmStructureLoot.fillContainer(safe, "POOL_VAULT_REINFORCED", 1, 4, random);
+                    safe.fillCircuitLoot(level, 1, 4, random);
                 }
                 case 9 -> {
                     safe.setLockMod(0.0D);
-                    HbmStructureLoot.fillContainer(safe, "POOL_VAULT_UNBREAKABLE", 1, 3, random);
+                    safe.fillCircuitLoot(level, 1, 3, random);
                 }
             }
             safe.setPins(random.nextInt(999) + 1);
@@ -648,7 +648,7 @@ public final class LegacySurfaceWorldgenFeature extends Feature<NoneFeatureConfi
         }
 
         if (level.getBlockEntity(chestPos) instanceof Container container) {
-            HbmStructureLoot.fillContainer(container, "POOL_BLUEPRINTS", 50, 51, random);
+            HbmLootTables.fillContainer(level, container, "POOL_BLUEPRINTS", 50, 51, random);
         }
         return true;
     }

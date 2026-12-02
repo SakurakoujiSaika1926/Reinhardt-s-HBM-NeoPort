@@ -2,7 +2,7 @@ package com.reinhardt.hbm.worldgen.structure;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.block.HbmLegacyDoorBlock;
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -341,7 +341,7 @@ final class HbmLegacyScatterTemplate {
             return;
         }
         if (level.getBlockEntity(cursor) instanceof Container container) {
-            HbmStructureLoot.fillContainer(container, action.pool, action.count, action.count, random);
+            HbmLootTables.fillContainer(level, container, action.pool, action.count, action.count, random);
         }
     }
 

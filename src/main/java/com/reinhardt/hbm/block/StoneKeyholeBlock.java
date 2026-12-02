@@ -3,7 +3,7 @@ package com.reinhardt.hbm.block;
 import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.advancement.HbmAdvancements;
 import com.reinhardt.hbm.blockentity.DecoLootBlockEntity;
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import com.reinhardt.hbm.blockentity.LegacyDisplayStandBlockEntity;
 import com.reinhardt.hbm.registry.HbmItems;
 import com.reinhardt.hbm.registry.HbmBlocks;
@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -173,7 +175,10 @@ public final class StoneKeyholeBlock extends Block {
                 loot.addItem(new ItemStack(HbmItems.NCRPA_BOOTS.get()), 0.0D, 0.0D, 0.0D);
             }
         } else {
-            placePedestal(level, center.above(), HbmStructureLoot.randomStack("POOL_RED_PEDESTAL", level.random));
+            ItemStack pedestalLoot = level instanceof ServerLevel serverLevel
+                    ? HbmLootTables.randomStack(serverLevel, Vec3.atCenterOf(center.above()), "POOL_RED_PEDESTAL", serverLevel.random)
+                    : ItemStack.EMPTY;
+            placePedestal(level, center.above(), pedestalLoot);
         }
     }
 

@@ -10,6 +10,7 @@ import com.reinhardt.hbm.integration.immersiveengineering.HbmImmersiveEngineerin
 import com.reinhardt.hbm.integration.curios.PortableCrateCuriosIntegration;
 import com.reinhardt.hbm.item.LegacyItemComponents;
 import com.reinhardt.hbm.handler.LegacyDispenserBehaviors;
+import com.reinhardt.hbm.loot.HbmLootTypes;
 import com.reinhardt.hbm.registry.HbmBlocks;
 import com.reinhardt.hbm.registry.HbmArmorMaterials;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
@@ -33,6 +34,7 @@ import com.reinhardt.hbm.registry.HbmWorldgenStructures;
 import com.reinhardt.hbm.registry.HbmBiomeModifierSerializers;
 import com.reinhardt.hbm.registry.LegacyHbmContent;
 import com.reinhardt.hbm.registry.PortStatus;
+import com.reinhardt.hbm.safelock.SafeLockRules;
 import com.reinhardt.hbm.worldgen.structure.HbmLegacyScatterStructure;
 import com.reinhardt.hbm.worldgen.structure.HbmLegacyStructureSelection;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +43,7 @@ import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import org.slf4j.Logger;
@@ -55,6 +58,7 @@ public class ReinhardtsHBM {
         // Reuse NeoForge's optional extension of the vanilla milk bucket so
         // machines and fluid pipes can exchange minecraft:milk directly.
         NeoForgeMod.enableMilkFluid();
+        NeoForge.EVENT_BUS.addListener(SafeLockRules::onAddReloadListener);
         modEventBus.addListener(HbmNetwork::register);
         modEventBus.addListener(HbmChunkTickets::register);
         modEventBus.addListener((FMLCommonSetupEvent event) ->
@@ -123,6 +127,7 @@ public class ReinhardtsHBM {
         HbmBiomeModifierSerializers.register(modEventBus);
         HbmCreativeTabs.register(modEventBus);
         HbmDataAttachments.register(modEventBus);
+        HbmLootTypes.register(modEventBus);
 
         PortStatus.logBootstrapSummary(LOGGER);
     }

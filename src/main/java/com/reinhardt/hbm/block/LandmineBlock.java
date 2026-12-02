@@ -124,22 +124,9 @@ public final class LandmineBlock extends BaseEntityBlock implements EntityBlock 
         if (!(stack.getItem() instanceof DefuserItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!level.isClientSide) {
-            ServerLevel serverLevel = (ServerLevel) level;
-            level.removeBlock(pos, false);
-            ItemEntity item = new ItemEntity(
-                    serverLevel,
-                    pos.getX() + serverLevel.random.nextFloat() * 0.6D + 0.2D,
-                    pos.getY() + serverLevel.random.nextFloat() * 0.2D + 1.0D,
-                    pos.getZ() + serverLevel.random.nextFloat() * 0.6D + 0.2D,
-                    new ItemStack(this)
-            );
-            item.setDeltaMovement(
-                    serverLevel.random.nextGaussian() * 0.05D,
-                    serverLevel.random.nextGaussian() * 0.05D + 0.2D,
-                    serverLevel.random.nextGaussian() * 0.05D
-            );
-            serverLevel.addFreshEntity(item);
+        if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            com.reinhardt.hbm.menu.DefuseMenu.open(serverPlayer, pos,
+                    com.reinhardt.hbm.menu.DefuseMenu.BombKind.LANDMINE);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.entity;
 
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -50,7 +50,7 @@ public final class LegacyScrapFishEntity extends LegacyCelestialFishEntity {
         // Directly mirrors ItemPool.getPool(POOL_MACHINE_PARTS) and its count.
         int count = random.nextInt(3 + legacyLootingLevel(level)) + 1;
         for (int index = 0; index < count; index++) {
-            ItemStack stack = HbmStructureLoot.randomStack("POOL_MACHINE_PARTS", random);
+            ItemStack stack = HbmLootTables.randomStack(level, position(), "POOL_MACHINE_PARTS", random);
             if (!stack.isEmpty()) {
                 spawnAtLocation(stack.copy());
             }

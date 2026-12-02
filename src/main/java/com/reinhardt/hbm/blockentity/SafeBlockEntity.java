@@ -1,14 +1,21 @@
 package com.reinhardt.hbm.blockentity;
 
+import com.reinhardt.hbm.ReinhardtsHBM;
 import com.reinhardt.hbm.menu.SafeMenu;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import com.reinhardt.hbm.registry.HbmBlockEntities;
+import com.reinhardt.hbm.safelock.SafeCircuit;
+import com.reinhardt.hbm.safelock.SafeLockRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -26,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,6 +52,8 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
     private double lockMod = 0.1D;
     private boolean cheesable = true;
     private boolean hasSpiders;
+    private ResourceLocation circuitRules;
+    private SafeCircuit.State circuit;
 
     public SafeBlockEntity(BlockPos pos, BlockState state) {
         super(HbmBlockEntities.SAFE.get(), pos, state);
@@ -151,6 +161,86 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
     @Override public void setCheesable(boolean value) { cheesable = value; lockChanged(); }
     @Override public void lockChanged() { sync(); }
 
+    /** 保险箱不再走钥匙/撬锁，锁定时只能通过电路解谜开启。 */
+    @Override
+    public boolean canAccess(Player player) {
+        return !isLocked();
+    }
+
+    public boolean hasCircuit() {
+        return circuit != null;
+    }
+
+    public void ensureCircuit(RandomSource random) {
+        if (hasCircuit()) {
+            return;
+        }
+        ResourceLocation rulesId = circuitRulesId();
+        SafeLockRules rules = SafeLockRules.get(rulesId);
+        this.circuitRules = rulesId;
+        this.circuit = SafeCircuit.generate(random, rules);
+        setChanged();
+    }
+
+    public SafeCircuit.State circuitState() {
+        return circuit == null ? SafeCircuit.emptyState() : circuit.copy();
+    }
+
+    /** 当前难度档位对应的战利品池，由 safe_lock 数据包配置。 */
+    public String circuitLootPool() {
+        return SafeLockRules.get(circuitRulesId()).lootPool();
+    }
+
+    /** 按当前难度档位填充战利品；必须在 lock() 之前调用。 */
+    public void fillCircuitLoot(ServerLevelAccessor levelAccessor, int min, int max, RandomSource random) {
+        HbmLootTables.fillContainer(levelAccessor, this, circuitLootPool(), min, max, random);
+    }
+
+    /**
+     * 应用一次解谜操作。
+     *
+     * @param action   动作类型：放置/移动/旋转/收回
+     * @param a        拼块编号
+     * @param b        目标锚点格
+     * @param rotation 放置旋转
+     * @return 操作成功且解谜完成时返回 true
+     */
+    public boolean applyCircuitAction(int action, int a, int b, int rotation, int shape) {
+        if (circuit == null) {
+            return false;
+        }
+        boolean changed = switch (action) {
+            case SafeCircuit.ACTION_PLACE, SafeCircuit.ACTION_MOVE ->
+                    SafeCircuit.place(circuit, a, b, rotation);
+            case SafeCircuit.ACTION_ROTATE -> SafeCircuit.rotatePiece(circuit, a);
+            case SafeCircuit.ACTION_RETURN -> SafeCircuit.returnPiece(circuit, a);
+            default -> false;
+        };
+        if (!changed) {
+            return false;
+        }
+        setChanged();
+        return SafeCircuit.solved(circuit);
+    }
+
+    public void writeCircuit(RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+        SafeCircuit.State.write(buffer, circuitState());
+    }
+
+    private ResourceLocation circuitRulesId() {
+        if (lockMod >= 0.5D) {
+            return ReinhardtsHBM.id("safe_lock/easy");
+        }
+        if (lockMod >= 0.05D) {
+            return ReinhardtsHBM.id("safe_lock/normal");
+        }
+        if (lockMod > 0.0D) {
+            return ReinhardtsHBM.id("safe_lock/hard");
+        }
+        return ReinhardtsHBM.id("safe_lock/impossible");
+    }
+
     public void loadFromItem(ItemStack stack, HolderLookup.Provider registries) {
         CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (root.contains(ITEM_DATA_KEY)) {
@@ -169,6 +259,7 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
         if (hasSpiders) {
             data.putBoolean("spiders", true);
         }
+        writeCircuitData(data);
         CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         root.put(ITEM_DATA_KEY, data);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
@@ -183,6 +274,7 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
         tag.putDouble("lockMod", lockMod);
         tag.putBoolean("cheesable", cheesable);
         tag.putBoolean("spiders", hasSpiders);
+        writeCircuitData(tag);
     }
 
     @Override
@@ -209,6 +301,45 @@ public final class SafeBlockEntity extends BlockEntity implements MenuProvider, 
         lockMod = tag.contains("lockMod") ? tag.getDouble("lockMod") : 0.1D;
         cheesable = !tag.contains("cheesable") || tag.getBoolean("cheesable");
         hasSpiders = tag.getBoolean("spiders");
+        readCircuitData(tag);
+    }
+
+    private void writeCircuitData(CompoundTag tag) {
+        if (circuitRules != null) {
+            tag.putString("circuitRules", circuitRules.toString());
+        }
+        if (circuit == null) {
+            return;
+        }
+        tag.putInt("circuitSize", circuit.size());
+        tag.putIntArray("circuitRows", circuit.rowRequired());
+        tag.putIntArray("circuitCols", circuit.colRequired());
+        tag.putByteArray("circuitLocked", circuit.locked());
+        tag.putIntArray("circuitPieceShape", circuit.pieceShape());
+        tag.putIntArray("circuitPieceCell", circuit.pieceCell());
+        tag.putByteArray("circuitPieceRot", circuit.pieceRot());
+    }
+
+    private void readCircuitData(CompoundTag tag) {
+        circuitRules = tag.contains("circuitRules") ? ResourceLocation.tryParse(tag.getString("circuitRules")) : null;
+        if (!tag.contains("circuitLocked")) {
+            circuit = null;
+            return;
+        }
+        int size = tag.getInt("circuitSize");
+        int[] rows = tag.getIntArray("circuitRows");
+        int[] cols = tag.getIntArray("circuitCols");
+        byte[] locked = tag.getByteArray("circuitLocked");
+        int[] pieceShape = tag.getIntArray("circuitPieceShape");
+        int[] pieceCell = tag.getIntArray("circuitPieceCell");
+        byte[] pieceRot = tag.getByteArray("circuitPieceRot");
+        int cells = size * size;
+        if (size <= 0 || rows.length != size || cols.length != size || locked.length != cells
+                || pieceShape.length != pieceCell.length || pieceShape.length != pieceRot.length) {
+            circuit = null;
+            return;
+        }
+        circuit = new SafeCircuit.State(size, rows, cols, locked, pieceShape, pieceCell, pieceRot);
     }
 
     @Override

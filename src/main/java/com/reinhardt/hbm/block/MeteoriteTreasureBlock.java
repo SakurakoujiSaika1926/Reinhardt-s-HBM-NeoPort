@@ -1,6 +1,6 @@
 package com.reinhardt.hbm.block;
 
-import com.reinhardt.hbm.blockentity.HbmStructureLoot;
+import com.reinhardt.hbm.loot.HbmLootTables;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,10 +34,12 @@ public final class MeteoriteTreasureBlock extends Block {
         }
 
         RandomSource random = params.getLevel().getRandom();
+        Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
+        Vec3 tableOrigin = origin != null ? origin : Vec3.ZERO;
         int rollCount = 1 + random.nextInt(3);
         List<ItemStack> drops = new ArrayList<>(rollCount);
         for (int i = 0; i < rollCount; i++) {
-            ItemStack drop = HbmStructureLoot.randomStack(TREASURE_POOL, random);
+            ItemStack drop = HbmLootTables.randomStack(params.getLevel(), tableOrigin, TREASURE_POOL, random);
             if (!drop.isEmpty()) {
                 drops.add(drop);
             }

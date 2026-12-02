@@ -100,6 +100,8 @@ import com.reinhardt.hbm.menu.StorageCrateMenu;
 import com.reinhardt.hbm.menu.SupercomputerMenu;
 import com.reinhardt.hbm.menu.PortableCrateMenu;
 import com.reinhardt.hbm.menu.SafeMenu;
+import com.reinhardt.hbm.menu.SafeCircuitMenu;
+import com.reinhardt.hbm.menu.DefuseMenu;
 import com.reinhardt.hbm.menu.MassStorageMenu;
 import com.reinhardt.hbm.menu.StrandCasterMenu;
 import com.reinhardt.hbm.menu.TurretChekhovMenu;
@@ -469,6 +471,12 @@ public final class HbmMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<SafeMenu>> SAFE =
             MENUS.register("safe", () -> IMenuTypeExtension.create(SafeMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<SafeCircuitMenu>> SAFE_CIRCUIT =
+            MENUS.register("safe_circuit", () -> IMenuTypeExtension.create(SafeCircuitMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DefuseMenu>> DEFUSE =
+            MENUS.register("defuse", () -> IMenuTypeExtension.create(DefuseMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<MassStorageMenu>> MASS_STORAGE =
             MENUS.register("mass_storage", () -> IMenuTypeExtension.create(MassStorageMenu::new));

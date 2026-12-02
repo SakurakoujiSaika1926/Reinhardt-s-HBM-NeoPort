@@ -117,6 +117,8 @@ public final class HbmClientScreens {
         event.register(HbmMenus.STORAGE_CRATE.get(), StorageCrateScreen::new);
         event.register(HbmMenus.PORTABLE_CRATE.get(), PortableCrateScreen::new);
         event.register(HbmMenus.SAFE.get(), SafeScreen::new);
+        event.register(HbmMenus.SAFE_CIRCUIT.get(), SafeCircuitScreen::new);
+        event.register(HbmMenus.DEFUSE.get(), DefuseScreen::new);
         event.register(HbmMenus.MASS_STORAGE.get(), MassStorageScreen::new);
         event.register(HbmMenus.BATTERY_REDD.get(), BatteryReddScreen::new);
         event.register(HbmMenus.BATTERY_SOCKET.get(), BatterySocketScreen::new);

@@ -1,0 +1,8 @@
+{
+  "size": 8,
+  "min_palette": 9,
+  "max_palette": 10,
+  "locked_pieces": 4,
+  "shape_tier": 3,
+  "loot_pool": "POOL_VAULT_UNBREAKABLE"
+}
