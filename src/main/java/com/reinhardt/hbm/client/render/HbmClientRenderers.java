@@ -395,7 +395,8 @@ public final class HbmClientRenderers {
         event.registerBlockEntityRenderer(HbmBlockEntities.SOYUZ_LAUNCHPAD.get(), SoyuzLaunchpadBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.SOYUZ_CAPSULE.get(), SoyuzCapsuleBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.WAND_STRUCTURE.get(), WandStructureBlockEntityRenderer::new);
-        event.registerBlockEntityRenderer(HbmBlockEntities.RBMK_COMPONENT.get(), RbmkComponentBlockEntityRenderer::new);
+        HbmBlockEntities.RBMK_COMPONENTS.forEach(type ->
+                event.registerBlockEntityRenderer(type.get(), RbmkComponentBlockEntityRenderer::new));
         event.registerBlockEntityRenderer(HbmBlockEntities.FUSION_MACHINE.get(), FusionMachineBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.FUSION_TORUS_STRUCT.get(), FusionTorusStructBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(HbmBlockEntities.ICF_STRUCT.get(), IcfStructBlockEntityRenderer::new);

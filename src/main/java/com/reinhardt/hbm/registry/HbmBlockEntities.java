@@ -205,6 +205,21 @@ import com.reinhardt.hbm.blockentity.PurexBlockEntity;
 import com.reinhardt.hbm.blockentity.PwrBlockEntity;
 import com.reinhardt.hbm.blockentity.PwrControllerBlockEntity;
 import com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkAutoloaderBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkBoilerBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkConsoleBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkControlRodBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkCoolerBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkCraneConsoleBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkDisplayBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkFuelRodBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkHeaterBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkLoaderBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkMiniPanelBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkOutgasserBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkPassiveColumnBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkSteamPortBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkStorageBlockEntity;
 import com.reinhardt.hbm.blockentity.RadarScreenBlockEntity;
 import com.reinhardt.hbm.blockentity.RefineryBlockEntity;
 import com.reinhardt.hbm.blockentity.RebarBlockEntity;
@@ -268,7 +283,10 @@ import com.reinhardt.hbm.blockentity.CargoElevatorBlockEntity;
 import com.reinhardt.hbm.blockentity.LegacyDisplayStandBlockEntity;
 import com.reinhardt.hbm.blockentity.SealHatchBlockEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+
+import java.util.List;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -1537,46 +1555,108 @@ public final class HbmBlockEntities {
                     ).build(null)
             );
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_COMPONENT =
-            BLOCK_ENTITIES.register(
-                    "rbmk_component",
-                    () -> BlockEntityType.Builder.of(
-                            RbmkComponentBlockEntity::new,
-                            HbmBlocks.RBMK_ABSORBER.get(),
-                            HbmBlocks.RBMK_AUTOLOADER.get(),
-                            HbmBlocks.RBMK_BLANK.get(),
-                            HbmBlocks.RBMK_BOILER.get(),
-                            HbmBlocks.RBMK_CONSOLE.get(),
-                            HbmBlocks.RBMK_CONTROL.get(),
-                            HbmBlocks.RBMK_CONTROL_AUTO.get(),
-                            HbmBlocks.RBMK_CONTROL_MOD.get(),
-                            HbmBlocks.RBMK_CONTROL_REASIM.get(),
-                            HbmBlocks.RBMK_CONTROL_REASIM_AUTO.get(),
-                            HbmBlocks.RBMK_COOLER.get(),
-                            HbmBlocks.RBMK_CRANE_CONSOLE.get(),
-                            HbmBlocks.RBMK_DISPLAY.get(),
-                            HbmBlocks.RBMK_DISPLAY_BLANK.get(),
-                            HbmBlocks.RBMK_GAUGE.get(),
-                            HbmBlocks.RBMK_GRAPH.get(),
-                            HbmBlocks.RBMK_HEATER.get(),
-                            HbmBlocks.RBMK_INDICATOR.get(),
-                            HbmBlocks.RBMK_KEY_PAD.get(),
-                            HbmBlocks.RBMK_LEVER.get(),
-                            HbmBlocks.RBMK_LOADER.get(),
-                            HbmBlocks.RBMK_MODERATOR.get(),
-                            HbmBlocks.RBMK_NUMITRON.get(),
-                            HbmBlocks.RBMK_OUTGASSER.get(),
-                            HbmBlocks.RBMK_REFLECTOR.get(),
-                            HbmBlocks.RBMK_ROD.get(),
-                            HbmBlocks.RBMK_ROD_MOD.get(),
-                            HbmBlocks.RBMK_ROD_REASIM.get(),
-                            HbmBlocks.RBMK_ROD_REASIM_MOD.get(),
-                            HbmBlocks.RBMK_STEAM_INLET.get(),
-                            HbmBlocks.RBMK_STEAM_OUTLET.get(),
-                            HbmBlocks.RBMK_STORAGE.get(),
-                            HbmBlocks.RBMK_TERMINAL.get()
-                    ).build(null)
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_FUEL_ROD =
+            rbmk("rbmk_fuel_rod", RbmkFuelRodBlockEntity::new,
+                    HbmBlocks.RBMK_ROD,
+                    HbmBlocks.RBMK_ROD_MOD,
+                    HbmBlocks.RBMK_ROD_REASIM,
+                    HbmBlocks.RBMK_ROD_REASIM_MOD);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_CONTROL_ROD =
+            rbmk("rbmk_control_rod", RbmkControlRodBlockEntity::new,
+                    HbmBlocks.RBMK_CONTROL,
+                    HbmBlocks.RBMK_CONTROL_AUTO,
+                    HbmBlocks.RBMK_CONTROL_MOD,
+                    HbmBlocks.RBMK_CONTROL_REASIM,
+                    HbmBlocks.RBMK_CONTROL_REASIM_AUTO);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_BOILER =
+            rbmk("rbmk_boiler", RbmkBoilerBlockEntity::new, HbmBlocks.RBMK_BOILER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_HEATER =
+            rbmk("rbmk_heater", RbmkHeaterBlockEntity::new, HbmBlocks.RBMK_HEATER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_COOLER =
+            rbmk("rbmk_cooler", RbmkCoolerBlockEntity::new, HbmBlocks.RBMK_COOLER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_OUTGASSER =
+            rbmk("rbmk_outgasser", RbmkOutgasserBlockEntity::new, HbmBlocks.RBMK_OUTGASSER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_LOADER =
+            rbmk("rbmk_loader", RbmkLoaderBlockEntity::new, HbmBlocks.RBMK_LOADER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_STEAM_PORT =
+            rbmk("rbmk_steam_port", RbmkSteamPortBlockEntity::new,
+                    HbmBlocks.RBMK_STEAM_INLET,
+                    HbmBlocks.RBMK_STEAM_OUTLET);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_AUTOLOADER =
+            rbmk("rbmk_autoloader", RbmkAutoloaderBlockEntity::new, HbmBlocks.RBMK_AUTOLOADER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_STORAGE =
+            rbmk("rbmk_storage", RbmkStorageBlockEntity::new, HbmBlocks.RBMK_STORAGE);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_PASSIVE_COLUMN =
+            rbmk("rbmk_passive_column", RbmkPassiveColumnBlockEntity::new,
+                    HbmBlocks.RBMK_BLANK,
+                    HbmBlocks.RBMK_MODERATOR,
+                    HbmBlocks.RBMK_REFLECTOR,
+                    HbmBlocks.RBMK_ABSORBER);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_CONSOLE =
+            rbmk("rbmk_console", RbmkConsoleBlockEntity::new, HbmBlocks.RBMK_CONSOLE);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_CRANE_CONSOLE =
+            rbmk("rbmk_crane_console", RbmkCraneConsoleBlockEntity::new, HbmBlocks.RBMK_CRANE_CONSOLE);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_DISPLAY =
+            rbmk("rbmk_display", RbmkDisplayBlockEntity::new, HbmBlocks.RBMK_DISPLAY);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> RBMK_MINI_PANEL =
+            rbmk("rbmk_mini_panel", RbmkMiniPanelBlockEntity::new,
+                    HbmBlocks.RBMK_DISPLAY_BLANK,
+                    HbmBlocks.RBMK_GAUGE,
+                    HbmBlocks.RBMK_GRAPH,
+                    HbmBlocks.RBMK_INDICATOR,
+                    HbmBlocks.RBMK_KEY_PAD,
+                    HbmBlocks.RBMK_LEVER,
+                    HbmBlocks.RBMK_NUMITRON,
+                    HbmBlocks.RBMK_TERMINAL);
+
+    public static final List<DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>>> RBMK_COMPONENTS =
+            List.of(
+                    RBMK_FUEL_ROD,
+                    RBMK_CONTROL_ROD,
+                    RBMK_BOILER,
+                    RBMK_HEATER,
+                    RBMK_COOLER,
+                    RBMK_OUTGASSER,
+                    RBMK_LOADER,
+                    RBMK_STEAM_PORT,
+                    RBMK_AUTOLOADER,
+                    RBMK_STORAGE,
+                    RBMK_PASSIVE_COLUMN,
+                    RBMK_CONSOLE,
+                    RBMK_CRANE_CONSOLE,
+                    RBMK_DISPLAY,
+                    RBMK_MINI_PANEL
             );
+
+    private static DeferredHolder<BlockEntityType<?>, BlockEntityType<RbmkComponentBlockEntity>> rbmk(
+            String id,
+            BlockEntityType.BlockEntitySupplier<RbmkComponentBlockEntity> supplier,
+            java.util.function.Supplier<? extends Block>... blocks) {
+        return BLOCK_ENTITIES.register(
+                id,
+                () -> {
+                    Block[] resolved = new Block[blocks.length];
+                    for (int index = 0; index < blocks.length; index++) {
+                        resolved[index] = blocks[index].get();
+                    }
+                    return BlockEntityType.Builder.<RbmkComponentBlockEntity>of(supplier, resolved).build(null);
+                }
+        );
+    }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StirlingGeneratorBlockEntity>> STIRLING_GENERATOR =
             BLOCK_ENTITIES.register(

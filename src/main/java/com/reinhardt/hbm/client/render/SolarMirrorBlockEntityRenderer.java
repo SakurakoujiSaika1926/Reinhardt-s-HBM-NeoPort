@@ -114,7 +114,11 @@ public class SolarMirrorBlockEntityRenderer implements LongRangeBlockEntityRende
         poseStack.translate(0.0D, 1.0D, 0.0D);
         if (valid) {
             poseStack.mulPose(new Quaternionf(new AxisAngle4f(yawRadians, 0.0F, 1.0F, 0.0F)));
-            poseStack.mulPose(new Quaternionf(new AxisAngle4f(pitchRadians, 1.0F, 0.0F, 0.0F)));
+            // 1.7.10 rotates the mirror vertices with Vec3#rotateAroundX, whose
+            // pitch term is the opposite handedness of JOML's +X rotation. Using
+            // +pitch here aimed the mirror normal exactly away from the target
+            // (the model looked reversed); negate it to match RenderMirror.
+            poseStack.mulPose(new Quaternionf(new AxisAngle4f(-pitchRadians, 1.0F, 0.0F, 0.0F)));
         }
         poseStack.translate(0.0D, -1.0D, 0.0D);
     }

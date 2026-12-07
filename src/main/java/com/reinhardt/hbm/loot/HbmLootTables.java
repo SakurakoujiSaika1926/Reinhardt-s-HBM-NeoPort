@@ -1,13 +1,16 @@
 package com.reinhardt.hbm.loot;
 
 import com.reinhardt.hbm.ReinhardtsHBM;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -16,9 +19,11 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * Bridges the legacy structure container pools to vanilla data-driven
@@ -37,6 +42,19 @@ public final class HbmLootTables {
             "POOL_VAULT_UNBREAKABLE"
     );
     private static final ResourceKey<LootTable> BACKUP = key("BACKUP");
+    /**
+     * Containers placed during worldgen are filled on the server thread once
+     * their chunk is fully loaded.  Rolling a loot table from a worldgen
+     * worker would let loot modifiers (e.g. IE's location predicate) call
+     * {@code ServerLevel#getBlockState} for the chunk currently being
+     * generated, which deadlocks the chunk-generation future.
+     */
+    private static final ConcurrentLinkedQueue<PendingFill> PENDING_FILLS = new ConcurrentLinkedQueue<>();
+    private static final long PENDING_FILL_TIMEOUT_TICKS = 24_000L;
+
+    private record PendingFill(ResourceKey<Level> dimension, BlockPos pos, String pool,
+                               int minStacks, int maxStacks, long seed, long queuedAt) {
+    }
 
     private static final List<String> CONTAINER_POOLS = List.of(
             "POOL_RED_PEDESTAL",
@@ -98,6 +116,61 @@ public final class HbmLootTables {
     public static void fillContainer(ServerLevelAccessor levelAccessor, Container container, String legacyPool,
                                      int min, int max, RandomSource random) {
         ServerLevel level = levelAccessor.getLevel();
+        if (!(levelAccessor instanceof ServerLevel)) {
+            // Worldgen workers must not roll loot tables: modifiers can read
+            // block states through ServerLevel and re-enter chunk generation.
+            if (container instanceof BlockEntity blockEntity) {
+                PENDING_FILLS.add(new PendingFill(
+                        level.dimension(),
+                        blockEntity.getBlockPos().immutable(),
+                        legacyPool,
+                        min,
+                        max,
+                        random.nextLong(),
+                        level.getGameTime()
+                ));
+            }
+            return;
+        }
+        fillContainerNow(level, container, legacyPool, min, max, random);
+    }
+
+    /**
+     * Fills deferred worldgen containers whose chunks are now fully loaded.
+     * Called from the server tick, so loot modifiers may safely resolve block
+     * states without waiting on the chunk that is being generated.
+     */
+    public static void tickPendingFills(MinecraftServer server) {
+        if (PENDING_FILLS.isEmpty()) {
+            return;
+        }
+        long now = server.overworld().getGameTime();
+        for (Iterator<PendingFill> iterator = PENDING_FILLS.iterator(); iterator.hasNext(); ) {
+            PendingFill pending = iterator.next();
+            ServerLevel level = server.getLevel(pending.dimension());
+            if (level == null || now - pending.queuedAt() > PENDING_FILL_TIMEOUT_TICKS) {
+                iterator.remove();
+                continue;
+            }
+            if (!level.isLoaded(pending.pos())) {
+                continue;
+            }
+            if (!(level.getBlockEntity(pending.pos()) instanceof Container container)) {
+                iterator.remove();
+                continue;
+            }
+            if (!isEmpty(container)) {
+                iterator.remove();
+                continue;
+            }
+            fillContainerNow(level, container, pending.pool(), pending.minStacks(), pending.maxStacks(),
+                    RandomSource.create(pending.seed()));
+            iterator.remove();
+        }
+    }
+
+    private static void fillContainerNow(ServerLevel level, Container container, String legacyPool,
+                                         int min, int max, RandomSource random) {
         LootTable table = table(level, legacyPool);
         if (table == LootTable.EMPTY) {
             return;
@@ -124,6 +197,15 @@ public final class HbmLootTables {
                 return;
             }
         }
+    }
+
+    private static boolean isEmpty(Container container) {
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            if (!container.getItem(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static LootTable table(ServerLevel level, String legacyPool) {

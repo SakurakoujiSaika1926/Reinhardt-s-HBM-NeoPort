@@ -1126,12 +1126,38 @@ tasks.register('validateObjModels') {
         }
 
         def blockConstantsByBlockEntity = [:].withDefault { [] as Set }
-        (blockEntitiesSource =~ /public static final DeferredHolder<.*?>\s+([A-Z0-9_]+)\s*=\s*[\s\S]*?BLOCK_ENTITIES\.register\([\s\S]*?BlockEntityType\.Builder\.of\(([\s\S]*?)\)\.build\(null\)/).each { match ->
-            def constants = [] as Set
-            (match[2] =~ /HbmBlocks\.([A-Z0-9_]+)\.get\(\)/).each { blockMatch ->
-                constants << (blockMatch[1] as String)
+        // Registrations may go through BlockEntityType.Builder.of directly or
+        // through a helper (for example the per-component RBMK registrations),
+        // and blocks may be passed as HbmBlocks.X or HbmBlocks.X.get(). Scan to
+        // the declaration's top-level semicolon so lambda bodies containing
+        // statements do not truncate the block list.
+        def registrationMatcher = blockEntitiesSource =~ /public static final DeferredHolder<.*?>\s+([A-Z0-9_]+)\s*=/
+        while (registrationMatcher.find()) {
+            String constantName = registrationMatcher.group(1)
+            int declarationStart = registrationMatcher.end()
+            int depth = 0
+            int end = -1
+            int cursor = declarationStart
+            while (cursor < blockEntitiesSource.length()) {
+                String character = blockEntitiesSource[cursor] as String
+                if (character == '(' || character == '{' || character == '[') {
+                    depth++
+                } else if (character == ')' || character == '}' || character == ']') {
+                    depth--
+                } else if (character == ';' && depth == 0) {
+                    end = cursor
+                    break
+                }
+                cursor++
             }
-            blockConstantsByBlockEntity[match[1] as String] = constants
+            if (end > declarationStart) {
+                def constants = [] as Set
+                def body = blockEntitiesSource.substring(declarationStart, end)
+                (body =~ /HbmBlocks\.([A-Z0-9_]+)(?:\.get\(\))?/).each { blockMatch ->
+                    constants << (blockMatch[1] as String)
+                }
+                blockConstantsByBlockEntity[constantName] = constants
+            }
         }
 
         def objRenderingBlockEntityConstants = [] as Set
@@ -2449,6 +2475,30 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// 1.7.10 RenderMirror rotates the mirror vertices with Vec3#rotateAroundX, whose
+// pitch term is the opposite handedness of JOML's +X rotation. Using the raw
+// pitch aims the mirror away from its target and makes the model look reversed.
+tasks.register('validateSolarMirrorAim') {
+    group = 'verification'
+    description = 'Keeps the solar mirror aimed at its target with the legacy pitch sign.'
+    def renderer = file('src/main/java/com/reinhardt/hbm/client/render/SolarMirrorBlockEntityRenderer.java')
+    inputs.file(renderer)
+    doLast {
+        def source = renderer.getText('UTF-8')
+        def problems = []
+        if (!source.contains('new AxisAngle4f(-pitchRadians, 1.0F, 0.0F, 0.0F)')) {
+            problems << 'the mirror pitch is no longer negated for JOML'
+        }
+        if (!source.contains('-Math.asin((double) dy / distance) + Math.PI / 2.0D')
+                || !source.contains('-Math.atan2(dz, dx) - Math.PI / 2.0D')) {
+            problems << 'the legacy RenderMirror yaw/pitch formulas changed'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Solar mirror aim validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Solar mirror aim validation passed: legacy pitch sign is applied.')
+    }
+}
 // 1.7.10 GUI fluid bars draw the per-fluid texture with FluidType#getTint(), which
 // is white for every standard fluid; only custom/foreign fluids carry a tint.
 // Multiplying that already-coloured texture by the approximate pipe colour made
@@ -14066,6 +14116,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateHazardSyncBudget')
     dependsOn tasks.named('validateRbmkColumnCollision')
     dependsOn tasks.named('validateGuiFluidTint')
+    dependsOn tasks.named('validateSolarMirrorAim')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')

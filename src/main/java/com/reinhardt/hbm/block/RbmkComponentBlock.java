@@ -3,6 +3,21 @@ package com.reinhardt.hbm.block;
 import com.reinhardt.hbm.blockentity.MachineInventory;
 import com.reinhardt.hbm.blockentity.MachineDummyBlockEntity;
 import com.reinhardt.hbm.blockentity.RbmkComponentBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkAutoloaderBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkBoilerBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkConsoleBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkControlRodBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkCoolerBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkCraneConsoleBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkDisplayBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkFuelRodBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkHeaterBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkLoaderBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkMiniPanelBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkOutgasserBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkPassiveColumnBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkSteamPortBlockEntity;
+import com.reinhardt.hbm.blockentity.rbmk.RbmkStorageBlockEntity;
 import com.reinhardt.hbm.blockentity.ClientRenderNeighborSnapshot;
 import com.reinhardt.hbm.config.HbmConfig;
 import com.reinhardt.hbm.event.LegacyMobSpawnEvents;
@@ -799,7 +814,26 @@ public class RbmkComponentBlock extends Block implements EntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new RbmkComponentBlockEntity(pos, state);
+        return switch (kind) {
+            case FUEL_ROD, FUEL_ROD_MOD, FUEL_ROD_REASIM, FUEL_ROD_REASIM_MOD ->
+                    new RbmkFuelRodBlockEntity(pos, state);
+            case CONTROL, CONTROL_AUTO, CONTROL_MOD, CONTROL_REASIM, CONTROL_REASIM_AUTO ->
+                    new RbmkControlRodBlockEntity(pos, state);
+            case BOILER -> new RbmkBoilerBlockEntity(pos, state);
+            case HEATER -> new RbmkHeaterBlockEntity(pos, state);
+            case COOLER -> new RbmkCoolerBlockEntity(pos, state);
+            case OUTGASSER -> new RbmkOutgasserBlockEntity(pos, state);
+            case LOADER -> new RbmkLoaderBlockEntity(pos, state);
+            case STEAM_INLET, STEAM_OUTLET -> new RbmkSteamPortBlockEntity(pos, state);
+            case AUTOLOADER -> new RbmkAutoloaderBlockEntity(pos, state);
+            case STORAGE -> new RbmkStorageBlockEntity(pos, state);
+            case BLANK, MODERATOR, REFLECTOR, ABSORBER -> new RbmkPassiveColumnBlockEntity(pos, state);
+            case CONSOLE -> new RbmkConsoleBlockEntity(pos, state);
+            case CRANE_CONSOLE -> new RbmkCraneConsoleBlockEntity(pos, state);
+            case DISPLAY -> new RbmkDisplayBlockEntity(pos, state);
+            case DISPLAY_BLANK, GAUGE, GRAPH, INDICATOR, KEY_PAD, LEVER, NUMITRON, TERMINAL ->
+                    new RbmkMiniPanelBlockEntity(pos, state);
+        };
     }
 
     @Nullable

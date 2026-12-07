@@ -736,11 +736,11 @@ public final class HbmCapabilities {
                 HbmBlockEntities.PWR_PART.get(),
                 HbmCapabilities::pwrPartItemHandler
         );
-        event.registerBlockEntity(
+        HbmBlockEntities.RBMK_COMPONENTS.forEach(type -> event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
-                HbmBlockEntities.RBMK_COMPONENT.get(),
+                type.get(),
                 HbmCapabilities::rbmkItemHandler
-        );
+        ));
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 HbmBlockEntities.DFC_CORE.get(),
@@ -1266,11 +1266,11 @@ public final class HbmCapabilities {
                 HbmBlockEntities.PWR_PART.get(),
                 HbmCapabilities::pwrPartFluidHandler
         );
-        event.registerBlockEntity(
+        HbmBlockEntities.RBMK_COMPONENTS.forEach(type -> event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
-                HbmBlockEntities.RBMK_COMPONENT.get(),
+                type.get(),
                 RbmkComponentBlockEntity::fluidHandler
-        );
+        ));
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
                 HbmBlockEntities.FUSION_MACHINE.get(),
