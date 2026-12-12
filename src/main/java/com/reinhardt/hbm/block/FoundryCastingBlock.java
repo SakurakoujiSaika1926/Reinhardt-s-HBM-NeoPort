@@ -1,6 +1,7 @@
 package com.reinhardt.hbm.block;
 
 import com.reinhardt.hbm.blockentity.FoundryCastingBlockEntity;
+import com.reinhardt.hbm.item.ScrewdriverItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -91,6 +92,15 @@ public class FoundryCastingBlock extends Block implements EntityBlock {
         if (casting.canInstallMold(stack)) {
             if (!level.isClientSide && casting.installMold(stack, player)) {
                 level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.9F, 1.0F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (ScrewdriverItem.isScrewdriver(stack) && !casting.hasOutput() && casting.canRemoveMold()) {
+            // 1.7.10 FoundryCastingBase#onScrew: the screwdriver pulls the
+            // installed mold back out, but only once the basin is empty. Keep
+            // the finished casting extraction in useWithoutItem first.
+            if (!level.isClientSide) {
+                casting.removeMold(player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

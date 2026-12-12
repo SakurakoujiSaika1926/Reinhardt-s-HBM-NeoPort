@@ -2475,6 +2475,40 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// 1.7.10 FoundryCastingBase#onScrew lets the screwdriver pull the installed
+// mold back out, but only while the basin holds no metal. The port kept
+// removeMold on the block entity without ever calling it from the block.
+tasks.register('validateFoundryMoldRemoval') {
+    group = 'verification'
+    description = 'Keeps the foundry casting mold removable with a screwdriver.'
+    def blockSource = file('src/main/java/com/reinhardt/hbm/block/FoundryCastingBlock.java')
+    def entitySource = file('src/main/java/com/reinhardt/hbm/blockentity/FoundryCastingBlockEntity.java')
+    inputs.files(blockSource, entitySource)
+    doLast {
+        def block = blockSource.getText('UTF-8')
+        def entity = entitySource.getText('UTF-8')
+        def problems = []
+        if (!block.contains('ScrewdriverItem.isScrewdriver(stack)')) {
+            problems << 'the casting block no longer accepts a screwdriver'
+        }
+        if (!block.contains('casting.canRemoveMold()')) {
+            problems << 'the casting block no longer guards mold removal'
+        }
+        if (!entity.contains('public boolean canRemoveMold()')) {
+            problems << 'the casting block entity lost canRemoveMold'
+        }
+        if (!entity.contains('return !this.mold.isEmpty() && this.amount == 0;')) {
+            problems << 'canRemoveMold no longer matches the 1.7.10 amount == 0 rule'
+        }
+        if (!entity.contains('if (!canRemoveMold()) {')) {
+            problems << 'removeMold no longer shares the canRemoveMold guard'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Foundry mold removal validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Foundry mold removal validation passed: screwdriver removal is wired and guarded.')
+    }
+}
 // PowerEndpoint connector positions are the cable-side cells. The ore slopper's
 // legacy extra proxies sit on the footprint edge, so returning the proxy cells
 // themselves made cables render unconnected next to a machine that still joined
@@ -14145,6 +14179,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateGuiFluidTint')
     dependsOn tasks.named('validateSolarMirrorAim')
     dependsOn tasks.named('validateOreSlopperPowerPorts')
+    dependsOn tasks.named('validateFoundryMoldRemoval')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')

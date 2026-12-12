@@ -155,8 +155,13 @@ public class FoundryCastingBlockEntity extends BlockEntity implements CrucibleAc
         return true;
     }
 
+    /** 1.7.10 onScrew only removes a mold while no metal is in the basin. */
+    public boolean canRemoveMold() {
+        return !this.mold.isEmpty() && this.amount == 0;
+    }
+
     public boolean removeMold(Player player) {
-        if (this.mold.isEmpty() || this.amount > 0) {
+        if (!canRemoveMold()) {
             return false;
         }
         giveOrDrop(player, this.mold.copy());
