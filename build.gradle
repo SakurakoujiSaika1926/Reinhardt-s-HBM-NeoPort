@@ -2475,6 +2475,33 @@ tasks.register('validateMachineMenuData') {
 // Every machine block whose blockstate is only an empty placeholder (or a bare
 // particle sprite) is invisible unless its block entity type has a renderer.
 // Catch a missing registration at build time instead of in a test world.
+// PowerEndpoint connector positions are the cable-side cells. The ore slopper's
+// legacy extra proxies sit on the footprint edge, so returning the proxy cells
+// themselves made cables render unconnected next to a machine that still joined
+// the network through the proxy.
+tasks.register('validateOreSlopperPowerPorts') {
+    group = 'verification'
+    description = 'Keeps the ore slopper power ports on the cable-side cells.'
+    def source = file('src/main/java/com/reinhardt/hbm/blockentity/OreSlopperBlockEntity.java')
+    inputs.file(source)
+    doLast {
+        def text = source.getText('UTF-8')
+        def problems = []
+        if (!text.contains('.map(port -> port.pos().relative(port.direction()).immutable())')) {
+            problems << 'getPowerConnectorPositions no longer offsets the proxy cell to the cable cell'
+        }
+        if (!text.contains('port.direction() == machineSide')) {
+            problems << 'canConnectPower no longer checks the port facing'
+        }
+        if (text.contains('portPositions().stream().map(Port::pos).toList()')) {
+            problems << 'the ore slopper still reports its own proxy cells as connectors'
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Ore slopper power port validation failed:\n - ' + problems.join('\n - '))
+        }
+        logger.lifecycle('Ore slopper power port validation passed: connectors use the cable-side cells.')
+    }
+}
 // 1.7.10 RenderMirror rotates the mirror vertices with Vec3#rotateAroundX, whose
 // pitch term is the opposite handedness of JOML's +X rotation. Using the raw
 // pitch aims the mirror away from its target and makes the model look reversed.
@@ -14117,6 +14144,7 @@ tasks.named('build') {
     dependsOn tasks.named('validateRbmkColumnCollision')
     dependsOn tasks.named('validateGuiFluidTint')
     dependsOn tasks.named('validateSolarMirrorAim')
+    dependsOn tasks.named('validateOreSlopperPowerPorts')
     dependsOn tasks.named('validateDoorRenderingIntegrity')
     dependsOn tasks.named('validateEntityRendererCullingBounds')
     dependsOn tasks.named('validateThermalParity')

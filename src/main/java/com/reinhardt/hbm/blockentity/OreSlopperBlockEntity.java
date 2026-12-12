@@ -206,12 +206,23 @@ public class OreSlopperBlockEntity extends BlockEntity implements PowerEndpoint,
 
     @Override
     public List<BlockPos> getPowerConnectorPositions(LevelAccessor level) {
-        return portPositions().stream().map(Port::pos).toList();
+        // PowerEndpoint connector positions are the cable-side cells, not the
+        // machine's own cells. The legacy extra proxies sit on the footprint
+        // edge, so a cable attached to one occupies the cell one step further
+        // out along the proxy's facing.
+        return portPositions().stream()
+                .map(port -> port.pos().relative(port.direction()).immutable())
+                .toList();
     }
 
     @Override
     public boolean canConnectPower(LevelAccessor level, BlockPos connectorPos, Direction machineSide) {
-        return portPositions().stream().anyMatch(port -> port.pos().equals(connectorPos));
+        if (machineSide == null) {
+            return true;
+        }
+        return portPositions().stream().anyMatch(port ->
+                port.direction() == machineSide
+                        && port.pos().relative(port.direction()).equals(connectorPos));
     }
 
     @Override
